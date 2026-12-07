@@ -230,6 +230,21 @@ warns the user instead of blocking, while a status the runtime can read as
 invalid still blocks. The adapter reads host input as UTF-8 and answers with
 ASCII-only JSON.
 
+On Claude Code the adapter judges the session, not only the project. It also
+runs at SessionStart and, for a session that starts fresh, stores a digest of
+what completion freshness binds as one file per session id under the
+worktree's Git directory; a stored baseline is never replaced. A Stop whose
+status is stale or uncertified is not blocked while the same digest still
+equals that baseline, and the adapter answers with a notice instead. A session
+with no baseline, a different digest, or an invalid status is blocked as
+before, and Codex is unchanged. The baselines are machine-local: they are
+outside the workspace fingerprint and the runtime state file and never enter
+status, evidence, or certification. A stale or uncertified block reason ends
+with the runtime commands that move the project on. The installer can remove
+the owned completion entries again. A chain hook entry is never a completion
+entry, and applying a chain for a host removes that host's completion entries.
+ADR 0015 records the decision.
+
 Planning inputs are named project-relative regular files whose bytes are
 hashed directly, including files ignored by Git. Logical deliverables own one
 or more unique output paths and the acceptance criteria they realise. A

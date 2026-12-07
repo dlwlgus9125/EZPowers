@@ -1,6 +1,6 @@
 # Setup Contract
 
-This contract defines installation of the self-contained v5.12 project kit.
+This contract defines installation of the self-contained v5.13 project kit.
 `setup` configures deterministic project checks and may stage the
 repository-aware documentation workflow defined by
 `documentation-contract.md`; it does not configure an external executor or
@@ -80,7 +80,10 @@ and refreshes preserve the current profile.
 Add `--enable-hooks claude`, `codex`, or `both` only after the user explicitly
 requests project completion hooks. Add `--enable-wiki-hooks claude`, `codex`,
 or `both` only after separate explicit approval for the allowlisted SessionEnd
-capture described by `wiki-contract.md`. Both defaults are `none`. Configuring
+capture described by `wiki-contract.md`. Both defaults are `none`. Add
+`--disable-hooks claude`, `codex`, or `both` when the user asks to remove the
+project completion hooks again; it cannot name a host that `--enable-hooks`
+names in the same call. Configuring
 Claude-specific hooks requires Claude Code 2.1.217 or newer; configuring
 Codex-specific hooks requires Codex CLI 0.145.0 or newer. All selected hosts
 are checked before any install write.
@@ -321,6 +324,23 @@ payload: `{}` when stopping is allowed, or
 `{"decision":"block","reason":"..."}` when it is not. The wait for a running
 background subagent on Claude Code and the notice for an adapter failure are
 defined in `verification-contract.md`.
+
+For Claude Code, also merge one owned SessionStart command with the same
+arguments and the matcher `startup`; it stores the session baseline that
+`verification-contract.md` defines. Codex gets the Stop command only.
+`install --refresh` adds the SessionStart command to a project whose
+`.claude/settings.json` already holds the owned Stop command, changes nothing
+else in that file, and runs no new host version check for it. A second refresh
+leaves the file byte-identical. A session that was already running has no
+baseline and is blocked as before.
+
+`--disable-hooks` removes the owned completion commands of the named host from
+Stop and SessionStart, removes an event list it leaves empty, and writes
+nothing when no owned command exists. It works with and without `--refresh`.
+Chain hooks, wiki hooks, and commands EZPowers does not own stay in place. A
+chain command is never an owned completion command, and applying a chain
+configuration for a host removes that host's owned completion commands from
+both events.
 
 Preserve unrelated settings and hooks. A conflicting non-object hook structure
 is an installation conflict. Codex project hooks require a trusted project and

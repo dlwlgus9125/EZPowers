@@ -48,6 +48,12 @@ artifact and all mapped `DESIGN.md` files; non-UI work records `required:
 false` with a reason. Do not treat a legacy spec's missing field as a template
 for new work.
 
+For a new user-facing surface, stop and route to `frontend-design` unless the
+frontend artifact records a rendered reference the user approved; do not write
+criteria for a screen nobody has seen. For any UI change, map the visual and
+interaction outcomes needed for acceptance to criterion ids, and report every
+screen requirement left without a criterion to the user before implementation.
+
 Run:
 
 ```text

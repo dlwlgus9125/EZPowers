@@ -158,6 +158,17 @@ answers `{"systemMessage":"..."}` and does not block, while an invalid status
 still blocks. The adapter reads its input as UTF-8 and answers with ASCII-only
 JSON.
 
+On Claude Code `--enable-hooks` also writes a SessionStart entry with the
+matcher `startup`. At that event the adapter stores a digest of what
+completion freshness binds, one file per session id under the worktree's Git
+directory. A Stop for a `STALE` or `READY` status is not blocked while the
+same digest equals that baseline and answers `{"systemMessage":"..."}`; a
+session without a baseline, a changed digest, and a `FAIL` status block as
+before. Codex stores no baseline and blocks as before. A `STALE` or `READY`
+block reason ends with the verify and certify commands for the active plan.
+`--disable-hooks claude|codex|both` removes the owned completion commands and
+leaves other hooks alone. `verification-contract.md` holds the full rule.
+
 The adapter does not rerun tests or reinterpret evidence. Project hooks are
 thin lifecycle integrations, not a second completion engine.
 

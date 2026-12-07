@@ -254,6 +254,10 @@ Use it as a gate only when the architecture or a prerequisite declares that
 lane required. Missing tooling produces a prerequisite task, not a weaker
 oracle.
 
+Bind every visual and interaction criterion to a real check. An outcome that
+no available check can observe is reported to the user before implementation
+instead of being replaced by a weaker check.
+
 ## Validation And Handoff
 
 Run:

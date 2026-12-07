@@ -10,6 +10,8 @@ from tests.test_ezpowers_runtime import (
     EZPOWERS,
     REPO_ROOT,
     RuntimeProject,
+    completion_hook,
+    stop_event,
     managed_block,
     run_cli,
 )
@@ -80,6 +82,22 @@ def planning_project(root: pathlib.Path) -> RuntimeProject:
 
 
 class PlanningProfileRuntimeTests(unittest.TestCase):
+    def test_completion_session_detects_ignored_deliverable_change(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            project = planning_project(pathlib.Path(temp_dir))
+            (project.root / ".gitignore").write_text("deliverables/\n.ezpowers/evidence/\n", encoding="utf-8")
+            output = project.root / "deliverables" / "report.md"
+            output.parent.mkdir()
+            output.write_text("report\n", encoding="utf-8")
+            plan = write_planning_flow(project, slug="hook", criteria=["AC-1"], checks={"check": check_contract("check", "from pathlib import Path; assert Path('deliverables/report.md').is_file()")}, tasks=[{"id": "T1", "depends_on": [], "criteria": ["AC-1"], "checks": ["check"]}], inputs=[], deliverables=[{"id": "report", "paths": ["deliverables/report.md"], "criteria": ["AC-1"], "input_ids": [], "review": {"mode": "direct", "checks": []}}])
+            project.commit_all()
+            proc = run_cli(project.runtime, "verify", "--plan", str(plan), "--all", "--json", cwd=project.root)
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+            start = {"hook_event_name": "SessionStart", "source": "startup", "session_id": "planning"}
+            self.assertEqual(json.loads(completion_hook(project, "claude", start).stdout), {})
+            output.write_text("changed\n", encoding="utf-8")
+            self.assertEqual(json.loads(completion_hook(project, "claude", stop_event(project, session_id="planning")).stdout).get("decision"), "block")
+
     def test_setup_selects_and_explicitly_migrates_the_project_profile(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
             project = RuntimeProject(pathlib.Path(temp_dir))

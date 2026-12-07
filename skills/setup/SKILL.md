@@ -76,7 +76,10 @@ chain require a new approval. Omitted refreshes preserve the selected profile.
 Add `--enable-hooks claude`, `codex`, or `both` only after explicit user
 approval. Add `--enable-wiki-hooks claude`, `codex`, or `both` only after a
 separate explicit approval for allowlisted SessionEnd capture. Both defaults
-are `none`. Before configuring Claude features require Claude Code 2.1.217 or
+are `none`. On Claude Code `--enable-hooks` writes a Stop entry and a
+SessionStart entry; a refresh adds the SessionStart entry where the Stop entry
+already exists. Add `--disable-hooks claude`, `codex`, or `both` when the user
+asks to remove the completion hooks; other hooks stay. Before configuring Claude features require Claude Code 2.1.217 or
 newer; before configuring Codex features require Codex CLI 0.145.0 or newer.
 
 Update `.ezpowers/config.json` with only confirmed project checks, using the

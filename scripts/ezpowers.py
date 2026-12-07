@@ -41,7 +41,7 @@ ASSURANCE_GRAPH_SCHEMA_VERSION = 1
 PLANNING_ASSURANCE_GRAPH_SCHEMA_VERSION = 2
 GRAPH_BOUND_SCHEMA_VERSION = 2
 PLANNING_EVIDENCE_SCHEMA_VERSION = 3
-KIT_RELATIVE_PATH = pathlib.Path("project-kit/v5.12.1/manifest.json")
+KIT_RELATIVE_PATH = pathlib.Path("project-kit/v5.13.0/manifest.json")
 CONFIG_RELATIVE_PATH = pathlib.Path(".ezpowers/config.json")
 STATE_RELATIVE_PATH = pathlib.Path(".ezpowers/state.json")
 LEDGER_RELATIVE_PATH = pathlib.Path(".ezpowers/ledger.json")
@@ -894,6 +894,13 @@ def _owned_hook(entry: Any, host: str, feature: str) -> bool:
     if isinstance(nested, list):
         candidates.extend(item for item in nested if isinstance(item, dict))
     for candidate in candidates:
+        if (
+            feature == "completion"
+            and "hooks" not in candidate
+            and _command_mentions_chain_hook(candidate, host)
+        ):
+            # A chain handler's arguments contain "hook" too.
+            continue
         args = candidate.get("args")
         command_fields = (candidate.get("command"), candidate.get("commandWindows"))
         has_runtime = any(
@@ -940,16 +947,82 @@ def _owned_hook(entry: Any, host: str, feature: str) -> bool:
     return False
 
 
+def _without_completion_handlers(
+    entries: list[Any],
+    host: str,
+) -> tuple[list[Any], list[dict[str, Any]]]:
+    """Split off owned completion handlers; a group keeps its other handlers."""
+    kept: list[Any] = []
+    removed: list[dict[str, Any]] = []
+    for entry in entries:
+        nested = entry.get("hooks") if isinstance(entry, dict) else None
+        if isinstance(nested, list):
+            mine = [item for item in nested if _owned_hook(item, host, "completion")]
+            if not mine:
+                kept.append(entry)
+                continue
+            removed.extend(mine)
+            rest = [item for item in nested if not _owned_hook(item, host, "completion")]
+            if rest:
+                kept.append({**entry, "hooks": rest})
+        elif _owned_hook(entry, host, "completion"):
+            removed.append(entry)
+        else:
+            kept.append(entry)
+    return kept, removed
+
+
 def _hook_update(
     project_root: pathlib.Path,
     host: str,
     features: set[str],
-) -> tuple[pathlib.Path, bytes]:
+    *,
+    disable: bool = False,
+    upgrade: bool = False,
+) -> tuple[pathlib.Path, bytes] | None:
     path = project_root / (".claude/settings.json" if host == "claude" else ".codex/hooks.json")
+    if not path.exists() and not features:
+        return None
     value = _read_json(path, required=False) if path.exists() else {}
     hooks = value.setdefault("hooks", {})
     if not isinstance(hooks, dict):
         raise InstallConflict(f"conflict: {path} hooks field is not an object")
+    if disable:
+        changed = False
+        for event_name in ("Stop", "SessionStart"):
+            entries = hooks.get(event_name)
+            if entries is None:
+                continue
+            if not isinstance(entries, list):
+                raise InstallConflict(f"conflict: {path} hooks.{event_name} field is not an array")
+            remaining, removed = _without_completion_handlers(entries, host)
+            if removed:
+                changed = True
+                if remaining:
+                    hooks[event_name] = remaining
+                else:
+                    hooks.pop(event_name)
+        if not changed and not features:
+            return None
+        if not hooks and not features:
+            value.pop("hooks", None)
+            return path, _json_bytes(value)
+    if upgrade:
+        stop = hooks.get("Stop", [])
+        start = hooks.get("SessionStart", [])
+        if isinstance(stop, list) and isinstance(start, list):
+            stop_owned = _without_completion_handlers(stop, host)[1]
+            start_owned = _without_completion_handlers(start, host)[1]
+            if stop_owned and not start_owned:
+                # The SessionStart peer is the owned Stop handler alone; other
+                # handlers that share its group stay Stop-only.
+                hooks.setdefault("SessionStart", []).append(
+                    {"matcher": "startup", "hooks": [dict(stop_owned[0])]}
+                )
+                if not features:
+                    return path, _json_bytes(value)
+    if not features and not disable:
+        return None
     definitions = {
         "completion": ("Stop", ["hook"], 30),
         "wiki": ("SessionEnd", ["wiki", "capture"], 5),
@@ -993,6 +1066,12 @@ def _hook_update(
                 event_hooks.pop(index)
         else:
             event_hooks.append(desired)
+        if feature == "completion" and host == "claude":
+            start_hooks = hooks.setdefault("SessionStart", [])
+            if not isinstance(start_hooks, list):
+                raise InstallConflict(f"conflict: {path} hooks.SessionStart field is not an array")
+            start_hooks[:] = _without_completion_handlers(start_hooks, host)[0]
+            start_hooks.append({"matcher": "startup", "hooks": [dict(handler)]})
     return path, _json_bytes(value)
 
 
@@ -1094,6 +1173,10 @@ def _chain_hook_update(
             raise InstallConflict(
                 f"conflict: {path} hooks.{event_name} field is not an array"
             )
+        if event_name == "SessionStart":
+            # The ordinary adapter's session baseline entry goes with its Stop
+            # entry; other handlers in the same group stay.
+            event_hooks = _without_completion_handlers(event_hooks, host)[0]
         preserved: list[Any] = []
         for entry in event_hooks:
             if _command_mentions_chain_hook(entry, host):
@@ -1312,6 +1395,8 @@ def _install(args: argparse.Namespace) -> int:
     if not project_root.is_dir():
         raise EZPowersError(f"project root does not exist: {project_root}")
     _require_git_worktree_root(project_root)
+    if any(args.enable_hooks in {host, "both"} and args.disable_hooks in {host, "both"} for host in CHAIN_HOSTS):
+        raise EZPowersError("a host cannot enable and disable completion hooks together")
     requested_hosts = {
         host
         for host in CHAIN_HOSTS
@@ -1409,8 +1494,12 @@ def _install_locked(args: argparse.Namespace, project_root: pathlib.Path) -> int
             features.add("completion")
         if args.enable_wiki_hooks in {host, "both"}:
             features.add("wiki")
-        if features:
-            hook_updates.append(_hook_update(project_root, host, features))
+        disable = args.disable_hooks in {host, "both"}
+        upgrade = args.refresh and host == "claude" and host not in configured_chain_hosts and "completion" not in features and not disable
+        if features or disable or upgrade:
+            update = _hook_update(project_root, host, features, disable=disable, upgrade=upgrade)
+            if update is not None:
+                hook_updates.append(update)
 
     if ledger and not args.refresh:
         drift: list[str] = []
@@ -11584,13 +11673,96 @@ def _status_command(args: argparse.Namespace) -> int:
     return code
 
 
+def _session_baseline_path(root: pathlib.Path, session_id: Any) -> pathlib.Path | None:
+    if not isinstance(session_id, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,128}", session_id):
+        return None
+    git_dir = pathlib.Path(os.fsdecode(_git_bytes(root, "rev-parse", "--absolute-git-dir")).strip())
+    return git_dir / "ezpowers-sessions" / (session_id + ".json")
+
+
+def _session_digest(root: pathlib.Path) -> str | None:
+    state = _load_state(root)
+    active = state.get("active_plan")
+    if isinstance(active, str) and active:
+        flow = _validate_flow(root, active)
+        if flow.errors:
+            return None
+        bindings, reasons = _current_bindings(root, flow)
+        if reasons:
+            return None
+    else:
+        active = None
+        bindings = {"installation": _installed_identity(root), "workspace": _workspace_snapshot(root)}
+    return _sha256_bytes(_json_bytes({"active_plan": active, "bindings": bindings}))
+
+
+def _session_start(root: pathlib.Path, event: dict[str, Any]) -> None:
+    path = _session_baseline_path(root, event.get("session_id"))
+    if path is None or event.get("source") != "startup":
+        return
+    digest = _session_digest(root)
+    if digest is None:
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    created = False
+    try:
+        with path.open("x", encoding="utf-8") as stream:
+            created = True
+            json.dump({"digest": digest}, stream)
+    except FileExistsError:
+        return
+    except Exception:
+        if created:
+            path.unlink(missing_ok=True)
+        raise
+    # Pruning is housekeeping; a file it cannot remove changes no verdict.
+    cutoff = time.time() - 30 * 86400
+    for item in path.parent.iterdir():
+        try:
+            if item.is_file() and item.stat().st_mtime < cutoff:
+                item.unlink()
+        except OSError:
+            continue
+
+
+def _session_matches(root: pathlib.Path, event: dict[str, Any]) -> bool:
+    try:
+        path = _session_baseline_path(root, event.get("session_id"))
+        if path is None:
+            return False
+        value = json.loads(path.read_text(encoding="utf-8"))
+        digest = _session_digest(root)
+        return isinstance(value, dict) and digest is not None and value.get("digest") == digest
+    except Exception:
+        return False
+
+
 def _hook_response(host: str, event: dict[str, Any]) -> dict[str, Any]:
+    if event.get("hook_event_name") == "SessionStart":
+        if host == "claude":
+            try:
+                _session_start(_runtime_project_root(), event)
+            except Exception:
+                pass
+        return {}
     if host == "claude" and _background_subagent_running(event):
         # Claude Code starts the next turn when the subagent reports, so this
         # Stop is a wait. The Stop that follows is judged below as usual.
         return {}
     root = _runtime_project_root()
     payload, _ = _status_payload(root)
+    status = payload.get("status")
+    if host == "claude" and status in {"STALE", "READY"} and _session_matches(root, event):
+        # ADR 0015: the project is not certified, but nothing completion
+        # freshness binds differs from this session's start.
+        return {
+            "systemMessage": (
+                f"EZPowers completion status is {status}, but this session "
+                "changed nothing that completion binds. Stopping is not "
+                "blocked; run the project runtime's status command to see "
+                "the state."
+            )
+        }
     unconfigured = payload.get("status") == "UNCONFIGURED"
     allow = unconfigured or (bool(payload.get("fresh")) and bool(payload.get("certified")))
     if unconfigured:
@@ -11601,6 +11773,11 @@ def _hook_response(host: str, event: dict[str, Any]) -> dict[str, Any]:
         reason = "EZPowers completion evidence is fresh but not certified"
     else:
         reason = "; ".join(payload.get("reasons", [])) or "EZPowers completion evidence is not fresh"
+    plan = payload.get("active_plan")
+    if status == "STALE" and isinstance(plan, str):
+        reason += f". Run verify --plan {plan} --all, then certify --plan {plan}."
+    elif status == "READY" and isinstance(plan, str):
+        reason += f". Run certify --plan {plan}."
     response: dict[str, Any] = {}
     if not allow:
         response["decision"] = "block"
@@ -11665,6 +11842,7 @@ def _parser() -> argparse.ArgumentParser:
         ),
     )
     install.add_argument("--enable-hooks", choices=("none", "claude", "codex", "both"), default="none")
+    install.add_argument("--disable-hooks", choices=("none", "claude", "codex", "both"), default="none")
     install.add_argument(
         "--enable-wiki-hooks",
         choices=("none", "claude", "codex", "both"),

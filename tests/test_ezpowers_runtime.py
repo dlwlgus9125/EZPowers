@@ -201,6 +201,114 @@ def completion_hook(
 
 
 class EZPowersInstallTests(unittest.TestCase):
+    def test_disable_completion_preserves_wiki_and_foreign_hooks(self) -> None:
+        for refresh in (False, True):
+            for host in ("claude", "codex"):
+                with self.subTest(refresh=refresh, host=host), tempfile.TemporaryDirectory() as temp_dir:
+                    project = RuntimeProject(pathlib.Path(temp_dir))
+                    proc = project.install("--enable-hooks", host, "--enable-wiki-hooks", host)
+                    self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+                    path = project.root / (".claude/settings.json" if host == "claude" else ".codex/hooks.json")
+                    value = json.loads(path.read_text(encoding="utf-8"))
+                    foreign = {"hooks": [{"type": "command", "command": "foreign"}]}
+                    value["hooks"]["Stop"].append(foreign)
+                    path.write_text(json.dumps(value), encoding="utf-8")
+                    proc = project.install(*(["--refresh"] if refresh else []), "--disable-hooks", host)
+                    self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+                    hooks = json.loads(path.read_text(encoding="utf-8"))["hooks"]
+                    self.assertEqual(hooks["Stop"], [foreign])
+                    self.assertIn("SessionEnd", hooks)
+                    self.assertNotIn("SessionStart", hooks)
+                    before = path.read_bytes()
+                    self.assertEqual(project.install("--disable-hooks", host).returncode, 0)
+                    self.assertEqual(path.read_bytes(), before)
+
+    def test_completion_handler_sharing_a_group_is_handled_alone(self) -> None:
+        # A user may merge handlers into one group. Removal and the refresh
+        # upgrade act on the owned handler, never on its neighbours.
+        foreign = {"type": "command", "command": "foreign"}
+        with tempfile.TemporaryDirectory() as temp_dir:
+            project = RuntimeProject(pathlib.Path(temp_dir))
+            self.assertEqual(project.install("--enable-hooks", "claude").returncode, 0)
+            path = project.root / ".claude/settings.json"
+            value = json.loads(path.read_text(encoding="utf-8"))
+            owned = value["hooks"]["Stop"][0]["hooks"][0]
+            # The state of a 5.12.1 install whose Stop group gained a handler.
+            value["hooks"] = {"Stop": [{"matcher": "", "hooks": [owned, foreign]}]}
+            path.write_text(json.dumps(value), encoding="utf-8")
+
+            self.assertEqual(project.install("--refresh").returncode, 0)
+            hooks = json.loads(path.read_text(encoding="utf-8"))["hooks"]
+            self.assertEqual(hooks["Stop"], [{"matcher": "", "hooks": [owned, foreign]}])
+            self.assertEqual(hooks["SessionStart"], [{"matcher": "startup", "hooks": [owned]}])
+
+            hooks["SessionStart"][0]["hooks"].append(foreign)
+            path.write_text(json.dumps({"hooks": hooks}), encoding="utf-8")
+            self.assertEqual(project.install("--disable-hooks", "claude").returncode, 0)
+            hooks = json.loads(path.read_text(encoding="utf-8"))["hooks"]
+            self.assertEqual(hooks["Stop"], [{"matcher": "", "hooks": [foreign]}])
+            self.assertEqual(hooks["SessionStart"], [{"matcher": "startup", "hooks": [foreign]}])
+
+    def test_refresh_leaves_foreign_only_settings_untouched(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            project = RuntimeProject(pathlib.Path(temp_dir))
+            self.assertEqual(project.install().returncode, 0)
+            path = project.root / ".claude/settings.json"
+            path.parent.mkdir(exist_ok=True)
+            path.write_text(
+                json.dumps({"hooks": {"Stop": [{"hooks": [{"type": "command", "command": "foreign"}]}]}}),
+                encoding="utf-8",
+            )
+            before = path.read_bytes()
+            self.assertEqual(project.install("--refresh").returncode, 0)
+            self.assertEqual(path.read_bytes(), before)
+
+    def test_refresh_without_completion_stop_does_not_write_settings(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            project = RuntimeProject(pathlib.Path(temp_dir))
+            self.assertEqual(project.install().returncode, 0)
+            self.assertEqual(project.install("--refresh").returncode, 0)
+            self.assertFalse((project.root / ".claude" / "settings.json").exists())
+
+    def test_codex_completion_installs_only_stop(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            project = RuntimeProject(pathlib.Path(temp_dir))
+            self.assertEqual(project.install("--enable-hooks", "codex").returncode, 0)
+            hooks = json.loads((project.root / ".codex" / "hooks.json").read_text(encoding="utf-8"))["hooks"]
+            self.assertEqual(set(hooks), {"Stop"})
+
+    def test_completion_hook_install_refresh_and_disable(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            project = RuntimeProject(pathlib.Path(temp_dir))
+            proc = project.install("--enable-hooks", "claude")
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+            path = project.root / ".claude" / "settings.json"
+            hooks = json.loads(path.read_text(encoding="utf-8"))["hooks"]
+            self.assertEqual(len(hooks["Stop"]), 1)
+            self.assertEqual(len(hooks["SessionStart"]), 1)
+            self.assertEqual(hooks["SessionStart"][0]["matcher"], "startup")
+            hooks.pop("SessionStart")
+            path.write_text(json.dumps({"hooks": hooks}), encoding="utf-8")
+            proc = project.install("--refresh")
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+            self.assertIn("SessionStart", json.loads(path.read_text(encoding="utf-8"))["hooks"])
+            first = path.read_bytes()
+            self.assertEqual(project.install("--refresh").returncode, 0)
+            self.assertEqual(path.read_bytes(), first)
+            proc = project.install("--disable-hooks", "claude")
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+            hooks = json.loads(path.read_text(encoding="utf-8")).get("hooks", {})
+            self.assertNotIn("Stop", hooks)
+            self.assertNotIn("SessionStart", hooks)
+
+    def test_enable_and_disable_same_host_fails_before_writes(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            project = RuntimeProject(pathlib.Path(temp_dir))
+            proc = project.install("--enable-hooks", "claude", "--disable-hooks", "claude")
+            self.assertNotEqual(proc.returncode, 0)
+            self.assertFalse((project.root / ".ezpowers").exists())
+            self.assertFalse((project.root / ".claude" / "settings.json").exists())
+
     def test_install_requires_the_git_worktree_root_before_writing(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
             plain = pathlib.Path(temp_dir) / "plain"
@@ -358,10 +466,10 @@ class EZPowersInstallTests(unittest.TestCase):
             distribution.mkdir()
             project_root.mkdir()
 
-            manifest_path = REPO_ROOT / "project-kit" / "v5.12.1" / "manifest.json"
+            manifest_path = REPO_ROOT / "project-kit" / "v5.13.0" / "manifest.json"
             manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
             sources = {
-                "project-kit/v5.12.1/manifest.json",
+                "project-kit/v5.13.0/manifest.json",
                 manifest["runtime"]["source"],
                 *(item["source"] for item in manifest.get("tools", [])),
                 *(item["source"] for item in manifest.get("contracts", [])),
@@ -480,7 +588,7 @@ class EZPowersInstallTests(unittest.TestCase):
             refreshed = project.install("--refresh")
             self.assertEqual(refreshed.returncode, 0, refreshed.stderr + refreshed.stdout)
             repaired = json.loads(ledger_path.read_text(encoding="utf-8"))
-            self.assertEqual(repaired["version"], "5.12.1")
+            self.assertEqual(repaired["version"], "5.13.0")
 
     def test_opt_in_hooks_use_native_nested_shape_and_work_from_a_subdirectory(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -1798,6 +1906,158 @@ class EZPowersVerificationTests(unittest.TestCase):
         )
         self.assertEqual(verified.returncode, 0, verified.stdout + verified.stderr)
         return project, plan
+
+    def test_claude_unchanged_startup_session_notices_ready(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            project, _ = self.verified_project(pathlib.Path(temp_dir))
+            session_id = "session_123"
+            start = completion_hook(project, "claude", {
+                "hook_event_name": "SessionStart",
+                "source": "startup",
+                "session_id": session_id,
+                "cwd": str(project.root),
+            })
+            self.assertEqual(start.returncode, 0, start.stderr)
+            self.assertEqual(json.loads(start.stdout), {})
+            stop = completion_hook(project, "claude", stop_event(project, session_id=session_id))
+            self.assertEqual(stop.returncode, 0, stop.stderr)
+            answer = json.loads(stop.stdout)
+            self.assertNotIn("decision", answer)
+            self.assertIn("READY", answer["systemMessage"])
+            codex = json.loads(completion_hook(project, "codex", stop_event(project, session_id=session_id)).stdout)
+            self.assertEqual(codex.get("decision"), "block")
+
+    def test_claude_unchanged_startup_session_notices_stale(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            project, _ = self.verified_project(pathlib.Path(temp_dir))
+            (project.root / "source.txt").write_text("stale\n", encoding="utf-8")
+            start = {"hook_event_name": "SessionStart", "source": "startup", "session_id": "stale"}
+            self.assertEqual(json.loads(completion_hook(project, "claude", start).stdout), {})
+            answer = json.loads(completion_hook(project, "claude", stop_event(project, session_id="stale")).stdout)
+            self.assertNotIn("decision", answer)
+            self.assertIn("STALE", answer["systemMessage"])
+
+    def test_session_start_nonstartup_and_unsafe_ids_never_block(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            project, _ = self.verified_project(pathlib.Path(temp_dir))
+            for source, session_id in [("resume", "resume"), ("compact", "compact"), ("fork", "fork"), ("startup", "../unsafe")]:
+                with self.subTest(source=source, session_id=session_id):
+                    event = {"hook_event_name": "SessionStart", "source": source, "session_id": session_id}
+                    self.assertEqual(json.loads(completion_hook(project, "claude", event).stdout), {})
+                    answer = json.loads(completion_hook(project, "claude", stop_event(project, session_id=session_id)).stdout)
+                    self.assertEqual(answer.get("decision"), "block")
+
+    def test_completion_block_reason_names_next_command(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            project, _ = self.verified_project(pathlib.Path(temp_dir))
+            for host in ("claude", "codex"):
+                with self.subTest(host=host, status="READY"):
+                    answer = json.loads(completion_hook(project, host, stop_event(project)).stdout)
+                    self.assertTrue(answer["reason"].endswith("Run certify --plan docs/plans/demo.md."))
+            (project.root / "source.txt").write_text("changed\n", encoding="utf-8")
+            for host in ("claude", "codex"):
+                with self.subTest(host=host, status="STALE"):
+                    answer = json.loads(completion_hook(project, host, stop_event(project)).stdout)
+                    self.assertTrue(answer["reason"].endswith("Run verify --plan docs/plans/demo.md --all, then certify --plan docs/plans/demo.md."))
+
+    def test_changed_session_blocks_for_tracked_and_untracked_files(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            project, _ = self.verified_project(pathlib.Path(temp_dir))
+            event = {"hook_event_name": "SessionStart", "source": "startup", "session_id": "changes"}
+            self.assertEqual(json.loads(completion_hook(project, "claude", event).stdout), {})
+            tracked = project.root / "source.txt"
+            tracked.write_text("changed\n", encoding="utf-8")
+            answer = json.loads(completion_hook(project, "claude", stop_event(project, session_id="changes")).stdout)
+            self.assertEqual(answer.get("decision"), "block")
+            tracked.write_text("one\n", encoding="utf-8")
+            (project.root / "untracked.txt").write_text("new\n", encoding="utf-8")
+            answer = json.loads(completion_hook(project, "claude", stop_event(project, session_id="changes")).stdout)
+            self.assertEqual(answer.get("decision"), "block")
+
+    def test_session_baseline_is_exclusive_pruned_and_outside_workspace(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            project, _ = self.verified_project(pathlib.Path(temp_dir))
+            git_dir = pathlib.Path(subprocess.check_output(["git", "rev-parse", "--absolute-git-dir"], cwd=project.root, text=True).strip())
+            store = git_dir / "ezpowers-sessions"
+            store.mkdir()
+            old = store / "old.json"
+            old.write_text("{}", encoding="utf-8")
+            import time
+            os.utime(old, (time.time() - 31 * 86400,) * 2)
+            before_status = subprocess.check_output(["git", "status", "--porcelain"], cwd=project.root)
+            state = (project.root / ".ezpowers" / "state.json").read_bytes()
+            status = run_cli(project.runtime, "status", "--json", cwd=project.root).stdout
+            def fingerprint() -> bytes:
+                code = ("import importlib.util,sys; sys.dont_write_bytecode=True; "
+                        "s=importlib.util.spec_from_file_location('runtime',sys.argv[1]); "
+                        "m=importlib.util.module_from_spec(s); sys.modules[s.name]=m; "
+                        "s.loader.exec_module(m); print(m._workspace_snapshot(m.pathlib.Path.cwd())['fingerprint'])")
+                return subprocess.check_output([sys.executable, "-c", code, str(project.runtime)], cwd=project.root)
+            before_fingerprint = fingerprint()
+            event = {"hook_event_name": "SessionStart", "source": "startup", "session_id": "once"}
+            self.assertEqual(json.loads(completion_hook(project, "claude", event).stdout), {})
+            baseline = (store / "once.json").read_bytes()
+            self.assertFalse(old.exists())
+            self.assertEqual(before_status, subprocess.check_output(["git", "status", "--porcelain"], cwd=project.root))
+            self.assertEqual(state, (project.root / ".ezpowers" / "state.json").read_bytes())
+            self.assertEqual(status, run_cli(project.runtime, "status", "--json", cwd=project.root).stdout)
+            self.assertEqual(before_fingerprint, fingerprint())
+            (project.root / "source.txt").write_text("changed\n", encoding="utf-8")
+            self.assertEqual(json.loads(completion_hook(project, "claude", event).stdout), {})
+            self.assertEqual(baseline, (store / "once.json").read_bytes())
+
+    def test_missing_malformed_and_codex_sessions_block(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            project, _ = self.verified_project(pathlib.Path(temp_dir))
+            store = pathlib.Path(subprocess.check_output(["git", "rev-parse", "--absolute-git-dir"], cwd=project.root, text=True).strip()) / "ezpowers-sessions"
+            store.mkdir()
+            (store / "broken.json").write_text("{", encoding="utf-8")
+            for host, fields in [("claude", {}), ("claude", {"session_id": "absent"}), ("claude", {"session_id": "broken"}), ("codex", {"session_id": "broken"})]:
+                with self.subTest(host=host, fields=fields):
+                    self.assertEqual(json.loads(completion_hook(project, host, stop_event(project, **fields)).stdout).get("decision"), "block")
+            self.assertEqual(json.loads(completion_hook(project, "claude", {}).stdout).get("decision"), "block")
+
+    def test_codex_sessionstart_stores_nothing(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            project, _ = self.verified_project(pathlib.Path(temp_dir))
+            event = {"hook_event_name": "SessionStart", "source": "startup", "session_id": "codex"}
+            self.assertEqual(json.loads(completion_hook(project, "codex", event).stdout), {})
+            git_dir = pathlib.Path(subprocess.check_output(["git", "rev-parse", "--absolute-git-dir"], cwd=project.root, text=True).strip())
+            self.assertFalse((git_dir / "ezpowers-sessions" / "codex.json").exists())
+
+    def test_baseline_survives_same_plan_commands_and_fail_still_blocks(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            project, plan = self.verified_project(pathlib.Path(temp_dir))
+            start = {"hook_event_name": "SessionStart", "source": "startup", "session_id": "commands"}
+            self.assertEqual(json.loads(completion_hook(project, "claude", start).stdout), {})
+            for command in (("validate", "--activate"), ("verify", "--all"), ("certify",)):
+                proc = run_cli(project.runtime, command[0], "--plan", str(plan), *command[1:], "--json", cwd=project.root)
+                self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+                answer = json.loads(completion_hook(project, "claude", stop_event(project, session_id="commands")).stdout)
+                self.assertNotIn("decision", answer)
+                if command[0] != "certify":
+                    self.assertIn("READY", answer["systemMessage"])
+            (project.root / ".ezpowers" / "state.json").write_text("{", encoding="utf-8")
+            self.assertEqual(json.loads(completion_hook(project, "claude", stop_event(project, session_id="commands")).stdout).get("decision"), "block")
+
+    def test_session_detects_head_installed_runtime_and_active_plan_changes(self) -> None:
+        for change in ("head", "runtime", "plan"):
+            with self.subTest(change=change), tempfile.TemporaryDirectory() as temp_dir:
+                project, _ = self.verified_project(pathlib.Path(temp_dir))
+                other = project.write_flow([self.passing_check()], slug="other")
+                project.commit_all()
+                start = {"hook_event_name": "SessionStart", "source": "startup", "session_id": "binding"}
+                self.assertEqual(json.loads(completion_hook(project, "claude", start).stdout), {})
+                if change == "head":
+                    subprocess.run(["git", "commit", "--allow-empty", "-qm", "new head"], cwd=project.root, check=True)
+                elif change == "runtime":
+                    with project.runtime.open("a", encoding="utf-8") as stream:
+                        stream.write("\n# changed\n")
+                else:
+                    proc = run_cli(project.runtime, "validate", "--plan", str(other), "--activate", "--json", cwd=project.root)
+                    self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+                answer = json.loads(completion_hook(project, "claude", stop_event(project, session_id="binding")).stdout)
+                self.assertEqual(answer.get("decision"), "block")
 
     def test_claude_stop_waits_for_a_running_background_subagent(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:

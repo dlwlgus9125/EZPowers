@@ -46,7 +46,9 @@ undeclared when it depends on the network, the clock, environment variables,
 Git history, or another check's ignored output. Split a coarse command only
 into real existing commands whose union covers the original scope. An
 undeclared check referenced by several tasks runs once per reference. Preserve frontend, accessibility, integration, and visual
-oracles; missing tooling becomes an explicit prerequisite. For UI work,
+oracles; missing tooling becomes an explicit prerequisite. Bind every visual
+and interaction criterion to a real check, and report an outcome no check can
+observe to the user instead of replacing it with a weaker check. For UI work,
 include code-to-DESIGN.md alignment and `check-project`. Reuse the exact
 required `ezpowers.design` check when registered; otherwise add it as a
 plan-local static check. Add the pinned official CLI command only when that

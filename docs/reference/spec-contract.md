@@ -2,7 +2,7 @@
 
 This contract defines the host-independent feature acceptance artifact. A spec
 states observable claims; it does not choose an execution host, assign agents,
-or embed commands. Spec schema remains version 1 in v5.12; the assurance graph
+or embed commands. Spec schema remains version 1 in v5.13; the assurance graph
 is derived later from this criterion set plus the selected plan and config.
 
 ## Preflight
@@ -116,6 +116,13 @@ the `design_context` artifacts. The broad artifact owns UX behavior; each
 listed nearest `DESIGN.md` owns tokens and reusable-component rules. The claim
 names the user-visible outcome; the plan selects the project-local mapping,
 visual, or interaction check.
+
+A spec for a new user-facing surface requires a rendered reference the user
+approved, recorded in the frontend artifact. Without one, stop and route to
+`frontend-design`. For any UI change, map the visual and interaction outcomes
+needed for acceptance to criterion ids. A screen requirement left without a
+criterion is reported to the user before implementation; it is never left only
+in prose or deferred silently to a human check.
 
 ## Validation
 

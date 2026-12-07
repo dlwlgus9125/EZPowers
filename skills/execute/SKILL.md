@@ -55,6 +55,11 @@ constraints. If implementation requires a new or different structural
 boundary, stop that path and return through `design-architecture`, `spec`, and
 plan validation; do not hide the divergence with a final documentation edit.
 
+When the host delegates a task to a worker or subagent, treat its completion
+report as a claim. Run the task's checks yourself on the integrated tree
+before you build on it. Chain reviewers keep the receipt the chain contract
+defines.
+
 After each coherent slice, run the task's real checks. Treat the check result as
 feedback, not completion evidence; only an all-scope `verify --all` result can
 become the certification candidate. Plan-v2 verification may overlap only checks

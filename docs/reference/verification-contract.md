@@ -412,26 +412,57 @@ requires `CERTIFIED` for the current workspace.
 ### Ordinary completion adapters
 
 Project hooks are optional and disabled by default. They read status; they do
-not execute checks. With no active plan they are neutral. With an active plan,
-only a fresh certified result permits stopping, with one exception. On Claude
-Code a Stop that reports a running background subagent is a wait and is not
+not execute checks. The Claude adapter also writes one session baseline, as
+described below, and nothing else. With no active plan they are neutral. With an active plan,
+only a fresh certified result permits stopping, with two exceptions, both on
+Claude Code.
+
+A Stop that reports a running background subagent is a wait and is not
 blocked: the host starts the next turn when that subagent reports, and that
 Stop is judged as usual. Shells, monitors, and other background tasks never
 defer a Stop. Codex reports no background tasks and keeps blocking.
 
+A session that changed nothing completion freshness binds is not blocked for
+a `STALE` or `READY` status. The Claude adapter also runs at SessionStart.
+When the event's `source` is `startup` and no baseline exists for its
+`session_id`, the adapter stores a digest of the current freshness bindings:
+the active plan, the plan, spec, and config hashes, the installed kit
+identity, the workspace snapshot, and for a planning project the artifact
+snapshot. The baseline is one file named after the session id in
+`ezpowers-sessions/` under the worktree's Git directory, created exclusively,
+so a stored baseline is never replaced. Any other source, a session id that is
+not a safe file name, or a binding that cannot be computed stores nothing, and
+a SessionStart event always answers `{}`. At a Stop the adapter computes the
+same digest and compares it with the baseline of the event's `session_id`.
+When they are equal it answers with a `systemMessage` notice that names the
+status and does not block. A session with no or an unreadable baseline, a
+different digest, a binding that cannot be computed, or a status of `FAIL` is
+blocked. Baselines older than thirty days are removed when one is written.
+They are outside the workspace fingerprint and are never read by status,
+verification, or certification. Codex stores no baseline and keeps blocking.
+
+A block reason for `STALE` ends with `Run verify --plan <active plan> --all,
+then certify --plan <active plan>.` and one for `READY` with `Run certify
+--plan <active plan>.`
+
+The installer's `--disable-hooks` option removes the owned completion commands
+again, as `setup-contract.md` defines. A chain command is never an owned
+completion command.
+
 Optional wiki SessionEnd hooks are a separate feature. They never read or
 change the completion verdict and are governed by `wiki-contract.md`.
 
-Apart from that wait, both adapters derive the same allow/block verdict and
-block reason from the core status. They emit only the fields documented by the
-hosts' official Stop schemas. The standard Stop payload is identical on both
-hosts:
+Apart from those two exceptions, both adapters derive the same allow/block
+verdict and block reason from the core status. They emit only the fields
+documented by the hosts' official Stop schemas. The standard Stop payload is
+identical on both hosts:
 
 | Core verdict | Claude and Codex Stop output |
 | --- | --- |
 | allow | `{}` |
 | block | `{"decision":"block","reason":"<core reason>"}` |
 | the adapter could not evaluate | `{"systemMessage":"<notice>"}` |
+| Claude only: the session changed nothing | `{"systemMessage":"<notice>"}` |
 
 A status the runtime can read as invalid, such as unreadable state or a
 missing plan, is a block with its reasons. Only a failure of the adapter

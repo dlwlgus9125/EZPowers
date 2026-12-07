@@ -1,6 +1,6 @@
 # EZPowers Roadmap
 
-## Current: v5.12.1 core / v5.12.1 plugin
+## Current: v5.13.0 core / v5.13.0 plugin
 
 - Keep the chain hooks working while a verification runs its checks: split
   the runtime lock into a command lock and a state lock, record a reviewer's
@@ -131,14 +131,14 @@
   second architecture state machine.
 - Keep one exact catalog: fifteen plugin skills, thirteen project skills, and
   separate namespaced versus project-local Codex prompt metadata.
-- Upgrade existing pre-v5.12 installations only through explicit
+- Upgrade existing pre-v5.13 installations only through explicit
   `setup --refresh`;
   preserve customized managed files and fail atomically on conflicts.
 
 ## Later, only with demonstrated demand
 
 - Complete F19's authenticated live Claude and sandbox-capable Codex diagnose
-  probes when both external host environments are available; v5.12 does not
+  probes when both external host environments are available; v5.13 does not
   claim those deferred probes.
 
 - Real visual-baseline generation and visual-diff execution behind the current

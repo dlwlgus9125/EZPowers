@@ -7,6 +7,23 @@ REPO_ROOT = pathlib.Path(__file__).resolve().parents[1]
 
 
 class V5WorkflowSurfaceTests(unittest.TestCase):
+    def test_session_completion_contracts_capture_decision(self) -> None:
+        def text(path: str) -> str:
+            return " ".join((REPO_ROOT / path).read_text(encoding="utf-8").split()).lower()
+
+        verification = text("docs/reference/verification-contract.md")
+        for phrase in ("sessionstart", "startup", "ezpowers-sessions/", "git directory", "status of `fail`", "run verify --plan", "run certify --plan", "--disable-hooks", "chain command is never an owned completion command"):
+            self.assertIn(phrase, verification)
+        setup = text("docs/reference/setup-contract.md")
+        for phrase in ("--disable-hooks", "chain command is never an owned completion command", "sessionstart"):
+            self.assertIn(phrase, setup)
+        architecture = text("docs/reference/architecture.md")
+        for phrase in ("sessionstart", "starts fresh", "git directory", "invalid status is blocked", "block reason ends with the runtime commands", "remove the owned completion entries", "chain hook entry is never a completion entry"):
+            self.assertIn(phrase, architecture)
+        decision = text("docs/decisions/0015-session-scoped-completion-hook.md")
+        for phrase in ("startup", "ezpowers-sessions/", "`fail`", "--disable-hooks", "chain hook entry is never a completion entry"):
+            self.assertIn(phrase, decision)
+
     def test_live_skill_surface_is_small_and_host_metadata_is_complete(self) -> None:
         expected = {
             "codebase-design",
@@ -134,7 +151,7 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
             self.assertNotIn("stress-test", metadata)
 
         manifest = json.loads(
-            (REPO_ROOT / "project-kit" / "v5.12.1" / "manifest.json").read_text(
+            (REPO_ROOT / "project-kit" / "v5.13.0" / "manifest.json").read_text(
                 encoding="utf-8"
             )
         )
@@ -158,7 +175,7 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
         self.assertFalse((REPO_ROOT / "harness-kit").exists())
         self.assertFalse((REPO_ROOT / "phases").exists())
         self.assertFalse((REPO_ROOT / ".harness").exists())
-        self.assertTrue((REPO_ROOT / "project-kit" / "v5.12.1" / "manifest.json").is_file())
+        self.assertTrue((REPO_ROOT / "project-kit" / "v5.13.0" / "manifest.json").is_file())
         self.assertTrue((REPO_ROOT / ".ezpowers" / "config.json").is_file())
         self.assertTrue((REPO_ROOT / ".ezpowers" / "state.json").is_file())
 
@@ -223,7 +240,7 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
             (
                 REPO_ROOT
                 / "project-kit"
-                / "v5.12.1"
+                / "v5.13.0"
                 / "manifest.json"
             ).read_text(encoding="utf-8")
         )
@@ -471,7 +488,7 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
             (
                 REPO_ROOT
                 / "project-kit"
-                / "v5.12.1"
+                / "v5.13.0"
                 / "manifest.json"
             ).read_text(encoding="utf-8")
         )
@@ -527,7 +544,7 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
         self.assertIn("Copyright (c) 2026 Matt Pocock", license_text)
 
         manifest_text = (
-            REPO_ROOT / "project-kit" / "v5.12.1" / "manifest.json"
+            REPO_ROOT / "project-kit" / "v5.13.0" / "manifest.json"
         ).read_text(encoding="utf-8")
         manifest = json.loads(manifest_text)
         self.assertNotIn("teach", {entry["name"] for entry in manifest["skills"]})
@@ -684,7 +701,7 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
             chain.index("## Rules that hold for the whole run"),
             chain.index("## Choose one mode"),
         )
-        self.assertNotIn("v5.12 refresh", chain)
+        self.assertNotIn("v5.13 refresh", chain)
 
         chain_contract = text("docs", "reference", "harness-chain-contract.md")
         for phrase in (
@@ -877,6 +894,87 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
         ):
             self.assertIn(phrase, decision)
 
+    def test_ui_acceptance_and_delegation_guidance_is_described_consistently(
+        self,
+    ) -> None:
+        def text(*parts: str) -> str:
+            return " ".join(
+                REPO_ROOT.joinpath(*parts).read_text(encoding="utf-8").split()
+            )
+
+        spec_skill = text("skills", "spec", "SKILL.md")
+        for phrase in (
+            (
+                "stop and route to `frontend-design` unless the frontend "
+                "artifact "
+                "records a rendered reference the user approved"
+            ),
+            "do not write criteria for a screen nobody has seen",
+            (
+                "map the visual and interaction outcomes needed "
+                "for acceptance to criterion ids"
+            ),
+            (
+                "report every screen requirement left without a criterion to "
+                "the user before implementation"
+            ),
+        ):
+            self.assertIn(phrase, spec_skill)
+
+        spec_contract = text("docs", "reference", "spec-contract.md")
+        for phrase in (
+            (
+                "requires a rendered reference the user approved, "
+                "recorded in the frontend artifact"
+            ),
+            "Without one, stop and route to `frontend-design`",
+            (
+                "map the visual and interaction outcomes needed "
+                "for acceptance to criterion ids"
+            ),
+            (
+                "reported to the user before implementation; "
+                "it is never left only in prose or deferred silently "
+                "to a human check"
+            ),
+        ):
+            self.assertIn(phrase, spec_contract)
+
+        prepare_skill = text("skills", "prepare-execute", "SKILL.md")
+        for phrase in (
+            "Bind every visual and interaction criterion to a real check",
+            (
+                "report an outcome no check can observe to the user "
+                "instead of replacing it with a weaker check"
+            ),
+        ):
+            self.assertIn(phrase, prepare_skill)
+
+        plan_contract = text("docs", "reference", "plan-contract.md")
+        for phrase in (
+            "Bind every visual and interaction criterion to a real check",
+            (
+                "An outcome that no available check can observe is "
+                "reported to the user before implementation instead of "
+                "being replaced by a weaker check"
+            ),
+        ):
+            self.assertIn(phrase, plan_contract)
+
+        execute_skill = text("skills", "execute", "SKILL.md")
+        for phrase in (
+            (
+                "When the host delegates a task to a worker or subagent, "
+                "treat its completion report as a claim"
+            ),
+            (
+                "Run the task's checks yourself on the integrated tree "
+                "before you build on it"
+            ),
+            "Chain reviewers keep the receipt the chain contract defines",
+        ):
+            self.assertIn(phrase, execute_skill)
+
     def test_korean_skill_guide_covers_the_v57_catalog(self) -> None:
         guide = (
             REPO_ROOT / "docs" / "ezpowers-skills-guide.html"
@@ -892,16 +990,16 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
         self.assertEqual(15, guide.count('class="skill-card"'))
         self.assertIn("15 plugin skills", guide)
         self.assertIn("13 project skills", guide)
-        self.assertIn("../project-kit/v5.12.1/manifest.json", guide)
+        self.assertIn("../project-kit/v5.13.0/manifest.json", guide)
         self.assertNotIn("v5.2.0/manifest.json", guide)
 
     def test_plugin_manifests_expose_the_same_version_and_current_workflow(self) -> None:
         claude = json.loads((REPO_ROOT / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
         marketplace = json.loads((REPO_ROOT / ".claude-plugin" / "marketplace.json").read_text(encoding="utf-8"))
         codex = json.loads((REPO_ROOT / ".codex-plugin" / "plugin.json").read_text(encoding="utf-8"))
-        self.assertEqual(claude["version"], "5.12.1")
-        self.assertEqual(marketplace["plugins"][0]["version"], "5.12.1")
-        self.assertTrue(codex["version"].startswith("5.12.1+codex."))
+        self.assertEqual(claude["version"], "5.13.0")
+        self.assertEqual(marketplace["plugins"][0]["version"], "5.13.0")
+        self.assertTrue(codex["version"].startswith("5.13.0+codex."))
         combined = json.dumps([claude, marketplace, codex])
         self.assertIn("deep-interview", combined)
         self.assertIn("execute", combined)

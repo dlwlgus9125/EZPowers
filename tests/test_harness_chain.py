@@ -640,6 +640,26 @@ class ChainProject:
 
 
 class HarnessChainTests(unittest.TestCase):
+    def test_chain_apply_removes_both_completion_entries_and_refresh_preserves_chain(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            project = self.make_project(pathlib.Path(temp_dir))
+            installed = run_cli(EZPOWERS, "install", "--project-root", str(project.root), "--enable-hooks", "claude", cwd=REPO_ROOT)
+            self.assertEqual(installed.returncode, 0, installed.stdout + installed.stderr)
+            path = project.root / ".claude" / "settings.json"
+            hooks = json.loads(path.read_text(encoding="utf-8"))["hooks"]
+            self.assertIn("SessionStart", hooks)
+            project.configure()
+            hooks = json.loads(path.read_text(encoding="utf-8"))["hooks"]
+            for event in ("Stop", "SessionStart"):
+                self.assertTrue(all("chain" in entry["hooks"][0].get("args", []) for entry in hooks[event]))
+            before = path.read_bytes()
+            refreshed = run_cli(EZPOWERS, "install", "--project-root", str(project.root), "--refresh", cwd=REPO_ROOT)
+            self.assertEqual(refreshed.returncode, 0, refreshed.stdout + refreshed.stderr)
+            self.assertEqual(before, path.read_bytes())
+            disabled = run_cli(EZPOWERS, "install", "--project-root", str(project.root), "--disable-hooks", "claude", cwd=REPO_ROOT)
+            self.assertEqual(disabled.returncode, 0, disabled.stdout + disabled.stderr)
+            self.assertEqual(before, path.read_bytes())
+
     def make_project(self, root: pathlib.Path) -> ChainProject:
         project = ChainProject(root)
         project.install()
