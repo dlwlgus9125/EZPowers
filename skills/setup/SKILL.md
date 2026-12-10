@@ -93,12 +93,17 @@ from a command name either: register one only when repository evidence shows
 which Git-visible paths the check reads, start broad (`**` minus
 documentation), include the check's own script, runner configuration, and
 lockfiles, and leave network-, clock-, environment-, or Git-history-dependent
-checks undeclared. Prefer several real checks with honest selections over one
+checks undeclared. Both are claims about what the check really does: `safe` is
+a safety contract, not a speed hint, and an incomplete `reuse` declaration can
+produce a false PASS. Prefer several real checks with honest selections over one
 coarse command only when each part already exists as a real command.
 Preserve unknown user fields. Pre-v5
 `.harness/` and `phases/` content is retired: leave it byte-for-byte untouched,
-do not inspect it as configuration, and do not translate it. Never overwrite a
-managed file after the installer reports a conflict.
+do not inspect it as configuration, and do not translate it. It remains
+user-owned, and an old check returns only when the user confirms it as a new
+exact-argv check. Never overwrite a managed file after the installer reports a
+conflict: a conflict is a file the user modified, and refresh is repair, not
+authority to overwrite it.
 
 ## Bootstrap or refresh documentation
 

@@ -1,6 +1,17 @@
 # EZPowers Roadmap
 
-## Current: v5.13.0 core / v5.13.0 plugin
+## Current: v5.14.0 core / v5.14.0 plugin
+
+- Show a chain run where it stands: end every Claude continuation reason with
+  the counters against the approved limits, return the limits in
+  `chain run status`, and tell a Claude session once when its run ended
+  `FAILED`.
+- Let the working agent record a problem with the task or its environment
+  through `chain run report`; a report is a note that never changes the run
+  and reaches a later blocker reviewer as a claim.
+- State beside a skill rule the reason already on record for it, and stop
+  prescribing a hypothesis count, a ranking, and an inspection order in
+  `diagnose` and a check run after every slice in `execute`.
 
 - Keep the chain hooks working while a verification runs its checks: split
   the runtime lock into a command lock and a state lock, record a reviewer's
@@ -131,14 +142,14 @@
   second architecture state machine.
 - Keep one exact catalog: fifteen plugin skills, thirteen project skills, and
   separate namespaced versus project-local Codex prompt metadata.
-- Upgrade existing pre-v5.13 installations only through explicit
+- Upgrade existing pre-v5.14 installations only through explicit
   `setup --refresh`;
   preserve customized managed files and fail atomically on conflicts.
 
 ## Later, only with demonstrated demand
 
 - Complete F19's authenticated live Claude and sandbox-capable Codex diagnose
-  probes when both external host environments are available; v5.13 does not
+  probes when both external host environments are available; v5.14 does not
   claim those deferred probes.
 
 - Real visual-baseline generation and visual-diff execution behind the current

@@ -24,14 +24,23 @@ models, invent an external executor, or add a second task/phase state machine.
 ## Rules that hold for the whole run
 
 - The runtime verdict is the only completion authority. Stop only at a
-  terminal verdict.
+  terminal verdict: the person approved the feature once and may have left.
 - Frozen files stay frozen. Never weaken, skip, or replace a check, and never
-  write or relay a review receipt yourself.
+  write or relay a review receipt yourself. An implementer that could do
+  either would be approving its own work.
 - One continuation authority per feature. On Claude Code that is the project
-  Stop hook; never set the native `/goal` for a chain feature.
+  Stop hook; never set the native `/goal` for a chain feature. That goal is
+  judged from the transcript and cannot read hashes, receipts, or limits, and
+  beside the Stop hook it would be a second authority.
 - Spawn one reviewer per challenge and let the host deliver its result. Do not
-  poll it, start a second one, or answer for it.
-- A limit that is reached is terminal. Do not attempt another pass.
+  poll it, start a second one, or answer for it. Only the bound reviewer's
+  final report creates a receipt, a second subagent is ignored, and the host
+  resumes the session when the reviewer reports.
+- A limit that is reached is terminal, because the limits are bound to the
+  approval. Do not attempt another pass.
+  `chain run status` returns the run's `counters` beside its approved
+  `limits`, and on Claude Code every continuation reason ends with the same
+  usage.
 
 ## Choose one mode
 
@@ -154,7 +163,8 @@ oracle that names:
 - whether the current implementation is expected to `fail` or `pass`.
 
 Do not use source presence, test names, model assertions, self-mocks, or
-prose-only checks as acceptance proof.
+prose-only checks as acceptance proof: an oracle has to be able to fail for
+the right reason.
 
 New staged software plans use schema v2; planning-profile plans use schema v3
 with byte inputs, logical deliverables, and direct/inspected review sources.
@@ -278,7 +288,8 @@ acceptance contract before starting another audit. Do not cycle reviewers
 against unchanged oracle evidence until one returns `PASS`. A new preview hash
 replaces a pending audit and closes the earlier preview when a reviewer was
 already bound to it. Do not begin an oracle audit while a run is
-`PENDING_LOOP` or `RUNNING`.
+`PENDING_LOOP` or `RUNNING`: the runtime refuses it, and a second feature
+cannot be applied while a run is active.
 
 ### 3. Obtain one feature approval
 
@@ -395,6 +406,17 @@ the product and run all-scope verification again. The runtime clears prior produ
 receipts, rejects the unchanged workspace, and will not review the old PASS
 evidence again. Use `blocker-review` only for a concrete external blocker
 after safe in-scope alternatives are exhausted.
+
+When the task or its environment has a problem that does not stop the work,
+such as an instruction that names a missing tool, record it and continue:
+
+```text
+python .ezpowers/ezpowers.py chain run report --reason "<what is wrong, in a sentence or two>" --json
+```
+
+A report is a note for the user and for a later blocker reviewer. It changes
+nothing in the run, and nobody answers it during the run. Leave secret values
+and file contents out of the reason.
 
 Finally run:
 

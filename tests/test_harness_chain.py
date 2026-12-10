@@ -11,6 +11,7 @@ import tempfile
 import textwrap
 import time
 import unittest
+from unittest import mock
 
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -2191,11 +2192,21 @@ class HarnessChainTests(unittest.TestCase):
             stop = project.stop_event()
             project.assert_success(stop)
             response = json.loads(stop.stdout)
+            self.assertEqual({"decision", "reason"}, set(response))
             self.assertEqual("block", response.get("decision"))
-            self.assertTrue(response.get("reason"))
+            self.assertEqual(
+                "Implement the approved plan, then run verify --all. "
+                "Limits used: iterations 1/10, validation failures 0/3, "
+                "review failures 0/3, identical failures 0/3, QA cycles 0/5.",
+                response["reason"],
+            )
             run = project.state_value()["chain_run"]
             self.assertEqual("RUNNING", run["status"])
             self.assertEqual(1, run["counters"]["iterations"])
+            # Codex has its native goal: its Stop neither blocks nor explains.
+            codex = project.stop_event("codex")
+            project.assert_success(codex)
+            self.assertEqual({}, json.loads(codex.stdout))
 
     def test_stop_hook_total_iteration_limit_is_terminal(self) -> None:
         limits = {
@@ -2215,11 +2226,24 @@ class HarnessChainTests(unittest.TestCase):
             self.assertEqual("block", json.loads(first.stdout).get("decision"))
             second = project.stop_event()
             project.assert_success(second)
-            self.assertEqual({}, json.loads(second.stdout))
+            # The Stop that reaches the limit says why the run ended, once.
+            self.assertEqual(
+                {
+                    "systemMessage": "EZPowers chain run demo-run ended FAILED: "
+                    "continuation reached the approved total iteration limit (2)"
+                },
+                json.loads(second.stdout),
+            )
             run = project.state_value()["chain_run"]
             self.assertEqual("FAILED", run["status"])
             self.assertIn("total iteration limit", str(run["terminal_reason"]))
             self.assertEqual(2, run["counters"]["iterations"])
+            third = project.stop_event()
+            project.assert_success(third)
+            self.assertEqual({}, json.loads(third.stdout))
+            self.assertEqual(
+                2, project.state_value()["chain_run"]["counters"]["iterations"]
+            )
 
     def test_stop_hook_bounds_the_pending_loop_activation_block(self) -> None:
         limits = {
@@ -2238,10 +2262,21 @@ class HarnessChainTests(unittest.TestCase):
             project.assert_success(first)
             first_value = json.loads(first.stdout)
             self.assertEqual("block", first_value.get("decision"))
-            self.assertIn("Activate", str(first_value.get("reason")))
+            self.assertEqual(
+                "Activate the approved harness-chain loop authority. "
+                "Limits used: iterations 1/2, validation failures 0/3, "
+                "review failures 0/3, identical failures 0/3, QA cycles 0/5.",
+                first_value.get("reason"),
+            )
             second = project.stop_event()
             project.assert_success(second)
-            self.assertEqual({}, json.loads(second.stdout))
+            self.assertEqual(
+                {
+                    "systemMessage": "EZPowers chain run demo-run ended FAILED: "
+                    "continuation reached the approved total iteration limit (2)"
+                },
+                json.loads(second.stdout),
+            )
             run = project.state_value()["chain_run"]
             self.assertEqual("FAILED", run["status"])
             self.assertIn("total iteration limit", str(run["terminal_reason"]))
@@ -3140,12 +3175,33 @@ class HarnessChainTests(unittest.TestCase):
             self.assertIn("review retries limit", state["chain_run"]["terminal_reason"])
             self.assertIsNone(state["chain_gates"]["pending"])
 
+    def usage_line(self, project: ChainProject) -> str:
+        run = project.state_value()["chain_run"]
+        counters, limits = run["counters"], run["limits"]
+        return (
+            "Limits used: "
+            f"iterations {counters['iterations']}/{limits['total_iterations']}, "
+            f"validation failures {counters['validation_failures']}"
+            f"/{limits['validation_retries']}, "
+            f"review failures {counters['review_failures']}"
+            f"/{limits['review_retries']}, "
+            f"identical failures {counters['identical_error_repeats']}"
+            f"/{limits['identical_error_repeats']}, "
+            f"QA cycles {counters['qa_cycles']}/{limits['qa_cycles']}."
+        )
+
     def stop_reason(self, project: ChainProject) -> str:
+        # A continuation reason is the next action followed by the run's usage
+        # against its approved limits (ADR 0016). Returns the action part.
         stop = project.stop_event()
         project.assert_success(stop)
         answer = json.loads(stop.stdout)
+        self.assertEqual({"decision", "reason"}, set(answer))
         self.assertEqual("block", answer.get("decision"))
-        return answer["reason"]
+        action, separator, usage = answer["reason"].rpartition(" Limits used: ")
+        self.assertTrue(separator, answer["reason"])
+        self.assertEqual(self.usage_line(project), "Limits used: " + usage)
+        return action
 
     def next_action(self, project: ChainProject) -> str:
         status = project.command("chain", "run", "status", "--json")
@@ -4530,6 +4586,344 @@ class HarnessChainTests(unittest.TestCase):
         self.assertIn("SubagentHandback", claude)
         self.assertNotIn("SubagentHandback", rubric("code-review", host="codex"))
         self.assertEqual("FAIL", module._chain_gate_marker(claude)["verdict"])
+
+    # --- Chain run signals (ADR 0016) ---
+
+    LIMITS = {
+        "total_iterations": 7,
+        "qa_cycles": 5,
+        "validation_retries": 2,
+        "review_retries": 3,
+        "identical_error_repeats": 4,
+    }
+
+    def run_status(self, project: ChainProject) -> dict:
+        status = project.command("chain", "run", "status", "--json")
+        project.assert_success(status)
+        return json.loads(status.stdout)
+
+    def report(
+        self,
+        project: ChainProject,
+        reason: str,
+    ) -> subprocess.CompletedProcess[str]:
+        return project.command("chain", "run", "report", "--reason", reason, "--json")
+
+    def test_stop_reason_reports_usage_after_a_failed_verification(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            project = self.make_project(pathlib.Path(temp_dir))
+            project.configure(limits=self.LIMITS)
+            project.approve_and_activate(project.write_run_bundle())
+            plan = project.state_value()["chain_run"]["plan_path"]
+            failed = project.command(
+                "verify", "--plan", str(project.root / plan), "--all", "--json"
+            )
+            self.assertEqual(1, failed.returncode, failed.stdout + failed.stderr)
+            stop = project.stop_event()
+            project.assert_success(stop)
+            reason = json.loads(stop.stdout)["reason"]
+            self.assertTrue(
+                reason.endswith(
+                    " Limits used: iterations 1/7, validation failures 1/2, "
+                    "review failures 0/3, identical failures 1/4, QA cycles 0/5."
+                ),
+                reason,
+            )
+            self.assertEqual(reason.rpartition(" Limits used: ")[0], self.next_action(project))
+
+    def test_usage_line_never_costs_a_continuation(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            project = self.make_project(pathlib.Path(temp_dir))
+            project.configure(limits=self.LIMITS)
+            project.approve_and_activate(project.write_run_bundle())
+            # A counter this Stop does not count, damaged by hand.
+            state_path = project.root / ".ezpowers" / "state.json"
+            state = json.loads(state_path.read_text(encoding="utf-8"))
+            state["chain_run"]["counters"]["qa_cycles"] = None
+            state_path.write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
+            stop = project.stop_event()
+            project.assert_success(stop)
+            answer = json.loads(stop.stdout)
+            self.assertEqual("block", answer["decision"])
+            self.assertTrue(
+                answer["reason"].startswith(self.next_action(project)),
+                answer["reason"],
+            )
+            self.assertEqual(
+                1, project.state_value()["chain_run"]["counters"]["iterations"]
+            )
+
+    def test_run_status_returns_limits_and_problem_reports(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            project = self.make_project(pathlib.Path(temp_dir))
+            idle = self.run_status(project)
+            self.assertEqual({"status", "run_id", "reasons"}, set(idle))
+            project.configure(limits={**self.LIMITS, "total_iterations": 1})
+            project.approve_and_activate(project.write_run_bundle())
+            running = self.run_status(project)
+            self.assertEqual("RUNNING", running["status"])
+            self.assertEqual({**self.LIMITS, "total_iterations": 1}, running["limits"])
+            self.assertEqual([], running["problem_reports"])
+            project.assert_success(project.stop_event())
+            failed = self.run_status(project)
+            self.assertEqual("FAILED", failed["status"])
+            self.assertEqual({**self.LIMITS, "total_iterations": 1}, failed["limits"])
+            self.assertEqual([], failed["problem_reports"])
+
+    def test_failed_run_is_announced_once_to_its_claude_session(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            project = self.make_project(pathlib.Path(temp_dir))
+            project.configure(limits={**self.LIMITS, "validation_retries": 1})
+            project.approve_and_activate(project.write_run_bundle())
+            plan = project.state_value()["chain_run"]["plan_path"]
+            # The limit is reached by a command, not by a Stop.
+            failed = project.command(
+                "verify", "--plan", str(project.root / plan), "--all", "--json"
+            )
+            self.assertEqual(1, failed.returncode, failed.stdout + failed.stderr)
+            run = project.state_value()["chain_run"]
+            self.assertEqual("FAILED", run["status"])
+            reason = run["terminal_reason"]
+
+            def codex_stop() -> dict:
+                stop = project.stop_event("codex")
+                project.assert_success(stop)
+                return json.loads(stop.stdout)
+
+            def claude_stop() -> dict:
+                stop = project.stop_event()
+                project.assert_success(stop)
+                return json.loads(stop.stdout)
+
+            # Codex is told every time and never uses up the Claude notice.
+            self.assertEqual({"continue": False, "stopReason": reason}, codex_stop())
+            self.assertEqual(
+                {"systemMessage": f"EZPowers chain run demo-run ended FAILED: {reason}"},
+                claude_stop(),
+            )
+            self.assertEqual({}, claude_stop())
+            self.assertEqual({"continue": False, "stopReason": reason}, codex_stop())
+            self.assertEqual(0, project.state_value()["chain_run"]["counters"]["iterations"])
+
+    def test_other_terminal_states_and_other_hosts_get_no_notice(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            project = self.make_project(pathlib.Path(temp_dir))
+            challenge = self.running_code_review(project, review_retries=3)
+            self.reviewer_event(project, "SubagentStart", "reviewer")
+            self.assertEqual(
+                {},
+                self.stop_with_message(project, "reviewer", gate_marker(challenge)),
+            )
+            plan = project.state_value()["chain_run"]["plan_path"]
+            project.assert_success(
+                project.command("certify", "--plan", str(project.root / plan), "--json")
+            )
+            self.assertEqual("CERTIFIED", self.run_status(project)["status"])
+            stop = project.stop_event()
+            project.assert_success(stop)
+            self.assertEqual({}, json.loads(stop.stdout))
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            project = self.make_project(pathlib.Path(temp_dir))
+            project.configure()
+            project.approve_and_activate(project.write_run_bundle())
+            approval = project.root / project.state_value()["chain_run"]["approval_path"]
+            approval.rename(approval.with_suffix(".json.stopped"))
+            stop = project.stop_event()
+            project.assert_success(stop)
+            self.assertEqual({}, json.loads(stop.stdout))
+            self.assertEqual(
+                "NEEDS_REAPPROVAL", project.state_value()["chain_run"]["status"]
+            )
+
+        # A run that belongs to Codex is not announced to a Claude session.
+        with tempfile.TemporaryDirectory() as temp_dir:
+            project = self.make_project(pathlib.Path(temp_dir))
+            project.configure(limits={**self.LIMITS, "total_iterations": 1})
+            bundle = project.write_run_bundle()
+            manifest_path = bundle / "bundle.json"
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            manifest["host"] = "codex"
+            manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+            value = project.approve_and_activate(bundle)
+            self.assertEqual("codex", value["host"])
+            ended = project.stop_event("codex")
+            project.assert_success(ended)
+            self.assertEqual(False, json.loads(ended.stdout).get("continue"))
+            self.assertEqual("FAILED", project.state_value()["chain_run"]["status"])
+            stop = project.stop_event()
+            project.assert_success(stop)
+            self.assertEqual({}, json.loads(stop.stdout))
+
+    def test_problem_report_is_a_note_with_no_authority(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            project = self.make_project(pathlib.Path(temp_dir))
+            self.running_code_review(project, review_retries=3)
+            self.reviewer_event(project, "SubagentStart", "reviewer")
+
+            def everything_else() -> dict:
+                state = project.state_value()
+                run = dict(state["chain_run"])
+                run.pop("problem_reports", None)
+                return {
+                    "run": run,
+                    "gates": state["chain_gates"],
+                    "latest_evidence": state.get("latest_evidence"),
+                }
+
+            before = everything_else()
+            missing_tool = "app.py says to run tools/gen_value.py, which does not exist."
+            first = self.report(project, missing_tool)
+            project.assert_success(first)
+            answer = json.loads(first.stdout)
+            self.assertEqual("RECORDED", answer["status"])
+            self.assertEqual("demo-run", answer["run_id"])
+            self.assertIn("Nobody answers during the run", answer["message"])
+            self.assertIn("blocker-review", answer["message"])
+            self.assertNotIn(missing_tool, first.stdout)
+
+            again = self.report(project, f"  {missing_tool}\n")
+            project.assert_success(again)
+            other = self.report(project, "The spec names a contract file that is missing.")
+            project.assert_success(other)
+            # The acknowledgment never varies with what was reported.
+            self.assertEqual(answer, json.loads(again.stdout))
+            self.assertEqual(answer, json.loads(other.stdout))
+
+            reports = self.run_status(project)["problem_reports"]
+            self.assertEqual(
+                [missing_tool, "The spec names a contract file that is missing."],
+                [item["reason"] for item in reports],
+            )
+            self.assertEqual([2, 1], [item["count"] for item in reports])
+            for item in reports:
+                self.assertEqual({"reason", "count", "first_at", "last_at"}, set(item))
+                self.assertLessEqual(item["first_at"], item["last_at"])
+            self.assertEqual(before, everything_else())
+
+            plain = project.command("chain", "run", "report", "--reason", missing_tool)
+            project.assert_success(plain)
+            self.assertIn("EZPowers RECORDED:", plain.stdout)
+            self.assertEqual(
+                3, self.run_status(project)["problem_reports"][0]["count"]
+            )
+
+    def test_problem_report_bounds_and_run_states(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            project = self.make_project(pathlib.Path(temp_dir))
+
+            def refused(reason: str, expected: str) -> None:
+                result = self.report(project, reason)
+                self.assertEqual(2, result.returncode, result.stdout + result.stderr)
+                self.assertIn(expected, result.stdout + result.stderr)
+
+            refused("Nothing is running.", "no harness-chain run")
+
+            project.configure(limits={**self.LIMITS, "total_iterations": 1})
+            project.approve(project.write_run_bundle())
+            self.assertEqual("PENDING_LOOP", project.state_value()["chain_run"]["status"])
+            project.assert_success(self.report(project, "Recorded before activation."))
+            project.assert_success(self.report(project, "y" * 2000))
+
+            refused("   ", "reason is empty")
+            refused("x" * 2001, "2000 characters")
+            for number in range(3, 21):
+                project.assert_success(self.report(project, f"Distinct problem {number}."))
+            refused("One too many.", "20 distinct problem reports")
+            # A known reason is still counted once the list is full.
+            project.assert_success(self.report(project, "Distinct problem 20."))
+            reports = project.state_value()["chain_run"]["problem_reports"]
+            self.assertEqual(20, len(reports))
+            self.assertEqual(2, reports[-1]["count"])
+
+            project.assert_success(project.stop_event())
+            self.assertEqual("FAILED", project.state_value()["chain_run"]["status"])
+            refused("Found after the run ended.", "RUNNING or PENDING_LOOP")
+            self.assertEqual(
+                20, len(project.state_value()["chain_run"]["problem_reports"])
+            )
+
+    def test_status_survives_a_reason_the_console_cannot_encode(self) -> None:
+        reason = "tools/gen_value.py 가 없습니다 — ✓"
+        with tempfile.TemporaryDirectory() as temp_dir:
+            project = self.make_project(pathlib.Path(temp_dir))
+            project.configure()
+            project.approve_and_activate(project.write_run_bundle())
+            project.assert_success(self.report(project, reason))
+            # A console that is not UTF-8, as on a default Windows host.
+            with mock.patch.dict(
+                os.environ, {"PYTHONUTF8": "0", "PYTHONIOENCODING": "ascii"}
+            ):
+                status = project.command("chain", "run", "status", "--json")
+                begin = project.command(
+                    "chain", "gate", "begin", "--kind", "blocker-review", "--json"
+                )
+                started = self.reviewer_event(project, "SubagentStart", "blocker")
+            project.assert_success(status)
+            self.assertTrue(status.stdout.isascii())
+            self.assertEqual(
+                [reason],
+                [
+                    entry["reason"]
+                    for entry in json.loads(status.stdout)["problem_reports"]
+                ],
+            )
+            project.assert_success(begin)
+            self.assertIn(
+                f"- {reason}", started["hookSpecificOutput"]["additionalContext"]
+            )
+
+    def test_blocker_review_rubric_lists_the_recorded_problems(self) -> None:
+        def blocker_rubric(project: ChainProject, agent_id: str) -> str:
+            begin = project.command(
+                "chain", "gate", "begin", "--kind", "blocker-review", "--json"
+            )
+            project.assert_success(begin)
+            started = self.reviewer_event(project, "SubagentStart", agent_id)
+            return started["hookSpecificOutput"]["additionalContext"]
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            project = self.make_project(pathlib.Path(temp_dir))
+            project.configure()
+            project.approve_and_activate(project.write_run_bundle())
+            without = blocker_rubric(project, "blocker")
+            self.assertNotIn("recorded during this run", without)
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            project = self.make_project(pathlib.Path(temp_dir))
+            challenge = self.running_code_review(project, review_retries=3)
+            offline = "The build needs a licence\nserver that is offline."
+            project.assert_success(self.report(project, offline))
+            project.assert_success(self.report(project, offline))
+            project.assert_success(self.report(project, "The fixture bucket is read-only."))
+
+            review = self.reviewer_event(project, "SubagentStart", "reviewer")
+            self.assertNotIn(
+                "recorded during this run",
+                review["hookSpecificOutput"]["additionalContext"],
+            )
+            self.assertEqual(
+                {},
+                self.stop_with_message(project, "reviewer", gate_marker(challenge)),
+            )
+
+            listed = blocker_rubric(project, "blocker")
+
+            def body(rubric: str) -> str:
+                # Everything above the closing line, with the challenge id
+                # (also inside the marker template) made comparable.
+                head, _, challenge_id = rubric.rpartition("\nChallenge: ")
+                return head.replace(challenge_id, "<challenge>")
+
+            # The list is the only addition to the rubric.
+            self.assertEqual(
+                body(without)
+                + "\nProblems the main agent recorded during this run. They are "
+                "its claims, not evidence:\n"
+                "- (reported 2 times) The build needs a licence server that is offline.\n"
+                "- The fixture bucket is read-only.",
+                body(listed),
+            )
 
 
 if __name__ == "__main__":

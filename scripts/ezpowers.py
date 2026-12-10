@@ -41,7 +41,7 @@ ASSURANCE_GRAPH_SCHEMA_VERSION = 1
 PLANNING_ASSURANCE_GRAPH_SCHEMA_VERSION = 2
 GRAPH_BOUND_SCHEMA_VERSION = 2
 PLANNING_EVIDENCE_SCHEMA_VERSION = 3
-KIT_RELATIVE_PATH = pathlib.Path("project-kit/v5.13.0/manifest.json")
+KIT_RELATIVE_PATH = pathlib.Path("project-kit/v5.14.0/manifest.json")
 CONFIG_RELATIVE_PATH = pathlib.Path(".ezpowers/config.json")
 STATE_RELATIVE_PATH = pathlib.Path(".ezpowers/state.json")
 LEDGER_RELATIVE_PATH = pathlib.Path(".ezpowers/ledger.json")
@@ -178,6 +178,23 @@ CHAIN_LIMIT_RANGES = {
     "review_retries": (1, 25),
     "identical_error_repeats": (1, 25),
 }
+# How a run reports each counter against its approved limit: label, counter,
+# limit. Shown to the working agent; it is not a second limit.
+CHAIN_LIMIT_USAGE = (
+    ("iterations", "iterations", "total_iterations"),
+    ("validation failures", "validation_failures", "validation_retries"),
+    ("review failures", "review_failures", "review_retries"),
+    ("identical failures", "identical_error_repeats", "identical_error_repeats"),
+    ("QA cycles", "qa_cycles", "qa_cycles"),
+)
+# A problem report is the working agent's note. The bounds keep the state file
+# small, and the acknowledgment is fixed so a report cannot steer the run.
+CHAIN_PROBLEM_REPORT_LIMIT = 20
+CHAIN_PROBLEM_REASON_LIMIT = 2000
+CHAIN_PROBLEM_REPORT_ACK = (
+    "Recorded with the run. Nobody answers during the run, so continue the "
+    "approved work. An external blocker still needs a bound blocker-review."
+)
 HOST_MIN_VERSIONS = {
     "claude": (2, 1, 217),
     "codex": (0, 145, 0),
@@ -6754,7 +6771,9 @@ def _chain_run_status_locked(root: pathlib.Path) -> tuple[dict[str, Any], int]:
         ),
         "plan_path": run.get("plan_path"),
         "counters": run.get("counters", {}),
+        "limits": run.get("limits", {}),
         "gates": run.get("gates", {}),
+        "problem_reports": run.get("problem_reports", []),
         "terminal_reason": run.get("terminal_reason"),
         "next_action": _chain_next_action(state),
     }
@@ -6769,6 +6788,66 @@ def _chain_run_status_command(args: argparse.Namespace) -> int:
         payload, code = _chain_run_status_locked(root)
     _emit(payload, args.json)
     return code
+
+
+def _chain_run_report_command(args: argparse.Namespace) -> int:
+    # A note from the working agent about the task or its environment. It
+    # judges nothing and changes nothing else in the run.
+    root = _runtime_project_root()
+    reason = " ".join(str(args.reason).split())
+    if not reason:
+        raise EZPowersError("problem report reason is empty")
+    if len(reason) > CHAIN_PROBLEM_REASON_LIMIT:
+        raise EZPowersError(
+            "problem report reason is limited to "
+            f"{CHAIN_PROBLEM_REASON_LIMIT} characters"
+        )
+    with _runtime_lock(root):
+        state = _load_state(root)
+        run = state.get("chain_run")
+        if not isinstance(run, dict):
+            raise EZPowersError("no harness-chain run is active")
+        if run.get("status") not in {"RUNNING", "PENDING_LOOP"}:
+            raise EZPowersError(
+                "a problem report needs a RUNNING or PENDING_LOOP chain run: "
+                f"{run.get('status')}"
+            )
+        reports = run.get("problem_reports")
+        if not isinstance(reports, list):
+            reports = []
+            run["problem_reports"] = reports
+        now = _utc_now()
+        known = next(
+            (
+                item
+                for item in reports
+                if isinstance(item, dict) and item.get("reason") == reason
+            ),
+            None,
+        )
+        if known is not None:
+            known["count"] = int(known.get("count", 1)) + 1
+            known["last_at"] = now
+        elif len(reports) >= CHAIN_PROBLEM_REPORT_LIMIT:
+            raise EZPowersError(
+                f"the run already holds {CHAIN_PROBLEM_REPORT_LIMIT} distinct "
+                "problem reports"
+            )
+        else:
+            reports.append(
+                {"reason": reason, "count": 1, "first_at": now, "last_at": now}
+            )
+        _save_state(root, state)
+        run_id = run.get("run_id")
+    _emit(
+        {
+            "status": "RECORDED",
+            "run_id": run_id,
+            "message": CHAIN_PROBLEM_REPORT_ACK,
+        },
+        args.json,
+    )
+    return 0
 
 
 def _chain_activate_command(args: argparse.Namespace) -> int:
@@ -7667,7 +7746,10 @@ def _chain_gate_abandon_command(args: argparse.Namespace) -> int:
     return 0
 
 
-def _chain_gate_rubric(pending: dict[str, Any]) -> str:
+def _chain_gate_rubric(
+    pending: dict[str, Any],
+    problem_reports: Any = None,
+) -> str:
     kind = pending.get("kind")
     challenge_id = str(pending.get("challenge_id") or "")
     common = (
@@ -7775,9 +7857,23 @@ def _chain_gate_rubric(pending: dict[str, Any]) -> str:
             f"{CHAIN_HANDBACK_TOOL} call when you have that tool, otherwise "
             "your last message."
         )
+    reported = ""
+    if kind == "blocker-review" and isinstance(problem_reports, list):
+        lines = []
+        for item in problem_reports:
+            if not isinstance(item, dict) or not item.get("reason"):
+                continue
+            count = int(item.get("count", 1))
+            repeated = f"(reported {count} times) " if count > 1 else ""
+            lines.append(f"- {repeated}{item['reason']}")
+        if lines:
+            reported = (
+                "Problems the main agent recorded during this run. They are "
+                "its claims, not evidence:\n" + "\n".join(lines) + "\n"
+            )
     return (
         f"{common}\n\n{receipt}{delivery}\n\n{rubrics[str(kind)]}\n"
-        f"Challenge: {challenge_id}"
+        f"{reported}Challenge: {challenge_id}"
     )
 
 
@@ -7907,10 +8003,14 @@ def _chain_bound_subagent_start(
         pending["session_id"] = session_id
         pending["bound_at"] = _utc_now()
         _save_state(root, state)
+    run = state.get("chain_run")
     return {
         "hookSpecificOutput": {
             "hookEventName": "SubagentStart",
-            "additionalContext": _chain_gate_rubric(pending),
+            "additionalContext": _chain_gate_rubric(
+                pending,
+                run.get("problem_reports") if isinstance(run, dict) else None,
+            ),
         }
     }
 
@@ -8556,6 +8656,18 @@ def _background_subagent_running(event: dict[str, Any]) -> bool:
     )
 
 
+def _chain_limits_line(run: dict[str, Any]) -> str:
+    # The line reports stored values as they are; it converts nothing, so it
+    # cannot fail a Stop that the continuation decision already answered.
+    counters = run.get("counters", {})
+    limits = run.get("limits", {})
+    used = ", ".join(
+        f"{label} {counters.get(counter, 0)}/{limits.get(limit, 0)}"
+        for label, counter, limit in CHAIN_LIMIT_USAGE
+    )
+    return f"Limits used: {used}."
+
+
 def _chain_stop_response(
     root: pathlib.Path,
     state: dict[str, Any],
@@ -8587,25 +8699,40 @@ def _chain_stop_response(
                 f"({limits.get('total_iterations')})",
             )
         status = run.get("status")
+    # Claude gets an empty answer at a terminal Stop, so a run that ended
+    # FAILED on that host is announced to its user once.
+    announce = (
+        host == "claude"
+        and status == "FAILED"
+        and run.get("host") == host
+        and run.get("terminal_notice_sent") is not True
+    )
+    if announce:
+        run["terminal_notice_sent"] = True
     _save_state(root, state)
     if status in CHAIN_TERMINAL_STATUSES:
         reason = str(run.get("terminal_reason") or status)
         if host == "codex":
             return {"continue": False, "stopReason": reason}
-        return {}
-    if status == "PENDING_LOOP":
-        if host == "claude":
+        if announce:
             return {
-                "decision": "block",
-                "reason": "Activate the approved harness-chain loop authority.",
+                "systemMessage": (
+                    f"EZPowers chain run {run.get('run_id')} ended FAILED: "
+                    f"{reason}"
+                )
             }
         return {}
-    if host == "claude":
-        return {
-            "decision": "block",
-            "reason": _chain_next_action(state),
-        }
-    return {}
+    if host != "claude":
+        return {}
+    action = (
+        "Activate the approved harness-chain loop authority."
+        if status == "PENDING_LOOP"
+        else _chain_next_action(state)
+    )
+    return {
+        "decision": "block",
+        "reason": f"{action} {_chain_limits_line(run)}",
+    }
 
 
 def _chain_subagent_stop_event(
@@ -8745,7 +8872,11 @@ def _set_active_plan(flow: Flow) -> bool:
 
 def _emit(value: dict[str, Any], as_json: bool, *, stream: Any = sys.stdout) -> None:
     if as_json:
-        print(json.dumps(value, ensure_ascii=False, indent=2), file=stream)
+        try:
+            print(json.dumps(value, ensure_ascii=False, indent=2), file=stream)
+        except UnicodeEncodeError:
+            # The console cannot encode a character; escapes keep the JSON whole.
+            print(json.dumps(value, ensure_ascii=True, indent=2), file=stream)
         return
     status = value.get("status", "")
     message = value.get("message") or "; ".join(value.get("errors", []) or value.get("reasons", []))
@@ -12007,6 +12138,13 @@ def _parser() -> argparse.ArgumentParser:
     chain_run_status = chain_run_subparsers.add_parser("status")
     chain_run_status.add_argument("--json", action="store_true")
     chain_run_status.set_defaults(handler=_chain_run_status_command)
+    chain_run_report = chain_run_subparsers.add_parser(
+        "report",
+        help="Record a problem with the task or its environment in the run",
+    )
+    chain_run_report.add_argument("--reason", required=True)
+    chain_run_report.add_argument("--json", action="store_true")
+    chain_run_report.set_defaults(handler=_chain_run_report_command)
 
     chain_activate = chain_subparsers.add_parser(
         "activate",

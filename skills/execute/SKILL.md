@@ -25,7 +25,7 @@ Read `.ezpowers/contracts/engineering-practices-contract.md` before diagnosing
 a nontrivial failure or implementing a planned product-code boundary change.
 When `.ezpowers/docs.json` exists, read the registered documentation graph and
 run `docs status --json`; use wiki candidates only after confirming them
-against repository evidence.
+against repository evidence, because a candidate is an unverified hint.
 
 Run:
 
@@ -47,6 +47,8 @@ readiness and never assigns implementation tasks. Use the host's native executio
 review features when they improve safety, but do not pretend a capability from
 one host exists in the other. Do not translate the plan into a second phase or
 step state machine. Do not select models or impose a generic retry policy.
+EZPowers removed its own versions of these because they duplicated host
+capabilities.
 Before changing UI, resolve the nearest mapped `DESIGN.md`. Treat it as
 authoritative for tokens and reusable-component styling, and implement any
 recorded code alignment rather than weakening the design contract.
@@ -60,22 +62,25 @@ report as a claim. Run the task's checks yourself on the integrated tree
 before you build on it. Chain reviewers keep the receipt the chain contract
 defines.
 
-After each coherent slice, run the task's real checks. Treat the check result as
-feedback, not completion evidence; only an all-scope `verify --all` result can
-become the certification candidate. Plan-v2 verification may overlap only checks
-whose own contract is explicitly safe and lock-compatible; do not add a safety
-declaration merely to accelerate the current run.
+A task's real checks are feedback while you work; run them when a slice is
+ready to be checked. The result is not completion evidence; only an all-scope
+`verify --all` result can become the certification candidate. Plan-v2
+verification may overlap only checks whose own contract is explicitly safe and
+lock-compatible; do not add a safety declaration merely to accelerate the
+current run, because it is a safety contract, not a speed hint.
 When a check declares `reuse`, the runtime carries its recorded PASS while the
 declared content, the check contract, and the installed kit are unchanged, so
 running `verify --all` again after small rework executes only what the change
 can affect plus every undeclared check. Never add, narrow, or remove a `reuse`
 declaration during execute, and never hand-pick a subset of checks as
-completion evidence. Add `--no-reuse` when a full fresh run is wanted, for
-example before a release.
+completion evidence: an incomplete declaration can produce a false PASS.
+Add `--no-reuse` when a full fresh run is wanted, for example before a
+release.
 Planning validators are likewise read-only during verification: produce the
 deliverable before `verify`, and never let a check rewrite, normalize, or
-repair declared input/output bytes. Git-ignored deliverables are still bound
-by their own SHA-256 inventory.
+repair declared input/output bytes. The runtime captures those bytes before
+and after the run and rejects any change. Git-ignored deliverables are still
+bound by their own SHA-256 inventory.
 
 Before the certification candidate, run the change: exercise the changed
 behavior on the real running system with the host's own means. On Claude Code
@@ -103,7 +108,9 @@ python .ezpowers/ezpowers.py trace --plan <plan-path> --json
 ```
 
 Never edit evidence, synthesize a PASS result, omit a required check, or weaken
-a command to make certification pass. A failure, timeout, stale workspace,
+a command to make certification pass: the verdict means the declared checks
+produced fresh, untampered evidence for this workspace, and altered evidence
+fails closed. A failure, timeout, stale workspace,
 changed plan/config, documentation drift, missing log, or hash mismatch is
 blocking. Apply the `diagnose` evidence ladder before fixing a nontrivial
 failure. Because this explicit skill already has implementation authority, a

@@ -10,7 +10,7 @@
 
 ## Live Reference
 
-- [Architecture](reference/architecture.md): v5.13 repository map, project-profile boundaries, and maintenance triggers.
+- [Architecture](reference/architecture.md): v5.14 repository map, project-profile boundaries, and maintenance triggers.
 - [Host Plugin Discovery](reference/codex-plugin-discovery.md): Claude Code and Codex discovery, invocation, hook, worktree, and sandbox differences.
 - [Setup Contract](reference/setup-contract.md): self-contained install, refresh, clean-break legacy boundary, conflicts, and optional hooks.
 - [Documentation Contract](reference/documentation-contract.md): repository analysis, adaptive Markdown graph, ownership, preview/apply, and lint.
@@ -43,8 +43,10 @@
 - [Review gate lifecycle ADR](decisions/0013-review-gate-lifecycle.md)
 - [Hooks during verification ADR](decisions/0014-hooks-during-verification.md)
 - [Session-scoped completion hook ADR](decisions/0015-session-scoped-completion-hook.md)
+- [Chain run signals ADR](decisions/0016-chain-run-signals.md)
 - [2026-07-24 workflow harness audit](reports/workflow-harness-audit-2026-07-24.md)
 - [2026-08-25 graph-engineering paper evaluation](reports/graph-engineering-paper-evaluation-2026-08-25.md)
+- [2026-12-10 unhobbling harness audit](reports/unhobbling-harness-audit-2026-12-10.md)
 
 ## Generated Project Artifacts
 

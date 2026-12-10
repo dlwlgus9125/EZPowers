@@ -97,12 +97,13 @@ by output from commands already run.
 
 ## Phase 3 — Use hypotheses to find the first divergence
 
-Only now, state 3-5 ranked, falsifiable hypotheses and the observation that
-separates each one. Hypotheses are probes against the reproduced evidence, not
-a substitute for it. Share the ranking as a non-blocking checkpoint and
-continue unless the user pauses the work. Test one prediction at a time.
-Prefer debugger or REPL inspection, then narrowly placed logs tagged with one
-unique `[DEBUG-<token>]` prefix. Never log everything and grep.
+Only now, state falsifiable hypotheses and the observation that separates each
+one. Hypotheses are probes against the reproduced evidence, not a substitute
+for it. Share them as a non-blocking checkpoint and continue unless the user
+pauses the work. Test one prediction at a time. Inspect with a debugger, a
+REPL, or narrowly placed logs. Tag every temporary log line with one unique
+`[DEBUG-<token>]` prefix so that cleanup can find and remove all of them.
+Never log everything and grep.
 
 Trace bad values and control flow backwards from the symptom to the earliest
 point where actual state diverges from expected state. A nearby exception or
@@ -128,7 +129,7 @@ masking its downstream symptom. Then run, in order:
 2. the original Phase 1 loop against the unminimised scenario;
 3. nearby tests for the changed module and its callers.
 
-If any signal remains red, treat the output as new evidence. Re-rank the
+If any signal remains red, treat the output as new evidence. Revise the
 hypotheses, change one variable, and continue. Do not end the task after a
 failed patch or a plausible explanation. After three failed patch experiments,
 make no fourth edit: rerun and, if needed, rebuild the exact-red loop before

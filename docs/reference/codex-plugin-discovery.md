@@ -209,6 +209,13 @@ A Claude Stop that arrives while a background subagent is still running is a
 wait, not a continuation. The hook neither blocks nor counts it, and the host
 starts the next turn when the subagent reports.
 
+A Claude Stop that continues a run ends its reason with the run's counters
+against the approved limits, and the first Claude Stop after a run on that
+host ended `FAILED` answers with a `systemMessage` notice of the terminal
+reason instead of an empty object. Codex Stop answers are unchanged; on Codex
+the working agent reads the same numbers from `chain run status`, which
+returns `limits` beside `counters` on both hosts.
+
 PreToolUse is an early guard for frozen files; runtime hash checks before
 verify/certify remain authoritative. The Claude matcher covers `Bash`,
 `PowerShell`, `Write`, `Edit`, `NotebookEdit`, and `SubagentHandback`; the
@@ -266,6 +273,20 @@ and answer recorded):
   delivers the hooks of a background subagent: its PreToolUse events, its
   `SubagentHandback`, and its SubagentStop (chain hooks, recorded the same
   day).
+
+Live-verified on 2026-12-10 with Claude Code 2.1.337 (`claude -p` in `auto`
+with `claude-opus-5-5`, user-level settings excluded, a chain project whose
+Stop hook was wrapped by a recorder):
+
+- A chain Stop answer that carries only `systemMessage` ends the turn. The
+  event stream shows it as a `system` event with subtype `informational`,
+  level `notice`, and content that begins "Stop says:".
+- A chain Stop answer with `decision: "block"` reaches the model as a user
+  message that begins "Stop hook feedback:" followed by the whole reason,
+  including the usage line.
+- A Stop input carries the same keys as on 2026-11-19, and a SessionStart
+  input carries `cwd`, `hook_event_name`, `session_id`, `source`, and
+  `transcript_path`.
 
 Doc-verified on 2026-11-19:
 

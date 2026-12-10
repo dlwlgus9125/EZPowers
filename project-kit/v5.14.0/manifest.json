@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "version": "5.13.0",
+  "version": "5.14.0",
   "no_synthesis": true,
   "runtime": {
     "source": "scripts/ezpowers.py",
     "target": ".ezpowers/ezpowers.py",
-    "sha256": "73a4e76b839c8f29e571a32b9508d37c874350e2ef43e31425c3904db779c8dc"
+    "sha256": "c3c0e1fbac7c0f022d1106524cc7847d80ac6dc824f1fbdfe688ac422a1c827a"
   },
   "tools": [
     {
@@ -31,7 +31,7 @@
         {
           "source": "skills/setup/SKILL.md",
           "path": "SKILL.md",
-          "sha256": "0234a587c995b02e5680531e10783b7cfe23b0bda90ef966959a26d2e144a35f"
+          "sha256": "fcd28d8cc061bb4f41859947e3cbe2529e2e1a11b920d5fdb11c051f3163650c"
         },
         {
           "source": "skills/setup/agents/project-openai.yaml",
@@ -81,7 +81,7 @@
         {
           "source": "skills/diagnose/SKILL.md",
           "path": "SKILL.md",
-          "sha256": "180513e670b2c3c80e1de1505f1596d3b982b5c02532de4e74a869087a9ef40b"
+          "sha256": "e87cc2b9a9267f93f64449f5c5587bc395d845e871f28761168a08ceea54f786"
         },
         {
           "source": "skills/diagnose/agents/project-openai.yaml",
@@ -181,7 +181,7 @@
         {
           "source": "skills/execute/SKILL.md",
           "path": "SKILL.md",
-          "sha256": "479a95fe52fbe5012970f9e6adbfd6d7bea71956ea303f0fd3cc1d1e827faece"
+          "sha256": "f81049f1b04cc8f2b66a64085a4af64c4ab675c9f98ed27d2cc5ffa689fb96af"
         },
         {
           "source": "skills/execute/agents/project-openai.yaml",
@@ -226,7 +226,7 @@
         {
           "source": "skills/harness-chain/SKILL.md",
           "path": "SKILL.md",
-          "sha256": "89036e9beac0abca6f39b42fc925c6394f6828565864386f08fd044ab955552d"
+          "sha256": "671d19fb8b668b5b16c730d9a1dcfa9f8b0070a43f94b044033f1fac2553c709"
         },
         {
           "source": "skills/harness-chain/agents/project-openai.yaml",
@@ -240,7 +240,7 @@
     {
       "source": "docs/reference/setup-contract.md",
       "target": ".ezpowers/contracts/setup-contract.md",
-      "sha256": "e504a8641b95093a775f30b94ecf8cc97d7f13268952ca282ea27c8cd90b3ba7"
+      "sha256": "80e533edb64ec3d337d3cd0ad5be6caf2ed46b292a67d3f4d4136f45f8b68fe0"
     },
     {
       "source": "docs/reference/design-architecture-contract.md",
@@ -255,7 +255,7 @@
     {
       "source": "docs/reference/spec-contract.md",
       "target": ".ezpowers/contracts/spec-contract.md",
-      "sha256": "95ed71d892c0247a19a9819101af6e3a5b821a0bc59144e7d91c08676812e798"
+      "sha256": "ac5414a480cddb9c6f6fe99eee816250c9605b55da388041da06fad7161ce30d"
     },
     {
       "source": "docs/reference/plan-contract.md",
@@ -280,7 +280,7 @@
     {
       "source": "docs/reference/harness-chain-contract.md",
       "target": ".ezpowers/contracts/harness-chain-contract.md",
-      "sha256": "53364c8df5a1310a3f73750e643ddb3fd421828428cc4fd02ac7d3eb0bf1df2e"
+      "sha256": "a3b4c751ec0006e4721e17a12dd9fa3835c9f3219f89f0319f14d011d60a8b16"
     },
     {
       "source": "docs/reference/engineering-practices-contract.md",

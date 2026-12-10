@@ -314,7 +314,9 @@ raise project limits.
 - every failed verification increments `validation_failures`;
 - every failed or invalid post-verification review increments
   `review_failures`;
-- completed failed adversarial QA increments `qa_cycles`;
+- every adversarial-QA review that fails, returns an invalid receipt, or is
+  abandoned with a reviewer bound increments `qa_cycles`, and counts as a
+  review failure as well;
 - each host continuation event increments `iterations`;
 - consecutive failures with the same canonical signature increment
   `identical_error_repeats`.
@@ -323,6 +325,37 @@ When a counter reaches its limit, the run becomes `FAILED` immediately. The
 runtime rejects an extra verification, review, or continuation attempt. A
 PASS clears only the consecutive identical-failure counter; it does not erase
 historical attempts.
+
+The working agent can see how much of each limit is used. A Claude Stop that
+continues a run ends its reason with one line such as `Limits used: iterations
+3/10, validation failures 1/3, review failures 0/3, identical failures 1/3, QA
+cycles 0/5.`, read from the run's counters after that Stop and its approved
+limits. `chain run status` returns `limits` next to `counters` on both hosts.
+The line and the field report the run; they are not a second limit.
+
+## Problem reports
+
+`chain run report --reason <text>` records a problem the working agent found
+with the task or its environment, such as an instruction that names a missing
+tool, while the run's stored status is `RUNNING` or `PENDING_LOOP`. The run
+keeps each distinct reason with the time it was first and last reported and a
+count; an identical reason raises the count. A run holds at most 20 distinct
+reasons of at most 2,000 characters, and an empty, longer, or twenty-first
+reason is refused. Every accepted report gets the same acknowledgment.
+
+A report is a note. It never changes the run's status, a counter, a gate, a
+pending challenge, or the verdict, and nobody answers it during the run.
+`chain run status` returns the reports as `problem_reports`. When the console
+cannot encode a character of a `--json` answer, the runtime writes that answer
+with ASCII escapes instead of failing. An external blocker is still decided
+only by a bound `blocker-review`; the rubric injected for that challenge lists
+the run's reports as the main agent's claims, not as evidence. A reason must
+not contain a secret value or the contents of a file.
+
+The frozen-file guard reads a shell command as one text and cannot tell a
+reason from a command. On Claude Code it therefore denies a report whose
+reason names a frozen file next to a word it treats as a write, such as
+`rename` or `move`, and the report is not recorded.
 
 ## Verification, evidence, and certification
 
@@ -383,9 +416,14 @@ Claude Stop blocks while RUNNING and returns the next evidence-backed action,
 except while a background subagent is still running. A deferred Stop is not a
 continuation event and does not increment `iterations`.
 Codex Stop does not continue work because the native goal is authoritative.
-Both permit the host to stop at terminal state. A chain hook that cannot read
-runtime state, or cannot take the state lock within one second, degrades to a
-fail-safe no-op response with exit 0 instead of blocking. `verify` holds that
+Both permit the host to stop at terminal state. Codex receives the terminal
+reason at every such Stop. On Claude Code the first Stop after a run on that
+host ended `FAILED` answers with a notice of the terminal reason and no
+decision, so the user sees why the run ended; it is sent once for a run, and
+every other terminal Stop answers with an empty response. A chain hook that
+cannot read runtime state, or cannot take the state lock within one second,
+degrades to a fail-safe no-op response with exit 0 instead of blocking.
+`verify` holds that
 lock only around its reads and writes of state; every other command holds it
 for its whole run. A corrupt loop dies rather than wedging the session, and
 the authoritative contract checks still gate verification, review, and

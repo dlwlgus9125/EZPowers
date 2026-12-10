@@ -151,7 +151,7 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
             self.assertNotIn("stress-test", metadata)
 
         manifest = json.loads(
-            (REPO_ROOT / "project-kit" / "v5.13.0" / "manifest.json").read_text(
+            (REPO_ROOT / "project-kit" / "v5.14.0" / "manifest.json").read_text(
                 encoding="utf-8"
             )
         )
@@ -175,7 +175,7 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
         self.assertFalse((REPO_ROOT / "harness-kit").exists())
         self.assertFalse((REPO_ROOT / "phases").exists())
         self.assertFalse((REPO_ROOT / ".harness").exists())
-        self.assertTrue((REPO_ROOT / "project-kit" / "v5.13.0" / "manifest.json").is_file())
+        self.assertTrue((REPO_ROOT / "project-kit" / "v5.14.0" / "manifest.json").is_file())
         self.assertTrue((REPO_ROOT / ".ezpowers" / "config.json").is_file())
         self.assertTrue((REPO_ROOT / ".ezpowers" / "state.json").is_file())
 
@@ -240,7 +240,7 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
             (
                 REPO_ROOT
                 / "project-kit"
-                / "v5.13.0"
+                / "v5.14.0"
                 / "manifest.json"
             ).read_text(encoding="utf-8")
         )
@@ -488,7 +488,7 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
             (
                 REPO_ROOT
                 / "project-kit"
-                / "v5.13.0"
+                / "v5.14.0"
                 / "manifest.json"
             ).read_text(encoding="utf-8")
         )
@@ -544,7 +544,7 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
         self.assertIn("Copyright (c) 2026 Matt Pocock", license_text)
 
         manifest_text = (
-            REPO_ROOT / "project-kit" / "v5.13.0" / "manifest.json"
+            REPO_ROOT / "project-kit" / "v5.14.0" / "manifest.json"
         ).read_text(encoding="utf-8")
         manifest = json.loads(manifest_text)
         self.assertNotIn("teach", {entry["name"] for entry in manifest["skills"]})
@@ -701,7 +701,7 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
             chain.index("## Rules that hold for the whole run"),
             chain.index("## Choose one mode"),
         )
-        self.assertNotIn("v5.13 refresh", chain)
+        self.assertNotIn("v5.14 refresh", chain)
 
         chain_contract = text("docs", "reference", "harness-chain-contract.md")
         for phrase in (
@@ -894,6 +894,221 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
         ):
             self.assertIn(phrase, decision)
 
+    def test_chain_run_signals_are_described_consistently(self) -> None:
+        def text(*parts: str) -> str:
+            return " ".join(
+                REPO_ROOT.joinpath(*parts).read_text(encoding="utf-8").split()
+            )
+
+        contract = text("docs", "reference", "harness-chain-contract.md")
+        for phrase in (
+            (
+                "every adversarial-QA review that fails, returns an invalid "
+                "receipt, or is abandoned with a reviewer bound increments "
+                "`qa_cycles`, and counts as a review failure as well"
+            ),
+            (
+                "`Limits used: iterations 3/10, validation failures 1/3, review "
+                "failures 0/3, identical failures 1/3, QA cycles 0/5.`"
+            ),
+            "`chain run status` returns `limits` next to `counters` on both hosts",
+            "they are not a second limit",
+            "## Problem reports",
+            "`chain run report --reason <text>`",
+            "at most 20 distinct reasons of at most 2,000 characters",
+            "Every accepted report gets the same acknowledgment",
+            (
+                "It never changes the run's status, a counter, a gate, a "
+                "pending challenge, or the verdict"
+            ),
+            "lists the run's reports as the main agent's claims, not as evidence",
+            "A reason must not contain a secret value or the contents of a file",
+            (
+                "the first Stop after a run on that host ended `FAILED` answers "
+                "with a notice of the terminal reason and no decision"
+            ),
+            "it is sent once for a run",
+        ):
+            self.assertIn(phrase, contract)
+        self.assertNotIn("completed failed adversarial QA increments", contract)
+
+        architecture = text("docs", "reference", "architecture.md")
+        for phrase in (
+            "ends its reason with the run's counters against the approved limits",
+            "the notice does not block and is sent once for a run",
+            (
+                "it never changes the status, a counter, a gate, or the "
+                "verdict, and nobody answers it during the run"
+            ),
+            "ADR 0016 records the decision",
+        ):
+            self.assertIn(phrase, architecture)
+
+        decision = text("docs", "decisions", "0016-chain-run-signals.md")
+        for phrase in (
+            "**Usage in the continuation reason.**",
+            "**Limits and reports in status.**",
+            "**A notice when a run ended FAILED.**",
+            "**Problem reports.**",
+            "**Reports reach the blocker reviewer.**",
+            "Recorded on Claude Code 2.1.337 on 2026-12-10",
+            "every Codex hook response do not change",
+        ):
+            self.assertIn(phrase, decision)
+
+        chain = text("skills", "harness-chain", "SKILL.md")
+        for phrase in (
+            (
+                "`chain run status` returns the run's `counters` beside its "
+                "approved `limits`"
+            ),
+            "every continuation reason ends with the same usage",
+            "chain run report --reason",
+            "It changes nothing in the run, and nobody answers it during the run",
+            "Leave secret values and file contents out of the reason",
+        ):
+            self.assertIn(phrase, chain)
+
+    def test_skill_rules_state_their_recorded_reasons(self) -> None:
+        def text(*parts: str) -> str:
+            return " ".join(
+                REPO_ROOT.joinpath(*parts).read_text(encoding="utf-8").split()
+            )
+
+        execute = text("skills", "execute", "SKILL.md")
+        for rule, reason in (
+            (
+                "use wiki candidates only after confirming them against "
+                "repository evidence",
+                "a candidate is an unverified hint",
+            ),
+            (
+                "Do not select models or impose a generic retry policy.",
+                "because they duplicated host capabilities",
+            ),
+            (
+                "do not add a safety declaration merely to accelerate the "
+                "current run",
+                "it is a safety contract, not a speed hint",
+            ),
+            (
+                "never hand-pick a subset of checks as completion evidence",
+                "an incomplete declaration can produce a false PASS",
+            ),
+            (
+                "never let a check rewrite, normalize, or repair declared "
+                "input/output bytes",
+                "captures those bytes before and after the run and rejects "
+                "any change",
+            ),
+            (
+                "Never edit evidence, synthesize a PASS result, omit a required "
+                "check, or weaken a command to make certification pass",
+                "fresh, untampered evidence for this workspace",
+            ),
+        ):
+            self.assertIn(rule, execute)
+            self.assertIn(reason, execute)
+        self.assertIn("A task's real checks are feedback while you work", execute)
+        self.assertIn(
+            "only an all-scope `verify --all` result can become the "
+            "certification candidate",
+            execute,
+        )
+        self.assertNotIn("After each coherent slice", execute)
+
+        chain = text("skills", "harness-chain", "SKILL.md")
+        for rule, reason in (
+            (
+                "Stop only at a terminal verdict",
+                "approved the feature once and may have left",
+            ),
+            (
+                "never write or relay a review receipt yourself",
+                "would be approving its own work",
+            ),
+            (
+                "never set the native `/goal` for a chain feature",
+                "cannot read hashes, receipts, or limits",
+            ),
+            (
+                "Do not poll it, start a second one, or answer for it",
+                "Only the bound reviewer's final report creates a receipt",
+            ),
+            (
+                "A limit that is reached is terminal",
+                "the limits are bound to the approval",
+            ),
+            (
+                "prose-only checks as acceptance proof",
+                "able to fail for the right reason",
+            ),
+            (
+                "Do not begin an oracle audit while a run is `PENDING_LOOP` or "
+                "`RUNNING`",
+                "a second feature cannot be applied while a run is active",
+            ),
+        ):
+            self.assertIn(rule, chain)
+            self.assertIn(reason, chain)
+
+        setup = text("skills", "setup", "SKILL.md")
+        for rule, reason in (
+            (
+                "Never infer `concurrency.safe` from a command name",
+                "`safe` is a safety contract, not a speed hint",
+            ),
+            (
+                "Never infer a `reuse` declaration from a command name either",
+                "an incomplete `reuse` declaration can produce a false PASS",
+            ),
+            (
+                "do not inspect it as configuration, and do not translate it",
+                "It remains user-owned",
+            ),
+            (
+                "Never overwrite a managed file after the installer reports a "
+                "conflict",
+                "refresh is repair, not authority to overwrite it",
+            ),
+        ):
+            self.assertIn(rule, setup)
+            self.assertIn(reason, setup)
+
+        diagnose = text("skills", "diagnose", "SKILL.md")
+        for phrase in (
+            "state falsifiable hypotheses and the observation that separates "
+            "each one",
+            "Test one prediction at a time",
+            "prefix so that cleanup can find and remove all of them",
+            "Never log everything and grep.",
+            "Do not state or rank hypotheses",
+            "After three failed patch experiments, make no fourth edit",
+            "Revise the hypotheses, change one variable, and continue",
+        ):
+            self.assertIn(phrase, diagnose)
+        for phrase in (
+            "3-5",
+            "ranked",
+            "Share the ranking",
+            "Re-rank",
+            "Prefer debugger",
+        ):
+            self.assertNotIn(phrase, diagnose)
+
+        report = text("docs", "reports", "unhobbling-harness-audit-2026-12-10.md")
+        for phrase in (
+            "Unhobbling agent harnesses",
+            "## Rules that received their recorded reason",
+            "## Rules with no recorded reason",
+            "## Left as it is on purpose",
+        ):
+            self.assertIn(phrase, report)
+        self.assertIn(
+            "reports/unhobbling-harness-audit-2026-12-10.md",
+            text("docs", "INDEX.md"),
+        )
+
     def test_ui_acceptance_and_delegation_guidance_is_described_consistently(
         self,
     ) -> None:
@@ -990,16 +1205,16 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
         self.assertEqual(15, guide.count('class="skill-card"'))
         self.assertIn("15 plugin skills", guide)
         self.assertIn("13 project skills", guide)
-        self.assertIn("../project-kit/v5.13.0/manifest.json", guide)
+        self.assertIn("../project-kit/v5.14.0/manifest.json", guide)
         self.assertNotIn("v5.2.0/manifest.json", guide)
 
     def test_plugin_manifests_expose_the_same_version_and_current_workflow(self) -> None:
         claude = json.loads((REPO_ROOT / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
         marketplace = json.loads((REPO_ROOT / ".claude-plugin" / "marketplace.json").read_text(encoding="utf-8"))
         codex = json.loads((REPO_ROOT / ".codex-plugin" / "plugin.json").read_text(encoding="utf-8"))
-        self.assertEqual(claude["version"], "5.13.0")
-        self.assertEqual(marketplace["plugins"][0]["version"], "5.13.0")
-        self.assertTrue(codex["version"].startswith("5.13.0+codex."))
+        self.assertEqual(claude["version"], "5.14.0")
+        self.assertEqual(marketplace["plugins"][0]["version"], "5.14.0")
+        self.assertTrue(codex["version"].startswith("5.14.0+codex."))
         combined = json.dumps([claude, marketplace, codex])
         self.assertIn("deep-interview", combined)
         self.assertIn("execute", combined)

@@ -221,6 +221,19 @@ which has stopped and can no longer correct it. A receipt for evidence that is
 no longer the run's latest all-scope verification is kept but does not satisfy
 the run's gate.
 
+A run tells the working agent and the user where it stands without changing
+what decides it. A Claude Stop that continues a run ends its reason with the
+run's counters against the approved limits, and `chain run status` returns
+those limits on both hosts. The first Claude Stop after a run on that host
+ended `FAILED` answers with a notice of the terminal reason instead of an
+empty response; the notice does not block and is sent once for a run.
+`chain run report` lets the working agent record a problem with the task or
+its environment in the run's state. A report is a note: it never changes the
+status, a counter, a gate, or the verdict, and nobody answers it during the
+run. An external blocker is still decided only by a bound `blocker-review`,
+whose rubric lists the recorded reports as the agent's claims. ADR 0016
+records the decision.
+
 The optional ordinary Stop adapter maps the same status to the host and blocks
 a stop while an active plan has no fresh certificate. Two host-facing rules
 keep it out of the session's way without touching the verdict. A Claude Stop
