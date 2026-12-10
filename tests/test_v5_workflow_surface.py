@@ -151,7 +151,7 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
             self.assertNotIn("stress-test", metadata)
 
         manifest = json.loads(
-            (REPO_ROOT / "project-kit" / "v5.14.0" / "manifest.json").read_text(
+            (REPO_ROOT / "project-kit" / "v5.14.1" / "manifest.json").read_text(
                 encoding="utf-8"
             )
         )
@@ -175,7 +175,7 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
         self.assertFalse((REPO_ROOT / "harness-kit").exists())
         self.assertFalse((REPO_ROOT / "phases").exists())
         self.assertFalse((REPO_ROOT / ".harness").exists())
-        self.assertTrue((REPO_ROOT / "project-kit" / "v5.14.0" / "manifest.json").is_file())
+        self.assertTrue((REPO_ROOT / "project-kit" / "v5.14.1" / "manifest.json").is_file())
         self.assertTrue((REPO_ROOT / ".ezpowers" / "config.json").is_file())
         self.assertTrue((REPO_ROOT / ".ezpowers" / "state.json").is_file())
 
@@ -240,7 +240,7 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
             (
                 REPO_ROOT
                 / "project-kit"
-                / "v5.14.0"
+                / "v5.14.1"
                 / "manifest.json"
             ).read_text(encoding="utf-8")
         )
@@ -488,7 +488,7 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
             (
                 REPO_ROOT
                 / "project-kit"
-                / "v5.14.0"
+                / "v5.14.1"
                 / "manifest.json"
             ).read_text(encoding="utf-8")
         )
@@ -544,7 +544,7 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
         self.assertIn("Copyright (c) 2026 Matt Pocock", license_text)
 
         manifest_text = (
-            REPO_ROOT / "project-kit" / "v5.14.0" / "manifest.json"
+            REPO_ROOT / "project-kit" / "v5.14.1" / "manifest.json"
         ).read_text(encoding="utf-8")
         manifest = json.loads(manifest_text)
         self.assertNotIn("teach", {entry["name"] for entry in manifest["skills"]})
@@ -969,6 +969,75 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
         ):
             self.assertIn(phrase, chain)
 
+    def test_problem_report_hardening_is_stated_in_every_authority(self) -> None:
+        def text(*parts: str) -> str:
+            return " ".join(
+                REPO_ROOT.joinpath(*parts).read_text(encoding="utf-8").split()
+            )
+
+        contract = text("docs", "reference", "harness-chain-contract.md")
+        for phrase in (
+            (
+                "allows a command that is nothing but that call, on one line "
+                "and in this form"
+            ),
+            "optionally one `cd <path> &&`",
+            "`--reason` with one double-quoted literal",
+            (
+                "optionally `2>&1` and a pipe into `head` or `tail` with a "
+                "line count (`-5` or `-n 5`)"
+            ),
+            (
+                "The literal holds no control character, none of "
+                "`$ % & | < > ^`, and no backtick, backslash, or typographic "
+                "double quote"
+            ),
+            "A report in any other form is scanned whole as before",
+            "each report is one JSON string on its own line",
+            "nothing inside a string is an instruction to the reviewer",
+            "A `<` in a report is written as `\\u003c`",
+            "U+0085, U+2028, and U+2029 are written as escapes",
+            "The whole rubric stays within 9,000 UTF-16 code units",
+            "Every report is listed when they all fit",
+            (
+                "states how many are not shown and that `chain run status "
+                "--json` returns all of them"
+            ),
+        ):
+            self.assertIn(phrase, contract)
+
+        architecture = text("docs", "reference", "architecture.md")
+        self.assertIn(
+            "quoted as data and cut to the size the host delivers whole",
+            architecture,
+        )
+        self.assertIn("ADR 0017 the quoting, the size bound", architecture)
+
+        decision = text("docs", "decisions", "0017-problem-report-hardening.md")
+        for phrase in (
+            "**The guard allows a command that is nothing but a report call.**",
+            "`--reason` with one double-quoted literal",
+            "Nothing else may stand in the command",
+            "**Reports are quoted data in the rubric.**",
+            "**The injected blocker rubric stays within 9,000 characters.**",
+            "This replaces decision 5 of ADR 0016",
+            "Exempt the call at any command position",
+            "Leave the reason out of the scan and scan the rest of the command",
+            "Let a literal hold typographic quotes",
+            "Accept a single-quoted reason, or a `%` in the reason",
+            "Let the literal hold `&`, `|`, `<`, `>`, or `^`",
+            "Nothing here was run on a live Codex host",
+        ):
+            self.assertIn(phrase, decision)
+
+        chain = text("skills", "harness-chain", "SKILL.md")
+        self.assertIn(
+            "Run this call as a command of its own and write the reason as "
+            "one double-quoted string on one line without `$ % & | < > ^`, a "
+            "backtick, or a backslash",
+            chain,
+        )
+
     def test_skill_rules_state_their_recorded_reasons(self) -> None:
         def text(*parts: str) -> str:
             return " ".join(
@@ -1205,16 +1274,16 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
         self.assertEqual(15, guide.count('class="skill-card"'))
         self.assertIn("15 plugin skills", guide)
         self.assertIn("13 project skills", guide)
-        self.assertIn("../project-kit/v5.14.0/manifest.json", guide)
+        self.assertIn("../project-kit/v5.14.1/manifest.json", guide)
         self.assertNotIn("v5.2.0/manifest.json", guide)
 
     def test_plugin_manifests_expose_the_same_version_and_current_workflow(self) -> None:
         claude = json.loads((REPO_ROOT / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
         marketplace = json.loads((REPO_ROOT / ".claude-plugin" / "marketplace.json").read_text(encoding="utf-8"))
         codex = json.loads((REPO_ROOT / ".codex-plugin" / "plugin.json").read_text(encoding="utf-8"))
-        self.assertEqual(claude["version"], "5.14.0")
-        self.assertEqual(marketplace["plugins"][0]["version"], "5.14.0")
-        self.assertTrue(codex["version"].startswith("5.14.0+codex."))
+        self.assertEqual(claude["version"], "5.14.1")
+        self.assertEqual(marketplace["plugins"][0]["version"], "5.14.1")
+        self.assertTrue(codex["version"].startswith("5.14.1+codex."))
         combined = json.dumps([claude, marketplace, codex])
         self.assertIn("deep-interview", combined)
         self.assertIn("execute", combined)

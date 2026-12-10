@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "version": "5.14.0",
+  "version": "5.14.1",
   "no_synthesis": true,
   "runtime": {
     "source": "scripts/ezpowers.py",
     "target": ".ezpowers/ezpowers.py",
-    "sha256": "c3c0e1fbac7c0f022d1106524cc7847d80ac6dc824f1fbdfe688ac422a1c827a"
+    "sha256": "f3a5535c1f4c7885cc9fc4179ae8e2de44ff693a8dc81313206eba64511393b2"
   },
   "tools": [
     {
@@ -226,7 +226,7 @@
         {
           "source": "skills/harness-chain/SKILL.md",
           "path": "SKILL.md",
-          "sha256": "671d19fb8b668b5b16c730d9a1dcfa9f8b0070a43f94b044033f1fac2553c709"
+          "sha256": "80da744ab1a677c8b5e49612bc838b968f8a90de34a011410e3e010f8c7da134"
         },
         {
           "source": "skills/harness-chain/agents/project-openai.yaml",
@@ -280,7 +280,7 @@
     {
       "source": "docs/reference/harness-chain-contract.md",
       "target": ".ezpowers/contracts/harness-chain-contract.md",
-      "sha256": "a3b4c751ec0006e4721e17a12dd9fa3835c9f3219f89f0319f14d011d60a8b16"
+      "sha256": "6d68ef9cbf45a50df78f051f7f01bc16f43dbf6a246fcc01842742bfdcc21899"
     },
     {
       "source": "docs/reference/engineering-practices-contract.md",

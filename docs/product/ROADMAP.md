@@ -1,6 +1,6 @@
 # EZPowers Roadmap
 
-## Current: v5.14.0 core / v5.14.0 plugin
+## Current: v5.14.1 core / v5.14.1 plugin
 
 - Show a chain run where it stands: end every Claude continuation reason with
   the counters against the approved limits, return the limits in
@@ -9,6 +9,10 @@
 - Let the working agent record a problem with the task or its environment
   through `chain run report`; a report is a note that never changes the run
   and reaches a later blocker reviewer as a claim.
+- Harden that report: the frozen-file guard allows a command that is nothing
+  but the call with a double-quoted reason, the blocker reviewer receives each
+  report as a quoted JSON string that is no instruction, and the injected
+  rubric stays within the size Claude Code delivers whole.
 - State beside a skill rule the reason already on record for it, and stop
   prescribing a hypothesis count, a ranking, and an inspection order in
   `diagnose` and a check run after every slice in `execute`.

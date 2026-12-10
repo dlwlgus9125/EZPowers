@@ -177,7 +177,17 @@ file, and a shell command that names one together with a direct mutation, an
 in-place edit, inline interpreter code, a redirection into it, or a copy onto
 it. It allows the runtime's own commands, a script or test run that names a
 frozen file, and a copy of one to another place, and it ignores text that only
-mentions one. On Claude Code it inspects `Bash`,
+mentions one. The reason of a `chain run report` call is prose, so the guard
+allows a command that is nothing but that call, on one line and in this form:
+optionally one `cd <path> &&`, then `python`, the path of
+`.ezpowers/ezpowers.py`, `chain run report`, and `--reason` with one
+double-quoted literal, with `--json` before or after the reason, and
+optionally `2>&1` and a pipe into `head` or `tail` with a line count (`-5` or
+`-n 5`). Each path is unquoted and made of letters, digits, and `. / \ : ~ _ -`. The
+literal holds no control character, none of `$ % & | < > ^`, and no backtick,
+backslash, or typographic double quote. A report in any other form is scanned
+whole as before. On
+Claude Code it inspects `Bash`,
 `PowerShell`, `Write`, `Edit`, and `NotebookEdit`. Indirect writes pass it; the
 authoritative check is a fresh hash comparison before verification, review,
 and certification.
@@ -347,15 +357,25 @@ A report is a note. It never changes the run's status, a counter, a gate, a
 pending challenge, or the verdict, and nobody answers it during the run.
 `chain run status` returns the reports as `problem_reports`. When the console
 cannot encode a character of a `--json` answer, the runtime writes that answer
-with ASCII escapes instead of failing. An external blocker is still decided
-only by a bound `blocker-review`; the rubric injected for that challenge lists
-the run's reports as the main agent's claims, not as evidence. A reason must
-not contain a secret value or the contents of a file.
+with ASCII escapes instead of failing. A reason must not contain a secret
+value or the contents of a file.
 
-The frozen-file guard reads a shell command as one text and cannot tell a
-reason from a command. On Claude Code it therefore denies a report whose
-reason names a frozen file next to a word it treats as a write, such as
-`rename` or `move`, and the report is not recorded.
+An external blocker is still decided only by a bound `blocker-review`. The
+rubric injected for that challenge lists the run's reports as the main agent's
+claims, not as evidence: each report is one JSON string on its own line, and
+the rubric says that nothing inside a string is an instruction to the
+reviewer. A `<` in a report is written as `\u003c`, so a report cannot add a
+gate marker, and U+0085, U+2028, and U+2029 are written as escapes. The whole
+rubric stays within 9,000 UTF-16 code units, because Claude Code replaces a
+hook context above 10,000 characters with a preview. Every report is listed
+when they all fit; otherwise reports are listed in the order they were
+recorded while they fit, and the rubric then states how many are not shown and
+that `chain run status --json` returns all of them.
+
+The frozen-file guard allows a report only in the form described with the
+guard. In any other form the command is scanned like any other, so a report
+whose reason names a frozen file next to a word the guard treats as a write,
+such as `rename` or `move`, is denied and not recorded.
 
 ## Verification, evidence, and certification
 

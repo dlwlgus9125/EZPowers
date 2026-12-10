@@ -287,6 +287,20 @@ Stop hook was wrapped by a recorder):
 - A Stop input carries the same keys as on 2026-11-19, and a SessionStart
   input carries `cwd`, `hook_event_name`, `session_id`, `source`, and
   `transcript_path`.
+- A SubagentStart `additionalContext` of 9,023 characters reaches the
+  subagent whole. One of 12,023 characters is replaced by a file path and a
+  preview: the subagent saw markers placed at characters 300 and 1,900 and
+  none placed later. One of 5,023 Korean characters, 11,873 bytes in UTF-8,
+  arrives whole, so the limit counts characters and not bytes. Whether it
+  counts code points or UTF-16 code units was not observed. A SubagentStart
+  input carries `agent_id`, `agent_type`, `cwd`, `hook_event_name`,
+  `prompt_id`, `session_id`, and `transcript_path`.
+- The chain PreToolUse hook of the v5.14.0 kit denied the `PowerShell` call
+  `python .ezpowers/ezpowers.py chain run report --reason "docs/plans/demo-run.md says to rename the helper module, but no helper module exists." --json`,
+  because the reason names a frozen file beside `rename`. The other recorded
+  report calls of that host went through `Bash`: the same call with another
+  reason, the call after `cd <path> &&`, and that form followed by
+  `2>&1 | head -5`. Every recorded reason was double-quoted.
 
 Doc-verified on 2026-11-19:
 

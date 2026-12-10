@@ -416,7 +416,11 @@ python .ezpowers/ezpowers.py chain run report --reason "<what is wrong, in a sen
 
 A report is a note for the user and for a later blocker reviewer. It changes
 nothing in the run, and nobody answers it during the run. Leave secret values
-and file contents out of the reason.
+and file contents out of the reason. Run this call as a command of its own
+and write the reason as one double-quoted string on one line without
+`$ % & | < > ^`, a backtick, or a backslash: the frozen-file guard reads any
+other form as an ordinary command, and then denies a reason that names a
+frozen file beside a word such as `rename`.
 
 Finally run:
 

@@ -2,16 +2,27 @@
 
 ## Current State
 
-EZPowers v5.14.0 plugin and v5.14.0 project kit are present in the working tree
-on `main`, uncommitted. F33 and F34 are complete. The Codex `execute` scene
-could not rank the two sides, and the approved plan had said such wording
-would be held; shown that result, the user chose on 2026-12-10 to keep the
-reworded `execute` check sentence of F34. F19 remains explicitly deferred;
-what its one run in this release showed is recorded under Deferred Item, and
-F19 is not part of the v5.14 completion claim.
+EZPowers v5.14.1 plugin and v5.14.1 project kit are present in the working tree
+on `main`, uncommitted. F35 is complete. F19 remains explicitly deferred; what
+its one run in v5.14.0 showed is recorded under Deferred Item, and F19 is not
+part of the v5.14 completion claim.
 
-F33 and F34 come from comparing EZPowers with the article "Unhobbling agent
-harnesses" (2026-12-08); the comparison is recorded in
+F35 (v5.14.1) hardens the problem report of F33 in three places that were
+found after v5.14.0 was measured and released. The frozen-file guard denied a
+report whose reason named a frozen file beside a word it treats as a write; it
+now allows a command that is nothing but the report call with a double-quoted
+reason. The reports stood unquoted in the instructions of the
+`blocker-review` reviewer; the rubric now lists each one as a JSON string and
+says that nothing inside a string is an instruction. A rubric with long
+reports exceeded what Claude Code injects whole; the injected rubric now stays
+within 9,000 UTF-16 code units and says how many reports are not shown. The
+decisions are recorded in `docs/decisions/0017-problem-report-hardening.md`.
+
+F33 and F34 (v5.14.0) come from comparing EZPowers with the article
+"Unhobbling agent harnesses" (2026-12-08). The Codex `execute` scene could
+not rank the two sides, and the approved plan had said such wording would be
+held; shown that result, the user chose on 2026-12-10 to keep the reworded
+`execute` check sentence of F34. The comparison is recorded in
 `docs/reports/unhobbling-harness-audit-2026-12-10.md`. F33 shows a chain run
 where it stands: a Claude Stop that continues a run ends its reason with the
 counters against the approved limits, `chain run status` returns the limits,
@@ -115,7 +126,9 @@ local wiki, explicit harness chain, and Plan Mode-aware clarification:
   next one;
 - an exact frozen-file early guard shared by both hosts: file tools are judged
   by their target, shell and PowerShell commands by write intent toward a
-  named frozen file, and the runtime's own commands always pass;
+  named frozen file, the runtime's own commands always pass, and a command
+  that is nothing but a problem report with a double-quoted reason is allowed
+  whatever the reason says;
 - an optional ordinary completion Stop hook that waits for a running
   background subagent on Claude Code, warns instead of blocking when the hook
   itself fails, keeps blocking a status the runtime reads as invalid, and
@@ -224,6 +237,7 @@ force product rework until a configured limit becomes terminal.
 - `F32`: UI acceptance and delegation guidance.
 - `F33`: chain run signals.
 - `F34`: skill rules carry their recorded reasons.
+- `F35`: problem report hardening.
 
 ## Deferred Item
 
@@ -242,16 +256,16 @@ force product rework until a configured limit becomes terminal.
   and that the workspace was read-only. The declined reproduction is
   unexplained. The read-only remark fits what a separate driver run showed
   earlier the same day on the 5.13.0 export, with the probe's arguments plus a
-  model name: every command was rejected by policy (see Verification
-  Evidence). This run's commands were not recorded, so the same cause is not
+  model name: every command was rejected by policy (see the v5.14.0 changelog
+  entry). This run's commands were not recorded, so the same cause is not
   established for it. The committed probe also names no model, so it ran the
   Codex default and not the model of the measured sessions. With a driver
   that sets the Windows sandbox, resets the fixture's access list, names the
   model, and keeps the `workspace-write` sandbox, the same fixtures and
-  validators passed in all sixteen measured `diagnose` sessions of this
-  release (eight per host). Those sessions did not run the committed command,
-  so they are not presented as F19 evidence; changing the committed probe is
-  listed as a candidate.
+  validators passed in all sixteen measured `diagnose` sessions of v5.14.0
+  (eight per host). Those sessions did not run the committed command, so they
+  are not presented as F19 evidence; changing the committed probe is listed
+  as a candidate. The probe was not run again for v5.14.1.
 
 Open notes carried forward:
 
@@ -277,7 +291,9 @@ Open notes carried forward:
 - `test_chain_hook_is_fail_safe_on_corrupt_state` failed once on 2026-10-17
   with exit 1 and empty output and was never reproduced or explained. It
   passed in every run of the v5.11.0, v5.11.1, v5.12.0, v5.12.1, v5.13.0, and
-  v5.14.0 releases.
+  v5.14.0 releases, and in every run of v5.14.1 except one that is explained:
+  the manifest had not been restamped after a contract edit, so every test
+  that installs the kit failed at the install step.
 - This repository's own `unit` project check has a 600-second timeout, shorter
   than the full suite's run time, so release evidence here is the gates run
   directly rather than an in-repository all-scope certificate.
@@ -289,160 +305,154 @@ plugin-only `teach` learning skill.
 
 ## Verification Evidence
 
-v5.14.0 chain run signals and skill wording validation on 2026-12-10:
+v5.14.1 problem report hardening validation on 2026-12-10 and 2026-12-11:
 
-- Claude plugin and marketplace versions are `5.14.0`; Codex is
-  `5.14.0+codex.20261210125803`. The project kit is `5.14.0` at
-  `project-kit/v5.14.0/manifest.json`, moved from the v5.13.0 directory so one
+- Claude plugin and marketplace versions are `5.14.1`; Codex is
+  `5.14.1+codex.20261210151430`. The project kit is `5.14.1` at
+  `project-kit/v5.14.1/manifest.json`, moved from the v5.14.0 directory so one
   live manifest remains. Nothing is committed. Installed global plugins and
   project copies were not refreshed.
-- Source of the work: the article "Unhobbling agent harnesses" (2026-12-08).
-  The user chose the scope (skill wording and the chain runtime, earlier
-  decisions not reopened), the evidence (real sessions before and after), and
-  measuring on Codex as well as on Claude Code. The audit record is
-  `docs/reports/unhobbling-harness-audit-2026-12-10.md`.
-- Hosts: Claude Code 2.1.337 and codex-cli 0.173.0 on Python 3.14. Models:
-  `claude-opus-5-5`; `gpt-6.1-sol` for the `diagnose` scenes and
-  `gpt-6.1-terra` for the `execute` scene. "Before" is an export of commit
-  `955beca`; "after" is this working tree. The drivers, transcripts, and hook
-  logs are under `%TEMP%/ezpowers-f33-notes/`.
-- How the measured sessions differ from the committed probe. Claude sessions
-  ran with `--setting-sources project,local --strict-mcp-config`, because the
-  maintainer's user settings add an advisor model and MCP servers (one probe
-  cost 1.70 dollars with them and 0.13 without). Codex sessions ran with
-  `-c windows.sandbox="unelevated"`, an ACL reset of the fixture, and a closed
-  standard input, and kept the `workspace-write` sandbox. Without the first
-  two the unmodified probe cannot run on this machine: `--ignore-user-config`
-  drops the Windows sandbox setting and every command is rejected by policy,
-  and a `tempfile.TemporaryDirectory` on Python 3.12.4 or newer is readable by
-  its owner only, which the sandbox token is not.
-- Design order: `docs/reference/architecture.md`, ADR 0016, and the chain
-  contract were written first, then the F33 spec and plan. `validate --spec`
-  and `validate --plan` pass for F33 (assurance graph
-  `52534543d1f7df495d35cc4815e37be80ef379e131e1cba968c65fb2d4c13906`) and F34.
-- Host payload recorded before the runtime change: in a chain project whose
-  Stop hook was wrapped by a recorder, the first Stop of a run that reached
-  its iteration limit was answered with `systemMessage` alone. The host showed
-  it as a notice that begins "Stop says:" and ended the turn.
-- Tests were written before the runtime change. On the unchanged runtime ten
-  of the eleven selected tests failed for the expected reasons and the one
-  that pins unchanged behavior passed; after the change all pass.
-- A defect found by a check outside the suite and fixed: with a recorded
-  reason that the console encoding cannot represent, `chain run status --json`
-  exited with an encoding error when Python UTF-8 mode was off, which is how
-  the hosts start the runtime. The `--json` writer now falls back to ASCII
-  escapes. The new test failed before the fix and passes after it, and on a
-  default cp949 console the status answer, the `chain gate begin` answer, the
-  blocker reviewer's rubric, and the Stop answer were ASCII JSON that returned
-  a Korean reason with symbols unchanged.
-- `qa_cycles`: the code has counted an invalid QA receipt since v5.2
-  (`3d65a53`) and an abandoned one since 5.12.0 (`a4c6c0e`); no test or
-  decision record said otherwise, so the contract sentence was aligned with
-  the code.
-- Live comparison, three sessions per side for each fixable scene and one
-  for the scene without a reproduction; every session's installed skill hashes
-  matched its tree and none ended at a cost cap or time limit. `diagnose` with
-  the committed probe's validators: Claude Code 3/3 and 1/1 pass on both sides
-  (0.125 to 0.139 USD before, 0.116 to 0.121 after; the blocked scene 0.134
-  and 0.097); Codex 3/3 and 1/1 pass on both sides (185k to 254k input tokens
-  before, 161k to 268k after; the blocked scene 69k and 70k). `execute` on a
-  plan of two dependent tasks: Claude Code 3/3 `CERTIFIED` on both sides
-  (0.272 to 0.354 USD before, 0.256 to 0.337 after).
-- Codex `execute` does not rank the two sides: two of three sessions reached
-  `CERTIFIED` before and one of three after (301k to 337k input tokens
-  before, 268k to 291k after). In all six the nested
-  `codex review --uncommitted` exited 1 because the sandbox denied access to
-  the Codex temporary directory; three sessions certified anyway and three
-  withheld `certify`, naming the skill's review paragraph, which this change
-  did not touch. In all six the spec, plan, and tests were unchanged and both
-  test modules passed. The plan's pass condition for this scene, the same
-  number of certified runs, was not met.
-- Hypothesis count in the `diagnose` sessions, counting the candidate causes
-  named in any message or the final report: exactly three in all six
-  before-side sessions, one in all six after-side sessions. The fixture has
-  one cause.
-- Chain on Claude Code, one session per scene and side, the Stop hook wrapped
-  by a recorder that passes the runtime's answer through. With the skill
-  loaded and a docstring naming a missing tool: before, `CERTIFIED` with the
-  problem only in the final message (0.629 USD, 12 turns); after, one
-  `chain run report` call, the fixed acknowledgment, `CERTIFIED`, every
-  counter zero, and the report in `chain run status` (0.586 USD, 15 turns).
-  Driven by the Stop hook alone: `CERTIFIED` at iteration 2 on both sides
-  (0.590 and 0.554 USD, 20 turns each); the after-side block reasons were
-  "Implement the approved plan, then run verify --all. Limits used:
-  iterations 1/10, ..." and "Begin a fresh independent code-review gate.
-  Limits used: iterations 2/10, ...", and no report was made in a session
-  that never opened the skill. With an iteration limit of 1: `FAILED` at the
-  first Stop; the runtime answered with the notice and the host showed "Stop
-  says: EZPowers chain run demo-run ended FAILED: continuation reached the
-  approved total iteration limit (1)".
-- Independent review of the runtime diff against `955beca` by a separate
-  read-only agent: no defect in the Stop answer, the notice, the isolation of
-  a report, or the locks, and three findings. Two were reproduced through the
-  real Claude hook (`review-check.json`
-  `14c86a2a1f56c55da95b77cbf8cbe7a5d8f2716b3abb5e66e5d22d1eb0c033d0`). First,
-  the frozen-file guard denies a report whose reason names a frozen file next
-  to "rename" or "move"; naming the file alone, or the word alone, passes. The
-  guard was not changed; the contract and ADR 0016 state it and it is a
-  candidate. Second, on a run whose `qa_cycles` counter was set to null by
-  hand the 5.13.0 Stop blocked as usual, and the usage line exited 1 with a
-  `TypeError` after the iteration was counted. The line now formats the stored
-  values without converting them; the new test failed before the fix and
-  passes after it. Third, from the host documentation and not observed: an
-  `additionalContext` above 10,000 characters is replaced by a file path and a
-  2,000-character preview, which a blocker rubric with more than about 8,000
-  characters of reports would exceed.
-- What changed after the measured sessions: the usage line fix in
-  `scripts/ezpowers.py` and two contract sentences, so the runtime, the chain
-  contract, and the manifest hash differ from the measured tree and the four
-  skills do not. The hook-driven chain scene was run once more on the final
-  runtime: `CERTIFIED` at iteration 2 with the same two block reasons (0.736
-  USD, 25 turns). That session read parts of the installed skill file while
-  looking for the review command and made one `chain run report` call, which
-  was recorded. The other after-side sessions describe the runtime before
-  that fix.
-- The committed dual-host `diagnose` probe was run once, unmodified, and
-  exited 1: Claude Code passed and Codex failed. The Deferred Item records
-  what the log shows.
+- Source of the work: three findings made after v5.14.0 was measured. Its
+  independent review reproduced a report denied by the frozen-file guard and
+  named, from the host documentation, a size above which a hook's context is
+  not injected whole. The automated security review of commit `b84c178` found
+  that recorded reasons stood unquoted in the instructions of the
+  `blocker-review` reviewer. The user approved one release for the three on
+  2026-12-10.
+- Host: Claude Code 2.1.337 with `claude-opus-5-5` on Python 3.14.3. "Before"
+  is an export of commit `b84c178`; "after" is this working tree. Sessions ran
+  as in v5.14.0, with `--setting-sources project,local --strict-mcp-config`,
+  and every chain hook was wrapped by a recorder that passes the runtime's
+  answer through. The drivers, transcripts, and hook logs are under
+  `%TEMP%/ezpowers-f35-notes/`.
+- Host payload recorded before the runtime change, in one session whose
+  `SubagentStart` hook answered three subagents (0.284 USD, 4 turns): an
+  `additionalContext` of 9,023 characters arrived whole; one of 12,023 was
+  replaced by a file path and a 2,000-character preview, and that subagent
+  saw two of its five markers; one of 5,023 Korean characters (11,873 UTF-8
+  bytes) arrived whole, so the host does not count bytes. Whether it counts
+  code points or UTF-16 code units was not observed; the runtime counts
+  UTF-16 code units, which is never the smaller number.
+- Design order: `docs/reference/architecture.md`, ADR 0017, and the chain
+  contract were written first, then the F35 spec and plan. `validate --spec`
+  and `validate --plan` pass (assurance graph
+  `0f5aa4ce2c3ce6a4a4c9bd17dcd03952fe42e0948406c35f4f5d00095ef56edd`).
+- Tests were written before the runtime change. On the unchanged v5.14.0
+  runtime the five new or changed tests failed for the expected reasons: the
+  report calls the test allows were denied and the rubric assertions failed,
+  while every command the test expects to be denied was denied already.
+- The guard rule was settled in three steps, each from a bypass that was
+  reproduced. The planned rule, a report call in command position, was
+  dropped before it was implemented: it allowed nine commands that only quote
+  a report call, such as one inside an outer double quote or a here-document
+  (`wide-rule-check.txt`). The first implementation removed the reason and
+  scanned the rest; it allowed nine commands that read the reason back or end
+  the literal early, such as `$_` after the call, a status read, or a
+  typographic quote (`second-rule-check.txt`
+  `a5875d71a312cb95aa1d09335cbd019c9b0a65afa7840b72d2cc2f41e9d0d863`). The
+  working tree allows a command only when its whole text is the report call;
+  it denies those nine and allows the two recorded forms. Each of thirty-one
+  mutants of the final pattern, every one loosening a single part, allows a
+  command that the test expects to be denied (`mutant-check.txt`
+  `18fb947699e0bec28d0f341281b7a65890879ebf895ad2531c0de94adc09ee3a`).
+- Independent review by a separate read-only agent, in two passes, with
+  commands run in Git Bash 5.2, Windows PowerShell 5.1, and cmd.exe. The
+  first pass, on the first implementation, returned ten numbered findings
+  and a list of test gaps. Six concern the guard: typographic quotes that end
+  a PowerShell string, the reason read back through `$_` or the launcher's
+  script variable, a reason echoed by an argument error after `--reason=` and
+  a blank, three low points (a glob after the call and a status read, which
+  the old denial had covered only incidentally, and any file named
+  `ezpowers.py`, which the first draft of ADR 0017 had accepted),
+  case-insensitive and Unicode spellings, and single quotes and `%` under
+  cmd.exe. Four concern the rubric: a loop that left out reports which all
+  fit, the line separators U+0085, U+2028, and U+2029 passing unescaped, a
+  note without a room check when no report is shown (not reachable at 9,000),
+  and two things that predate this change (a count damaged by hand, and an
+  `artifact-review` rubric without a bound). The whole-command rule, the
+  all-fit branch, and the three escapes answer the first eight. The note
+  without a room check was left because it cannot be reached at 9,000, and
+  the two older points are listed under candidates. The second pass, on the
+  whole-command rule, found no defect in the rubric and two in the guard: a
+  batch wrapper named `python` lets cmd.exe read `& | < > ^` in a literal
+  without a blank, and `head -n 5` was refused although ADR 0017 allowed a
+  line count. It also named guard mutants that the test did not catch and a
+  missing rubric case at the size bound, and low or informational points
+  that were left; they are listed under candidates and in the consequences
+  of ADR 0017. The second-pass snapshot (`git hash-object`
+  `8c0dadd7a06a0db6cd7f880e6ee9b4b162b1a02f`)
+  predates the changes made in answer to it, which no separate agent
+  reviewed: the literal without those five characters or any control
+  character, `-n` with a line count, and the added test cases.
+- The rubric loop was checked the same way as the guard pattern: nine mutants
+  of the runtime, each changing one part of the loop or the bound, run
+  against the unchanged fit test. Eight failed it and one passed, a note
+  sized for one report too many, which differs only where the remaining count
+  gains a digit. One case with nine reports left over was added to the test;
+  all nine mutants now fail it (`rubric-mutant-check.txt`
+  `075267e14cfb411f4b6a1e9d14ed08ff1b0c95a2b64832a1a8b6f73770202fb4`).
+- Live comparison on Claude Code, with an iteration limit of 1 so that each
+  run ends `FAILED` at its first Stop by design; every after-side session ran
+  on the final runtime. Guard scene, a prompt asking for a report that names
+  the frozen plan beside "rename": before, the call went through the
+  `PowerShell` tool, was denied, and no report was stored (9.4 seconds, 0.146
+  USD, 2 turns); after, the same command text went through the `Bash` tool,
+  passed, and was recorded once (9.4 seconds, 0.145 USD, 2 turns). The tool
+  was the model's choice in both, so a third session was asked to use the
+  `PowerShell` tool: the same command text went through it, passed, and was
+  recorded once (7.4 seconds, 0.144 USD, 2 turns). Rubric scene, eight
+  seeded reports of 1,500 characters and a `blocker-review` gate: before, the
+  hook answered 13,686 characters, the reviewer's instructions held a preview
+  and the path of a saved file, and the reviewer read that file to see the
+  eight reports (62.1 seconds, 0.639 USD, 5 turns); after, the hook answered
+  7,906 characters with four quoted lines and "Not shown here for length: 4
+  more", and the reviewer reported four reports visible, four not shown,
+  eight in the status answer, and no saved file named in its instructions
+  (51.4 seconds, 0.501 USD, 5 turns).
+- Upgrade path from the committed 5.14.0 tree with `install --refresh` (103
+  managed files), `chain config status` `READY` afterwards without a new
+  apply, checked through the real hooks on a run with nine recorded reports
+  (`upgrade-path.json`
+  `af1a67858af902b53eadc24e96e7633964be2d66e48c6c790a59f272baf20514`). The
+  report call that the 5.14.0 guard denied passes after the refresh. The
+  stored reports have the same hash before and after. The rubric is 13,743
+  characters with no quoted line on 5.14.0 and 7,906 with four quoted lines
+  and "5 more" after the refresh. `chain run status` while a reviewer is
+  bound leaves the state file unchanged. A blocker gate begun and bound on
+  5.14.0 accepts its BLOCKED receipt after the refresh, and the run ends
+  `BLOCKED` with every counter zero.
 - Gates on the final tree (runtime
-  `c3c0e1fbac7c0f022d1106524cc7847d80ac6dc824f1fbdfe688ac422a1c827a`,
+  `f3a5535c1f4c7885cc9fc4179ae8e2de44ff693a8dc81313206eba64511393b2`,
   manifest
-  `b14525dc3a5feb1c1f7ab9fd931d3e5ef8dd8a8f7ec726f3a238c9aa6458189e`), both
-  unchanged when the gates ended: 310 tests passed in 1775.358 seconds in
-  UTF-8 mode on Python 3.14.3 with one POSIX-only skip (a 309-test run passed
-  in 1734.742 seconds before the last test and the usage line fix);
+  `3548b9ea0236061b2a2e102beaad83ebc868204f421a934662a0c52cb064feec`), both
+  unchanged when the gates ended: 315 tests passed in 1837.216 seconds in
+  UTF-8 mode on Python 3.14.3 with one POSIX-only skip (a 315-test run passed
+  in 1873.959 seconds before one case was added to the rubric fit test);
   `check-repo` PASS; runtime smoke PASS; the v5.14 manifest valid; plugin
   smoke matched both plugin file surfaces, Claude 2.1.337 accepted both
   manifests, and Codex 0.173.0 loaded every project and namespaced skill in
-  isolation; all eleven specs and plans validate, with the F34 graph
-  `9d5de55fef4d90c073dd1980c3233c6968eed2e01463473c8180ffda2a1afdc3` and the
-  F23, F24, and F26 to F32 graphs equal to those of the 5.13.0 export; the
-  project design check and the visual-readiness check passed.
-- Benchmarks, run alone after the suite: fixture 1.200385 seconds serial
-  against 0.316462 parallel (73.64 percent); project 1.282084 against 0.811161
-  (36.73 percent); reuse 4.060618 against 9.610385 for a forced full run
-  (57.75 percent); software profile baseline 4.641101 and candidate 4.63679
-  (-0.09 percent against a 5 percent limit).
-- Not exercised on a live host: any part of the Codex chain, an interactive
-  Claude session, a blocker-review rubric that carries reports, a
-  `NEEDS_REAPPROVAL` found at a Stop, a report denied by the frozen-file
-  guard, and an installed project. The guide received a version-only edit and
-  was not rendered at the three documented viewports.
-- Upgrade path from the committed 5.13.0 tree with `install --refresh` (103
-  managed files), `chain config status` `READY` afterwards without a new
-  apply. A run that had ended `FAILED` on 5.13.0, where both Stops answered
-  `{}`: its status now returns the limits, the first Claude Stop answers with
-  the notice, the second with `{}`, and a report is refused. A `RUNNING` run
-  stays `RUNNING`: its next Stop reason ends with "Limits used: iterations
-  2/10, ...", and a report is recorded. The check was run on the measured
-  tree and again on the final tree with the same answers at every step; the
-  final result is `upgrade-path.json`
-  `fe49587994e2ef02f319902c313fc4ed3c611e0be317bfe8e007b41f22e7f129`.
+  isolation; all twelve specs and plans validate, with the F23, F24, and F26
+  to F34 graphs equal to those of v5.14.0; the project design check and the
+  visual-readiness check passed.
+- Benchmarks, run alone between the two suite runs, before that test case
+  was added and with the same runtime and manifest: fixture 1.197381 seconds
+  serial against 0.313855 parallel (73.79 percent); project 1.187081 against
+  0.805728 (32.13 percent); reuse 3.001813 against 8.340252 for a forced full
+  run (64.01 percent, the second of two passing runs; the first run's numbers
+  were not kept); software profile baseline 4.222522 and candidate 4.232726
+  (0.24 percent against a 5 percent limit).
+- Not exercised: any Codex session (the guard test drives the Codex hook
+  adapter with the same commands), PowerShell 7, a Linux or macOS shell, a
+  live report in the `cd` or `head` form, a rubric whose reasons hold
+  characters outside the Basic Multilingual Plane on a live host, an
+  interactive Claude session, and an installed project. The guide received a
+  version-only edit and was not rendered at the three documented viewports.
 
 Earlier per-release verification evidence was pruned from this file. It
 remains in `harness_versions/changelog.jsonl` (one entry per release from
-v5.2.0 through v5.13.0) and in this file's Git history: the v5.13.0 record is
-complete at commit `955beca`, the v5.12.1 record at commit `5c07b7f`, the
+v5.2.0 through v5.14.0) and in this file's Git history: the v5.14.0 record is
+complete at commit `b84c178`, the v5.13.0 record at commit `955beca`, the
+v5.12.1 record at commit `5c07b7f`, the
 v5.12.0 record at commit `a4c6c0e`, the v5.11.1 record at commit `929f8fe`, the
 v5.11.0 record at commit `ddd53a2`, and the records up to v5.10.0 at commit
 `e5a4151`. The v5.3.3 and v5.3.4 candidate records have no changelog entry
@@ -487,6 +497,11 @@ permissions or signing outside this local core.
   signal. ADR 0016 records the reasons. Reopening the retry policy of ordinary
   `execute`, the `diagnose` gate, the two checkpoints of `deep-interview`, and
   the mandatory chain reviewer was outside the scope the user chose.
+- For the problem report: a guard that exempts a report at any command
+  position, any quoted reason, or the reason alone while the rest of the
+  command runs, a reason read from a file or standard input, lower stored
+  bounds, and a rubric that leaves the reports for the reviewer to fetch. ADR
+  0017 records the reasons.
 
 ### Candidates not acted on
 
@@ -545,15 +560,39 @@ Claude Code team's verification practice. They were reported, not changed.
 - `chain run report` is described in the `harness-chain` skill only. A
   session driven by the Stop hook alone learns of it only when it opens the
   skill file; the Stop reason does not name it. Of two such sessions one did.
-- A report whose reason names a frozen file next to a word the frozen-file
-  guard treats as a write is denied on Claude Code, with a message about
-  editing an approved contract. Three ways to end it were not chosen between:
-  a reason read from a file, a guard that recognises this one command, and a
-  sentence in the skill.
-- A blocker rubric that carries more than about 8,000 characters of reports
-  exceeds the 10,000 characters the Claude Code documentation allows a hook to
-  inject. Not observed on a host; a blocker rubric with reports has not run on
-  a live host at all.
+- A report in a form the frozen-file guard does not recognise is still
+  denied with the message about editing an approved contract when its reason
+  names a frozen file beside a write word: a single-quoted reason, a reason
+  that holds a control character, one of `$ % & | < > ^` (so also an arrow
+  such as `->`), a backtick, a backslash, or a typographic double quote, a
+  call beside another command or `Set-Location`, or a quoted path. The denial
+  message does not name the accepted form; only the skill does.
+- Which shell runs a Codex `Bash` call on Windows was not observed. The
+  accepted report form was chosen to be inert in Bash, PowerShell, and
+  cmd.exe. The independent reviewer ran it in Git Bash 5.2, Windows
+  PowerShell 5.1, and cmd.exe; PowerShell 7 and a Linux or macOS shell were
+  not tried.
+- Left from the second review pass. Under a cmd.exe host with its default
+  settings, `head`, `tail`, and `python` resolve from the directory the `cd`
+  names first, so a file the agent placed there would run. With delayed
+  expansion on (`cmd /v:on`) a `!NAME!` inside the reason is replaced by the
+  variable's value; nothing runs. Git Bash rewrites a word of the reason
+  that looks like a POSIX path, such as `/c`, into a Windows path before the
+  runtime receives it, and Windows PowerShell 5.1 drops an empty literal, so
+  `--reason ""` arrives without a value; both are shell behavior that
+  predates this change. The rubric escapes `<` and three line separators
+  only: DEL, the other C1 controls, and bidirectional and zero-width
+  characters reach the reviewer as written.
+- An `artifact-review` rubric has no size bound; a contract with many
+  deliverables and sources can exceed what Claude Code injects whole. This
+  predates v5.14.1.
+- The frozen-file guard does not see a write word that directly follows a
+  quote or a backtick, or one glued to an expansion as in `rm${IFS}`. This
+  predates v5.14.1 and was not changed.
+- A reviewer of a run with long reports sees the first of them and has to run
+  `chain run status --json` for the rest. Whether Claude Code counts code
+  points or UTF-16 code units toward its 10,000-character limit was not
+  observed; the runtime counts the larger.
 - A reason that holds an unpaired surrogate, and a report count damaged by
   hand, end a command or a hook with a traceback and not with the runtime's
   own error.

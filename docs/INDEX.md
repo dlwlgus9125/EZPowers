@@ -44,6 +44,7 @@
 - [Hooks during verification ADR](decisions/0014-hooks-during-verification.md)
 - [Session-scoped completion hook ADR](decisions/0015-session-scoped-completion-hook.md)
 - [Chain run signals ADR](decisions/0016-chain-run-signals.md)
+- [Problem report hardening ADR](decisions/0017-problem-report-hardening.md)
 - [2026-07-24 workflow harness audit](reports/workflow-harness-audit-2026-07-24.md)
 - [2026-08-25 graph-engineering paper evaluation](reports/graph-engineering-paper-evaluation-2026-08-25.md)
 - [2026-12-10 unhobbling harness audit](reports/unhobbling-harness-audit-2026-12-10.md)

@@ -231,8 +231,9 @@ empty response; the notice does not block and is sent once for a run.
 its environment in the run's state. A report is a note: it never changes the
 status, a counter, a gate, or the verdict, and nobody answers it during the
 run. An external blocker is still decided only by a bound `blocker-review`,
-whose rubric lists the recorded reports as the agent's claims. ADR 0016
-records the decision.
+whose rubric lists the recorded reports as the agent's claims: quoted as data
+and cut to the size the host delivers whole. ADR 0016 records the decision and
+ADR 0017 the quoting, the size bound, and the guard's treatment of a reason.
 
 The optional ordinary Stop adapter maps the same status to the host and blocks
 a stop while an active plan has no fresh certificate. Two host-facing rules
