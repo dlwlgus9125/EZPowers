@@ -344,6 +344,26 @@ run can be a source, but a task-scope result still cannot certify. Undeclared
 checks, plan-v1 flows, and the harness-chain baseline always execute as before.
 The state file may hold a lazily created map that only locates candidate source
 records; the source evidence bytes remain the authority.
+A check that reads Git history may declare `reuse` only when pins alone
+determine what history it reads. Each pin is a full-length hexadecimal object
+name for the repository's object format (40 characters for SHA-1, 64 for
+SHA-256) in argv or a tracked file selected by `reuse.paths` because the key
+binds argv and selected tracked bytes. The check may read pinned commit
+objects, their trees and recorded parents, and reachable ancestors (including
+comparisons of pinned commits) when its selection includes its script, runner
+configuration, lockfiles, every pin file, and every current-tree file it
+reads. Use object-only reads such as `git show <sha>:<path>` or
+`git cat-file`. Display options that mix ref contents into output are outside
+the pin. Suppress notes with `--no-notes` and ref decoration with
+`--no-decorate` when showing commits. A check stays undeclared if it reads
+HEAD, a branch, a tag, a remote ref, notes (`refs/notes/*`), the reflog, an
+abbreviated name, a relative reference from a moving name, or a relation
+between a pinned commit and a moving name, or takes a commit from an
+environment variable, a Git-ignored file, or an unselected file.
+`validate --plan --json` reports a read-only cost summary derived
+from the plan, config, and existing evidence; it is not part of the graph,
+evidence, or certificate and never changes the validation verdict. ADR 0018
+records both decisions.
 
 ## Source Of Truth
 
@@ -380,6 +400,8 @@ records; the source evidence bytes remain the authority.
   `docs/decisions/0009-plugin-only-teach-skill.md`.
 - Content-bound check reuse decision:
   `docs/decisions/0010-content-bound-check-reuse.md`.
+- Pinned-commit reuse and validation cost summary:
+  `docs/decisions/0018-pinned-commit-reuse-and-verification-cost.md`.
 - Chain host-adapter alignment with the current hosts:
   `docs/decisions/0011-current-host-chain-adapter.md`.
 - Ordinary Stop adapter wait and failure rules:

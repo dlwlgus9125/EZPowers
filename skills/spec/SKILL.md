@@ -54,6 +54,10 @@ criteria for a screen nobody has seen. For any UI change, map the visual and
 interaction outcomes needed for acceptance to criterion ids, and report every
 screen requirement left without a criterion to the user before implementation.
 
+Put any criterion that needs a deployed system or a later observation into a
+separate rollout spec and plan so the build plan can be certified before
+deployment.
+
 Run:
 
 ```text
@@ -62,5 +66,7 @@ python .ezpowers/ezpowers.py validate --spec <spec-path> --json
 
 Validation failure or an unresolved material decision is blocking. Report the
 spec path, requirement-to-criterion mapping, integration criteria, exclusions,
-design references, and remaining risks. Continue to `prepare-execute` only
-with a valid spec.
+design references, and remaining risks. Before approval, report each criterion
+whose proof depends on a past commit or a post-deployment observation so the
+user can see when and against what the proof runs. Continue to
+`prepare-execute` only with a valid spec.

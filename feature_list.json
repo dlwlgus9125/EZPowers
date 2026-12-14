@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "wip_limit": 1,
-  "updated_at": "2026-12-10T18:00:00Z",
+  "updated_at": "2026-12-14T11:44:28Z",
   "features": [
     {
       "id": "F11",
@@ -20,7 +20,7 @@
         "tests/test_v5_workflow_surface.py",
         "scripts/runtime_smoke.py",
         "scripts/plugin_smoke.py",
-        "project-kit/v5.14.1/manifest.json"
+        "project-kit/v5.15.0/manifest.json"
       ]
     },
     {
@@ -40,7 +40,7 @@
         "docs/reference/wiki-contract.md",
         "tests/test_ezpowers_docs_wiki.py",
         "scripts/ezpowers.py",
-        "project-kit/v5.14.1/manifest.json"
+        "project-kit/v5.15.0/manifest.json"
       ]
     },
     {
@@ -63,7 +63,7 @@
         "skills/harness-chain/SKILL.md",
         "tests/test_harness_chain.py",
         "scripts/ezpowers.py",
-        "project-kit/v5.14.1/manifest.json"
+        "project-kit/v5.15.0/manifest.json"
       ]
     },
     {
@@ -87,7 +87,7 @@
         "tests/test_ezpowers_runtime.py",
         "tests/test_harness_chain.py",
         "tests/test_codex_hud.py",
-        "project-kit/v5.14.1/manifest.json"
+        "project-kit/v5.15.0/manifest.json"
       ]
     },
     {
@@ -107,7 +107,7 @@
         "tests/test_codex_plugin_discovery.py",
         "scripts/plugin_smoke.py",
         "docs/reference/codex-plugin-discovery.md",
-        "project-kit/v5.14.1/manifest.json",
+        "project-kit/v5.15.0/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -139,7 +139,7 @@
         "scripts/plugin_smoke.py",
         "tests/test_v5_workflow_surface.py",
         "tests/test_ezpowers_runtime.py",
-        "project-kit/v5.14.1/manifest.json"
+        "project-kit/v5.15.0/manifest.json"
       ]
     },
     {
@@ -162,7 +162,7 @@
         "docs/reference/engineering-practices-contract.md",
         "tests/test_v5_workflow_surface.py",
         "scripts/plugin_smoke.py",
-        "project-kit/v5.14.1/manifest.json",
+        "project-kit/v5.15.0/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -186,7 +186,7 @@
         "tests/test_codex_plugin_discovery.py",
         "scripts/plugin_smoke.py",
         "docs/reference/codex-plugin-discovery.md",
-        "project-kit/v5.14.1/manifest.json",
+        "project-kit/v5.15.0/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -211,7 +211,7 @@
         "tests/test_v5_workflow_surface.py",
         "tests/test_codex_plugin_discovery.py",
         "scripts/plugin_smoke.py",
-        "project-kit/v5.14.1/manifest.json",
+        "project-kit/v5.15.0/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -239,7 +239,7 @@
         "tests/test_ezpowers_runtime.py",
         "tests/test_codex_plugin_discovery.py",
         "scripts/plugin_smoke.py",
-        "project-kit/v5.14.1/manifest.json",
+        "project-kit/v5.15.0/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -270,7 +270,7 @@
         "tests/test_ezpowers_docs_wiki.py",
         "tests/test_ezpowers_runtime.py",
         "tests/test_harness_chain.py",
-        "project-kit/v5.14.1/manifest.json",
+        "project-kit/v5.15.0/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -298,7 +298,7 @@
         "scripts/ezpowers.py",
         "tests/test_ezpowers_docs_wiki.py",
         "tests/test_harness_chain.py",
-        "project-kit/v5.14.1/manifest.json",
+        "project-kit/v5.15.0/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -330,7 +330,7 @@
         "tests/test_assurance_graph.py",
         "tests/test_harness_chain.py",
         "tests/test_repo_check.py",
-        "project-kit/v5.14.1/manifest.json",
+        "project-kit/v5.15.0/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -362,7 +362,7 @@
         "scripts/benchmark_software_profile.py",
         "tests/test_planning_profile.py",
         "tests/test_harness_chain.py",
-        "project-kit/v5.14.1/manifest.json",
+        "project-kit/v5.15.0/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -395,7 +395,7 @@
         "tests/test_v5_workflow_surface.py",
         "tests/test_ezpowers_runtime.py",
         "tests/test_codex_plugin_discovery.py",
-        "project-kit/v5.14.1/manifest.json",
+        "project-kit/v5.15.0/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -427,7 +427,7 @@
         "scripts/benchmark_check_reuse.py",
         "scripts/runtime_smoke.py",
         "docs/reference/verification-contract.md",
-        "project-kit/v5.14.1/manifest.json",
+        "project-kit/v5.15.0/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -458,7 +458,7 @@
         "docs/reference/harness-chain-contract.md",
         "docs/reference/verification-contract.md",
         "docs/reference/codex-plugin-discovery.md",
-        "project-kit/v5.14.1/manifest.json",
+        "project-kit/v5.15.0/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -484,7 +484,7 @@
         "docs/reference/verification-contract.md",
         "docs/reference/setup-contract.md",
         "docs/reference/codex-plugin-discovery.md",
-        "project-kit/v5.14.1/manifest.json",
+        "project-kit/v5.15.0/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -513,7 +513,7 @@
         "tests/test_v5_workflow_surface.py",
         "docs/reference/harness-chain-contract.md",
         "skills/harness-chain/SKILL.md",
-        "project-kit/v5.14.1/manifest.json",
+        "project-kit/v5.15.0/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -545,7 +545,7 @@
         "docs/reference/setup-contract.md",
         "docs/reference/harness-chain-contract.md",
         "skills/harness-chain/SKILL.md",
-        "project-kit/v5.14.1/manifest.json",
+        "project-kit/v5.15.0/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -598,7 +598,7 @@
         "docs/reference/spec-contract.md",
         "docs/reference/plan-contract.md",
         "tests/test_v5_workflow_surface.py",
-        "project-kit/v5.14.1/manifest.json",
+        "project-kit/v5.15.0/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -650,7 +650,7 @@
         "skills/setup/SKILL.md",
         "skills/diagnose/SKILL.md",
         "tests/test_v5_workflow_surface.py",
-        "project-kit/v5.14.1/manifest.json",
+        "project-kit/v5.15.0/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -677,7 +677,31 @@
         "docs/reference/harness-chain-contract.md",
         "docs/reference/architecture.md",
         "docs/reference/codex-plugin-discovery.md",
-        "project-kit/v5.14.1/manifest.json",
+        "project-kit/v5.15.0/manifest.json",
+        "PROGRESS.md",
+        "harness_versions/changelog.jsonl"
+      ]
+    },
+    {
+      "id": "F36",
+      "title": "Pinned-commit reuse and verification cost",
+      "status": "complete",
+      "success_criteria": [
+        "Checks may declare reuse for history determined by full commit IDs in argv or selected tracked files, with the existing reuse and certification semantics",
+        "Plan validation JSON reports check occurrences, summed timeouts, always-executed checks, and recent executed durations without changing validation or evidence",
+        "Workflow guidance covers named config checks shared across plans, measured timeout margins, and check inputs bound by argv or tracked files",
+        "Criteria that require a deployed system or later observation go into a separate rollout spec and plan",
+        "The 5.15.0 plugin and kit manifests agree, the single kit manifest matches the source hashes, and a fresh install copies those bytes"
+      ],
+      "evidence": [
+        "docs/decisions/0018-pinned-commit-reuse-and-verification-cost.md",
+        "docs/specs/f36-pinned-commit-reuse-and-verification-cost.md",
+        "docs/plans/f36-pinned-commit-reuse-and-verification-cost.md",
+        "tests/test_check_reuse.py",
+        "tests/test_assurance_graph.py",
+        "tests/test_v5_workflow_surface.py",
+        "tests/test_harness_kit_distribution.py",
+        "project-kit/v5.15.0/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]

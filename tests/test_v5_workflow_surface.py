@@ -1,6 +1,9 @@
 import json
 import pathlib
+import tempfile
 import unittest
+
+from tests.test_ezpowers_runtime import RuntimeProject
 
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -151,7 +154,7 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
             self.assertNotIn("stress-test", metadata)
 
         manifest = json.loads(
-            (REPO_ROOT / "project-kit" / "v5.14.1" / "manifest.json").read_text(
+            (REPO_ROOT / "project-kit" / "v5.15.0" / "manifest.json").read_text(
                 encoding="utf-8"
             )
         )
@@ -175,7 +178,7 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
         self.assertFalse((REPO_ROOT / "harness-kit").exists())
         self.assertFalse((REPO_ROOT / "phases").exists())
         self.assertFalse((REPO_ROOT / ".harness").exists())
-        self.assertTrue((REPO_ROOT / "project-kit" / "v5.14.1" / "manifest.json").is_file())
+        self.assertTrue((REPO_ROOT / "project-kit" / "v5.15.0" / "manifest.json").is_file())
         self.assertTrue((REPO_ROOT / ".ezpowers" / "config.json").is_file())
         self.assertTrue((REPO_ROOT / ".ezpowers" / "state.json").is_file())
 
@@ -240,7 +243,7 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
             (
                 REPO_ROOT
                 / "project-kit"
-                / "v5.14.1"
+                / "v5.15.0"
                 / "manifest.json"
             ).read_text(encoding="utf-8")
         )
@@ -488,7 +491,7 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
             (
                 REPO_ROOT
                 / "project-kit"
-                / "v5.14.1"
+                / "v5.15.0"
                 / "manifest.json"
             ).read_text(encoding="utf-8")
         )
@@ -544,7 +547,7 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
         self.assertIn("Copyright (c) 2026 Matt Pocock", license_text)
 
         manifest_text = (
-            REPO_ROOT / "project-kit" / "v5.14.1" / "manifest.json"
+            REPO_ROOT / "project-kit" / "v5.15.0" / "manifest.json"
         ).read_text(encoding="utf-8")
         manifest = json.loads(manifest_text)
         self.assertNotIn("teach", {entry["name"] for entry in manifest["skills"]})
@@ -659,6 +662,229 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
         self.assertIn("executed in this same run", chain)
         for skill in (execute, prepare, setup, chain):
             self.assertIn("reuse", skill)
+
+    def test_pinned_history_declaration_rules(self) -> None:
+        for path, heading in (
+            ("docs/reference/plan-contract.md", "### Declaring Reuse"),
+            ("docs/reference/verification-contract.md", "## Content-Bound Check Reuse"),
+            ("docs/reference/architecture.md", "## Workflow And Data Flow"),
+            ("skills/prepare-execute/SKILL.md", "## Plan and validate"),
+            ("skills/setup/SKILL.md", "## Install or refresh"),
+            (
+                "docs/decisions/0018-pinned-commit-reuse-and-verification-cost.md",
+                "## Decision",
+            ),
+        ):
+            with self.subTest(path=path):
+                section = (REPO_ROOT / path).read_text(encoding="utf-8").split(
+                    heading + "\n", 1
+                )[1].split("\n##", 1)[0]
+                rule = next(
+                    " ".join(paragraph.split())
+                    for paragraph in section.split("\n\n")
+                    if "A check that reads Git history may declare" in paragraph
+                )
+                self.assertIn(
+                    "Display options that mix ref contents into output are outside the pin. "
+                    "Suppress notes with `--no-notes` and ref decoration with `--no-decorate`",
+                    rule,
+                )
+                self.assertIn("`git show <sha>:<path>`", rule)
+                self.assertIn("`git cat-file`", rule)
+                self.assertNotIn("`git show <sha>`", rule)
+                self.assertNotIn("`git log <sha>`", rule)
+                if path.startswith("docs/decisions/"):
+                    for phrase in (
+                        "A check that reads Git history may declare `reuse` only when "
+                        "every commit it starts from is named by a full-length "
+                        "hexadecimal object name for the repository's object format "
+                        "(40 characters for SHA-1, 64 for SHA-256) that stands in its "
+                        "argv or in a tracked file its `reuse.paths` select.",
+                        "Its selection includes the check's own script and runner "
+                        "configuration, every pin file, and every file of the current tree "
+                        "it reads.",
+                    ):
+                        self.assertIn(phrase, rule)
+                    self.assertIn("determined by pinned full object names alone", rule)
+                    self.assertIn("tree, and recorded parents, and the ancestors reachable", rule)
+                    self.assertIn("ancestry or diff between two pinned commits", rule)
+                    self.assertIn(
+                        "A check stays undeclared when it reads HEAD, a branch, a "
+                        "tag, a remote ref, notes (`refs/notes/*`), the reflog, "
+                        "an abbreviated name, a relative "
+                        "reference from a moving name such as `HEAD~1` or `main^`, or "
+                        "a relation between a pinned commit and a moving name "
+                        "(`merge-base <sha> HEAD`, `<sha>..HEAD`), or when it takes a "
+                        "commit from an environment variable, a Git-ignored file, or "
+                        "an unselected file.",
+                        rule,
+                    )
+                else:
+                    self.assertIn(
+                        "only when pins alone determine what history it reads. Each "
+                        "pin is a full-length hexadecimal object name for the "
+                        "repository's object format (40 characters for SHA-1, 64 for "
+                        "SHA-256) in argv or a tracked file selected by `reuse.paths` "
+                        "because the key binds argv and selected tracked bytes. The "
+                        "check may read pinned commit objects, their trees and recorded "
+                        "parents, and reachable ancestors (including comparisons of "
+                        "pinned commits) when its selection includes its script, runner "
+                        "configuration, lockfiles, every pin file, and every current-tree "
+                        "file it reads.",
+                        rule,
+                    )
+                    self.assertIn(
+                        "A check stays undeclared if it reads HEAD, a branch, a tag, "
+                        "a remote ref, notes (`refs/notes/*`), the reflog, "
+                        "an abbreviated name, a relative "
+                        "reference from a moving name, or a relation between a pinned "
+                        "commit and a moving name, or takes a commit from an environment "
+                        "variable, a Git-ignored file, or an unselected file.",
+                        rule,
+                    )
+
+        for path in (
+            *REPO_ROOT.glob("docs/reference/*.md"),
+            *REPO_ROOT.glob("skills/**/*.md"),
+        ):
+            with self.subTest(path=path.relative_to(REPO_ROOT)):
+                text = " ".join(path.read_text(encoding="utf-8").lower().split())
+                self.assertNotRegex(
+                    text,
+                    r"git[- ]history[- ]dependent[^.]*undeclared"
+                    r"|(?:leave|stay|remain)[^.]*undeclared[^.]*depend[^.]*git[- ]history"
+                    r"|depend[^.]*git[- ]history[^.]*undeclared"
+                    r"|key does not bind git history[^.]*\. do not declare reuse",
+                )
+
+    def test_verification_workflow_handoff_rules(self) -> None:
+        def section(path: str, heading: str) -> str:
+            body = (REPO_ROOT / path).read_text(encoding="utf-8").split(
+                heading + "\n", 1
+            )[1].split("\n##", 1)[0]
+            return " ".join(body.split())
+
+        rollout = (
+            "Put any criterion that needs a deployed system or a later observation "
+            "into a separate rollout spec and plan so the build plan can be "
+            "certified before deployment."
+        )
+        plan = "docs/reference/plan-contract.md"
+        spec = section("skills/spec/SKILL.md", "## Write and validate")
+        prepare = section("skills/prepare-execute/SKILL.md", "## Plan and validate")
+        for guidance in (
+            section(plan, "## Human-Readable Plan"),
+            section("docs/reference/spec-contract.md", "## Human-Readable Contract"),
+            spec,
+            prepare,
+        ):
+            self.assertIn(rollout, guidance)
+        self.assertIn(
+            "Before approval, report each criterion whose proof depends on a past "
+            "commit or a post-deployment observation",
+            spec,
+        )
+        for guidance in (section(plan, "## Validation And Handoff"), prepare):
+            self.assertIn(
+                "Before plan approval, report the summed timeout, always-executing "
+                "occurrences and check ids, and recorded durations from "
+                "`validate --plan --json` so the user can judge the cost of an "
+                "all-scope run.",
+                guidance,
+            )
+        for guidance in (section(plan, "### Declaring Reuse"), prepare):
+            self.assertIn(
+                "Use one named config check with a valid `reuse` declaration for a "
+                "command used by several plans so its PASS can carry between plans. "
+                "Set the timeout from measured execution time with margin for normal "
+                "variation. Put check inputs in argv or selected tracked files because "
+                "evidence records argv and the reuse key binds selected content.",
+                guidance,
+            )
+        self.assertIn(
+            "Use `verify --plan <plan-path> --task <task-id> --json` for task feedback. "
+            "Only a reuse-declared check's task-scope PASS can carry into an all-scope "
+            "run because carry requires the same reuse key and an eligible source entry.",
+            section("skills/execute/SKILL.md", "## Implement"),
+        )
+
+    def test_plan_validation_cost_contract(self) -> None:
+        contract = (REPO_ROOT / "docs/reference/verification-contract.md").read_text(
+            encoding="utf-8"
+        )
+        section = contract.split("### Plan Validation Cost\n", 1)[1].split("\n##", 1)[0]
+        example = json.loads(section.split("```json\n", 1)[1].split("```", 1)[0])
+        self.assertEqual(set(example), {"cost"})
+        cost = example["cost"]
+        self.assertEqual(
+            set(cost), {"occurrences", "timeout_seconds_total", "always_executes", "checks"}
+        )
+        checks = cost["checks"]
+        self.assertEqual(len({check["check_id"] for check in checks}), len(checks))
+        self.assertEqual(cost["occurrences"], sum(check["occurrences"] for check in checks))
+        self.assertEqual(
+            cost["timeout_seconds_total"],
+            sum(check["occurrences"] * check["timeout_seconds"] for check in checks),
+        )
+        always = [check for check in checks if check["always_executes"]]
+        self.assertEqual(cost["always_executes"], {
+            "occurrences": sum(check["occurrences"] for check in always),
+            "check_ids": [check["check_id"] for check in always],
+        })
+        for check in checks:
+            self.assertEqual(set(check), {
+                "check_id", "occurrences", "timeout_seconds", "reuse_declared",
+                "always_executes", "last_executed",
+            })
+            self.assertEqual(check["always_executes"], not check["reuse_declared"])
+            last = check["last_executed"]
+            if last is not None:
+                self.assertEqual(
+                    set(last), {"run_id", "finished_at", "duration_ms", "status", "timed_out"}
+                )
+                if last["timed_out"]:
+                    self.assertEqual(last["status"], "FAIL")
+        for phrase in (
+            "gains one top-level field, `cost`. It is `null` when the plan is invalid.",
+            "every task check occurrence in plan order, then every `required_checks` entry",
+            "one entry per distinct check id, in the order of its first occurrence",
+            "listed with `reuse_declared` true and `always_executes` true",
+            "`check_ids` lists them in `checks` order",
+            "`last_executed` is `null` or the latest really executed entry",
+            "match its `result.json.sha256` sidecar and whose entry has the same check "
+            "id, argv, and cwd and no `reuse` record or one with `mode` `executed`",
+            "greatest run id wins, and within it the last such entry in record order",
+            "the entry's own `finished_at` when it has one and otherwise the record's "
+            "top-level `finished_at`",
+            "Reading evidence never changes `status`, `errors`, the exit code, or "
+            "any other field",
+            "a missing, unreadable, malformed, or mismatched record only leaves "
+            "`last_executed` `null`",
+            "Without `--activate` the command writes nothing.",
+        ):
+            self.assertIn(phrase, " ".join(section.split()))
+
+    def test_installed_verification_guidance_matches_sources(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            project = RuntimeProject(pathlib.Path(temp_dir))
+            result = project.install()
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            for name in ("spec", "plan", "verification"):
+                source = f"docs/reference/{name}-contract.md"
+                target = f".ezpowers/contracts/{name}-contract.md"
+                with self.subTest(target=target):
+                    self.assertEqual(
+                        (REPO_ROOT / source).read_bytes(), (project.root / target).read_bytes()
+                    )
+            for name in ("spec", "prepare-execute", "execute", "setup"):
+                source = f"skills/{name}/SKILL.md"
+                for root in (".ezpowers/kit", ".claude", ".agents"):
+                    target = f"{root}/{source}"
+                    with self.subTest(target=target):
+                        self.assertEqual(
+                            (REPO_ROOT / source).read_bytes(),
+                            (project.root / target).read_bytes(),
+                        )
 
     def test_current_host_flow_guidance_is_described_consistently(self) -> None:
         def text(*parts: str) -> str:
@@ -1274,16 +1500,16 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
         self.assertEqual(15, guide.count('class="skill-card"'))
         self.assertIn("15 plugin skills", guide)
         self.assertIn("13 project skills", guide)
-        self.assertIn("../project-kit/v5.14.1/manifest.json", guide)
+        self.assertIn("../project-kit/v5.15.0/manifest.json", guide)
         self.assertNotIn("v5.2.0/manifest.json", guide)
 
     def test_plugin_manifests_expose_the_same_version_and_current_workflow(self) -> None:
         claude = json.loads((REPO_ROOT / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
         marketplace = json.loads((REPO_ROOT / ".claude-plugin" / "marketplace.json").read_text(encoding="utf-8"))
         codex = json.loads((REPO_ROOT / ".codex-plugin" / "plugin.json").read_text(encoding="utf-8"))
-        self.assertEqual(claude["version"], "5.14.1")
-        self.assertEqual(marketplace["plugins"][0]["version"], "5.14.1")
-        self.assertTrue(codex["version"].startswith("5.14.1+codex."))
+        self.assertEqual(claude["version"], "5.15.0")
+        self.assertEqual(marketplace["plugins"][0]["version"], "5.15.0")
+        self.assertTrue(codex["version"].startswith("5.15.0+codex."))
         combined = json.dumps([claude, marketplace, codex])
         self.assertIn("deep-interview", combined)
         self.assertIn("execute", combined)

@@ -63,6 +63,97 @@ are project-relative; absolute paths are invalid even though an absolute plan
 path may be supplied as a CLI argument. A valid document is not proof that the
 implementation passes.
 
+### Plan Validation Cost
+
+The payload of `validate --plan <plan> --json` (with or without `--activate`)
+gains one top-level field, `cost`. It is `null` when the plan is invalid.
+For a valid plan, the following example shows all fields:
+
+```json
+{
+  "cost": {
+    "occurrences": 4,
+    "timeout_seconds_total": 2580,
+    "always_executes": {"occurrences": 3, "check_ids": ["unit", "repo-check"]},
+    "checks": [
+      {
+        "check_id": "unit",
+        "occurrences": 2,
+        "timeout_seconds": 600,
+        "reuse_declared": false,
+        "always_executes": true,
+        "last_executed": {
+          "run_id": "20261214T010203.000000Z-1a2b3c4d",
+          "finished_at": "2026-12-14T01:12:03.000000Z",
+          "duration_ms": 512345,
+          "status": "PASS",
+          "timed_out": false
+        }
+      },
+      {
+        "check_id": "history-replay",
+        "occurrences": 1,
+        "timeout_seconds": 1200,
+        "reuse_declared": true,
+        "always_executes": false,
+        "last_executed": {
+          "run_id": "20261213T220000.000000Z-5e6f7a8b",
+          "finished_at": "2026-12-13T22:14:41.000000Z",
+          "duration_ms": 879120,
+          "status": "FAIL",
+          "timed_out": true
+        }
+      },
+      {
+        "check_id": "repo-check",
+        "occurrences": 1,
+        "timeout_seconds": 180,
+        "reuse_declared": false,
+        "always_executes": true,
+        "last_executed": null
+      }
+    ]
+  }
+}
+```
+
+- The inventory is the all-scope inventory: every task check occurrence in
+  plan order, then every `required_checks` entry. `occurrences` is its length,
+  and `timeout_seconds_total` is the sum of `timeout_seconds` over it, each
+  reference counted. It ignores reuse, parallel waves, and the runtime's own
+  work, so it is an upper bound on check time for one serial run, not a
+  forecast.
+- `checks` has one entry per distinct check id, in the order of its first
+  occurrence. `occurrences` counts that check's references, `reuse_declared`
+  says whether its contract has `reuse`, and `always_executes` is true when it
+  has none or the plan is schema 1. A plan-v1 flow may reference a config
+  check that declares `reuse`; reuse does not act there, so that check is
+  listed with `reuse_declared` true and `always_executes` true. With
+  `always_executes` false, carry still depends on runtime eligibility. The
+  first verification of an approved chain run, an ineligible occurrence,
+  changed selected content, and `verify --no-reuse` still execute the check.
+  The summary uses contracts to classify occurrences, without evaluating
+  eligibility, listing Git files, or hashing selected check inputs.
+- `always_executes.occurrences` is the summed `occurrences` of the checks
+  with `always_executes` true, and `check_ids` lists them in `checks` order.
+- `last_executed` is `null` or the latest really executed entry for that
+  check: a record under `.ezpowers/evidence/<run-id>/result.json` whose bytes
+  match its `result.json.sha256` sidecar and whose entry has the same check
+  id, argv, and cwd and no `reuse` record or one with `mode` `executed`. The
+  record with the greatest run id wins, and within it the last such entry in
+  record order. `finished_at` is the entry's own `finished_at` when it has
+  one and otherwise the record's top-level `finished_at`, because plan-v1
+  evidence records no per-occurrence times. The summary reports the record's
+  `run_id` and the entry's elapsed milliseconds as `duration_ms`, along with
+  its `status` (PASS or FAIL) and boolean `timed_out`. A timed-out run reports
+  FAIL and `timed_out` true. Evidence from other plans remains available after
+  activation switches the current plan. The search is limited to the evidence
+  directory above, which excludes chain evidence stored elsewhere.
+- Reading evidence never changes `status`, `errors`, the exit code, or any
+  other field; a missing, unreadable, malformed, or mismatched record only
+  leaves `last_executed` `null`. Without `--activate` the command writes
+  nothing.
+
 ## Exact Command Execution
 
 The runtime reads checks from the current plan and `.ezpowers/config.json` on
@@ -220,11 +311,29 @@ python .ezpowers/ezpowers.py verify --plan <plan-path> --all --no-reuse --json
 carries nor shares. Status, certification, and hooks never rehash inputs or
 revisit a source run: an all-scope result is self-contained.
 
-The key does not bind Git history, Git-ignored files such as build output and
-dependency directories, environment variables, tool versions, the clock, the
-network, or external services. Do not declare reuse for a check that depends
-on them, and do not declare a narrower selection than the check actually
-reads: an incomplete declaration can carry a PASS that a real run would fail.
+The key does not bind HEAD, refs, or the Git object database. It also leaves
+Git-ignored files such as build output and dependency directories, environment
+variables, tool versions, the clock, the network, and external services
+unbound. Leave checks that depend on these other unbound inputs undeclared,
+and select everything the check reads from the current tree because an
+incomplete declaration can carry a PASS that a real run would fail.
+
+A check that reads Git history may declare `reuse` only when pins alone
+determine what history it reads. Each pin is a full-length hexadecimal object
+name for the repository's object format (40 characters for SHA-1, 64 for
+SHA-256) in argv or a tracked file selected by `reuse.paths` because the key
+binds argv and selected tracked bytes. The check may read pinned commit
+objects, their trees and recorded parents, and reachable ancestors (including
+comparisons of pinned commits) when its selection includes its script, runner
+configuration, lockfiles, every pin file, and every current-tree file it
+reads. Use object-only reads such as `git show <sha>:<path>` or
+`git cat-file`. Display options that mix ref contents into output are outside
+the pin. Suppress notes with `--no-notes` and ref decoration with
+`--no-decorate` when showing commits. A check stays undeclared if it reads
+HEAD, a branch, a tag, a remote ref, notes (`refs/notes/*`), the reflog, an
+abbreviated name, a relative reference from a moving name, or a relation
+between a pinned commit and a moving name, or takes a commit from an
+environment variable, a Git-ignored file, or an unselected file.
 
 ## Evidence Record
 

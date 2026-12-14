@@ -31,6 +31,10 @@ constraints; architecture is settled input, not a cosmetic documentation task
 at the end of implementation. Keep the machine coverage and command data in
 one managed block.
 
+Put any criterion that needs a deployed system or a later observation into a
+separate rollout spec and plan so the build plan can be certified before
+deployment.
+
 ## Managed JSON Block
 
 ````markdown
@@ -213,20 +217,43 @@ convert a command to a shell string or drop a feature filter for convenience.
 
 ### Declaring Reuse
 
-Declare `reuse` only for a check whose outcome is a function of Git-visible
-files.
+Declare `reuse` only for a check whose outcome is determined by the check
+contract, selected Git-visible files, and any history fixed by the pins below.
 
 - Start broad, for example `{"paths": ["**"], "exclude": ["docs/**"]}`, and
   narrow the selection only with repository evidence. A missing exclusion
   costs an unnecessary run; a missing path can carry a false PASS.
 - Always select the check's own script, runner configuration, and lockfiles.
 - Leave undeclared any check that depends on the network, the clock,
-  environment variables, tool versions outside the repository, Git history,
-  or another check's Git-ignored output.
+  environment variables, tool versions outside the repository, or another
+  check's Git-ignored output.
 - Split a coarse command into several checks only when each part is a real
   existing command and their union covers the original scope.
 - A plan never adds, narrows, or removes a declaration merely to shorten a
   run, and a declaration is not changed during `execute`.
+
+A check that reads Git history may declare `reuse` only when pins alone
+determine what history it reads. Each pin is a full-length hexadecimal object
+name for the repository's object format (40 characters for SHA-1, 64 for
+SHA-256) in argv or a tracked file selected by `reuse.paths` because the key
+binds argv and selected tracked bytes. The check may read pinned commit
+objects, their trees and recorded parents, and reachable ancestors (including
+comparisons of pinned commits) when its selection includes its script, runner
+configuration, lockfiles, every pin file, and every current-tree file it
+reads. Use object-only reads such as `git show <sha>:<path>` or
+`git cat-file`. Display options that mix ref contents into output are outside
+the pin. Suppress notes with `--no-notes` and ref decoration with
+`--no-decorate` when showing commits. A check stays undeclared if it reads
+HEAD, a branch, a tag, a remote ref, notes (`refs/notes/*`), the reflog, an
+abbreviated name, a relative reference from a moving name, or a relation
+between a pinned commit and a moving name, or takes a commit from an
+environment variable, a Git-ignored file, or an unselected file.
+
+Use one named config check with a valid `reuse` declaration for a command
+used by several plans so its PASS can carry between plans. Set the timeout
+from measured execution time with margin for normal variation. Put check
+inputs in argv or selected tracked files because evidence records argv and
+the reuse key binds selected content.
 
 ## UI And Delivery Work
 
@@ -266,6 +293,10 @@ Run:
 python .ezpowers/ezpowers.py validate --plan <plan-path> --json
 python .ezpowers/ezpowers.py trace --plan <plan-path> --json
 ```
+
+Before plan approval, report the summed timeout, always-executing occurrences
+and check ids, and recorded durations from `validate --plan --json` so the
+user can judge the cost of an all-scope run.
 
 Validation reports the stable assurance-graph hash and topological task waves.
 `trace` reports the sorted typed graph and current blocking paths without

@@ -2,10 +2,17 @@
 
 ## Current State
 
-EZPowers v5.14.1 plugin and v5.14.1 project kit are present in the working tree
-on `main`, uncommitted. F35 is complete. F19 remains explicitly deferred; what
-its one run in v5.14.0 showed is recorded under Deferred Item, and F19 is not
-part of the v5.14 completion claim.
+EZPowers v5.15.0 plugin and v5.15.0 project kit are present in the working tree
+on `main`, uncommitted. F36 is complete. F19 remains deferred, with its v5.14.0 probe results
+recorded under Deferred Item.
+
+F36 (v5.15.0) documents when checks that read pinned full commit IDs may reuse
+a recorded PASS. Plan validation JSON now reports check occurrences, summed
+timeouts, which checks always execute, and the latest recorded execution
+durations. The workflow guidance covers sharing named checks across plans
+and sizing timeouts from evidence. Acceptance criteria that need a deployment
+or later observation get a separate rollout spec and plan. See
+`docs/decisions/0018-pinned-commit-reuse-and-verification-cost.md`.
 
 F35 (v5.14.1) hardens the problem report of F33 in three places that were
 found after v5.14.0 was measured and released. The frozen-file guard denied a
@@ -294,24 +301,57 @@ Open notes carried forward:
   v5.14.0 releases, and in every run of v5.14.1 except one that is explained:
   the manifest had not been restamped after a contract edit, so every test
   that installs the kit failed at the install step.
-- This repository's own `unit` project check has a 600-second timeout, shorter
-  than the full suite's run time, so release evidence here is the gates run
-  directly rather than an in-repository all-scope certificate.
+- Through v5.14.1 this repository's own `unit` project check had a 600-second
+  timeout, shorter than the full suite's run time, so release evidence for
+  those releases is the gates run directly rather than an in-repository
+  all-scope certificate. v5.15.0 raised it to 3,600 seconds. This source
+  repository has no installed kit (`.ezpowers/kit/manifest.json`), so
+  `verify` and `certify` do not run here and v5.15.0 release evidence is the
+  gates run directly as well.
 
-The v5.14 project kit installs thirteen project skills, eleven canonical
+The v5.15 project kit installs thirteen project skills, eleven canonical
 contracts, and three deterministic tools. The plugin exposes fifteen skills:
 the project skills plus the plugin-only global `hud` utility and the
 plugin-only `teach` learning skill.
 
 ## Verification Evidence
 
+### v5.15.0 F36 release surfaces, 2026-12-14
+
+- Claude plugin and marketplace versions are `5.15.0`, and Codex is
+  `5.15.0+codex.20261214114428`. The sole kit manifest moved to
+  `project-kit/v5.15.0/manifest.json` and was regenerated with
+  `python scripts/verify-harness-kit.py --stamp`.
+- The distribution tests verify source hashes, the single manifest, and the
+  manifest and source bytes installed into a fresh Git project.
+- In UTF-8 mode, the release surface suite passed 23 tests, the workflow and
+  frontend suite passed 33, and the reuse and assurance graph suite ran 40
+  with one POSIX-only skip. Both targeted installer tests passed.
+  The repository gate, kit verifier, runtime smoke, and file-only plugin smoke
+  passed.
+- Plan validation returned PASS. The cost lists 9 check occurrences that run
+  on every verification and a summed timeout of 3,720 seconds. All nine
+  `last_executed` values were null.
+- The full suite ran 327 tests in 2,083 seconds with one POSIX-only skip and
+  passed. `check-repo.ps1`, `harness-runtime-smoke.ps1`,
+  `verify-harness-kit.py`, and `plugin_smoke.py --host both` passed.
+- Release benchmarks passed: scheduler fixture 73.8 percent and project 32.21
+  percent improvement, content-bound reuse 64.35 percent, and software
+  profile median regression -0.29 percent.
+- An independent host-native review found that a default `git show <sha>`
+  prints mutable Git notes, that an evidence directory behind a Windows
+  junction left recorded durations empty, and that a contradictory PASS entry
+  was reported. All three were fixed before the full suite ran.
+- This repository's `unit` project check timeout was raised from 600 to 3,600
+  seconds, set from the measured 2,083-second suite with margin.
+
 v5.14.1 problem report hardening validation on 2026-12-10 and 2026-12-11:
 
-- Claude plugin and marketplace versions are `5.14.1`; Codex is
-  `5.14.1+codex.20261210151430`. The project kit is `5.14.1` at
-  `project-kit/v5.14.1/manifest.json`, moved from the v5.14.0 directory so one
-  live manifest remains. Nothing is committed. Installed global plugins and
-  project copies were not refreshed.
+- Claude plugin and marketplace versions were `5.14.1`, and Codex was
+  `5.14.1+codex.20261210151430`. The sole kit manifest moved from the v5.14.0
+  directory to the v5.14.1 directory (release commit `15bb8e7`). This validation
+  preceded the commit. Installed global plugins and project copies were not
+  refreshed.
 - Source of the work: three findings made after v5.14.0 was measured. Its
   independent review reproduced a report denied by the frozen-file guard and
   named, from the host documentation, a size above which a hook's context is

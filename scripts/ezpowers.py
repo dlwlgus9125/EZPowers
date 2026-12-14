@@ -22,6 +22,7 @@ import re
 import shlex
 import shutil
 import signal
+import stat
 import subprocess
 import sys
 import tempfile
@@ -29,6 +30,7 @@ import threading
 import time
 import unicodedata
 import uuid
+from collections import Counter
 from dataclasses import dataclass
 from typing import Any, Iterable, Iterator
 
@@ -41,7 +43,7 @@ ASSURANCE_GRAPH_SCHEMA_VERSION = 1
 PLANNING_ASSURANCE_GRAPH_SCHEMA_VERSION = 2
 GRAPH_BOUND_SCHEMA_VERSION = 2
 PLANNING_EVIDENCE_SCHEMA_VERSION = 3
-KIT_RELATIVE_PATH = pathlib.Path("project-kit/v5.14.1/manifest.json")
+KIT_RELATIVE_PATH = pathlib.Path("project-kit/v5.15.0/manifest.json")
 CONFIG_RELATIVE_PATH = pathlib.Path(".ezpowers/config.json")
 STATE_RELATIVE_PATH = pathlib.Path(".ezpowers/state.json")
 LEDGER_RELATIVE_PATH = pathlib.Path(".ezpowers/ledger.json")
@@ -8954,6 +8956,131 @@ def _emit(value: dict[str, Any], as_json: bool, *, stream: Any = sys.stdout) -> 
     print(f"EZPowers {status}: {message or '-'}", file=stream)
 
 
+def _is_recorded_pass(entry: dict[str, Any]) -> bool:
+    return (
+        entry.get("status") == "PASS"
+        and entry.get("exit_code") == 0
+        and entry.get("timed_out") is False
+        and entry.get("spawn_error") == ""
+    )
+
+
+def _is_direct_evidence_path(path: pathlib.Path, file_type: int) -> bool:
+    info = path.lstat()
+    # Windows junctions can have directory mode. Resolve only reparse points.
+    return stat.S_IFMT(info.st_mode) == file_type and (
+        not getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT
+        or path.resolve() == path
+    )
+
+
+def _latest_executed_checks(
+    root: pathlib.Path, checks: dict[str, dict[str, Any]]
+) -> dict[str, dict[str, Any]]:
+    latest: dict[str, dict[str, Any]] = {}
+    try:
+        evidence_root = _contained_path(
+            root, EVIDENCE_RELATIVE_PATH, label="evidence", must_exist=True, directory=True,
+        )
+        runs = sorted(evidence_root.iterdir(), key=lambda path: path.name, reverse=True)
+    except (EZPowersError, OSError, RuntimeError):
+        return latest
+
+    for run in runs:
+        if len(latest) == len(checks):
+            break
+        path = run / "result.json"
+        sidecar = run / "result.json.sha256"
+        try:
+            if not (
+                _is_direct_evidence_path(run, stat.S_IFDIR)
+                and _is_direct_evidence_path(path, stat.S_IFREG)
+                and _is_direct_evidence_path(sidecar, stat.S_IFREG)
+            ):
+                continue
+            expected = sidecar.read_text(encoding="ascii").strip().lower()
+            # Decode the bytes that were hashed in case the record changes during the scan.
+            data = path.read_bytes()
+            if _sha256_bytes(data) != expected:
+                continue
+            evidence = json.loads(data.decode("utf-8-sig"))
+        except (OSError, ValueError, RuntimeError):
+            continue
+        if not isinstance(evidence, dict) or evidence.get("run_id") != run.name:
+            continue
+        tasks = evidence.get("tasks")
+        if (
+            not isinstance(tasks, list)
+            or not isinstance(evidence.get("project_checks"), list)
+            or any(
+                not isinstance(task, dict) or not isinstance(task.get("checks"), list)
+                for task in tasks
+            )
+        ):
+            continue
+        for entry in reversed(list(_iter_check_results(evidence))):
+            check_id = entry.get("id")
+            if not isinstance(check_id, str) or check_id in latest or check_id not in checks:
+                continue
+            check = checks[check_id]
+            reuse = entry.get("reuse")
+            if "reuse" in entry and (not isinstance(reuse, dict) or reuse.get("mode") != "executed"):
+                continue
+            finished_at = entry.get("finished_at", evidence.get("finished_at"))
+            duration_ms = entry.get("duration_ms")
+            status = entry.get("status")
+            timed_out = entry.get("timed_out")
+            if (
+                entry.get("argv") != check["argv"]
+                or entry.get("cwd") != check["cwd"]
+                or not isinstance(finished_at, str)
+                or not finished_at
+                or type(duration_ms) is not int
+                or duration_ms < 0
+                or status not in ("PASS", "FAIL")
+                or not isinstance(timed_out, bool)
+                or (status == "PASS" and not _is_recorded_pass(entry))
+            ):
+                continue
+            latest[check_id] = {
+                "run_id": run.name,
+                "finished_at": finished_at,
+                "duration_ms": duration_ms,
+                "status": status,
+                "timed_out": timed_out,
+            }
+    return latest
+
+
+def _plan_cost(flow: Flow) -> dict[str, Any]:
+    inventory = [check for task in flow.tasks for check in task["checks"]]
+    inventory.extend(flow.project_checks[check_id] for check_id in flow.required_checks)
+    checks = {check["id"]: check for check in inventory}
+    counts = Counter(check["id"] for check in inventory)
+    latest = _latest_executed_checks(flow.root, checks)
+    groups = [
+        {
+            "check_id": check_id,
+            "occurrences": counts[check_id],
+            "timeout_seconds": check["timeout_seconds"],
+            "reuse_declared": "reuse" in check,
+            "always_executes": flow.plan_schema_version == 1 or "reuse" not in check,
+            "last_executed": latest.get(check_id),
+        }
+        for check_id, check in checks.items()
+    ]
+    always = [group for group in groups if group["always_executes"]]
+    return {
+        "occurrences": len(inventory),
+        "timeout_seconds_total": sum(check["timeout_seconds"] for check in inventory),
+        "always_executes": {
+            "occurrences": sum(group["occurrences"] for group in always),
+            "check_ids": [group["check_id"] for group in always],
+        },
+        "checks": groups,
+    }
+
+
 def _validate_command(args: argparse.Namespace) -> int:
     root = _runtime_project_root()
     if args.spec is not None:
@@ -8989,7 +9116,7 @@ def _validate_command(args: argparse.Namespace) -> int:
         _emit(payload, args.json)
         return 0 if not errors else 2
 
-    def validate_plan() -> tuple[dict[str, Any], int]:
+    def validate_plan() -> tuple[Flow, dict[str, Any]]:
         flow = _validate_flow(root, args.plan)
         changed = False
         applied = False
@@ -9010,15 +9137,17 @@ def _validate_command(args: argparse.Namespace) -> int:
                 "changed": changed,
             },
         }
-        return payload, 0 if not flow.errors else 2
+        return flow, payload
 
     if args.activate:
         with _runtime_lock(root):
-            payload, code = validate_plan()
+            flow, payload = validate_plan()
     else:
-        payload, code = validate_plan()
+        flow, payload = validate_plan()
+    if args.json:
+        payload["cost"] = None if flow.errors else _plan_cost(flow)
     _emit(payload, args.json)
-    return code
+    return 0 if not flow.errors else 2
 
 
 def _git_bytes(root: pathlib.Path, *arguments: str) -> bytes:
@@ -9776,10 +9905,7 @@ def _reuse_source(
             not isinstance(record, dict)
             or record.get("mode") != "executed"
             or record.get("key") != key
-            or entry.get("status") != "PASS"
-            or entry.get("exit_code") != 0
-            or entry.get("timed_out") is not False
-            or entry.get("spawn_error") != ""
+            or not _is_recorded_pass(entry)
             or any(
                 entry.get(field) != check.get(field)
                 for field in ("id", "argv", "cwd", "timeout_seconds", "kind")
@@ -11063,12 +11189,7 @@ def _pointer_freshness(
         reasons.append("installed kit changed during recorded verification")
     seen_logs: set[str] = set()
     for check in _iter_check_results(evidence):
-        if (
-            check.get("status") != "PASS"
-            or check.get("exit_code") != 0
-            or check.get("timed_out") is not False
-            or check.get("spawn_error") != ""
-        ):
+        if not _is_recorded_pass(check):
             reasons.append(f"check is not a recorded PASS: {check.get('id', '?')}")
         if _flow_graph_bound(flow):
             for field in ("node_id", "started_at", "finished_at"):

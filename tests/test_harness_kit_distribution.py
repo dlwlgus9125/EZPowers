@@ -5,13 +5,14 @@ import importlib.util
 import json
 import pathlib
 import subprocess
+import sys
 import tempfile
 import unittest
 
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[1]
 VERIFIER_PATH = REPO_ROOT / "scripts" / "verify-harness-kit.py"
-MANIFEST_PATH = REPO_ROOT / "project-kit" / "v5.14.1" / "manifest.json"
+MANIFEST_PATH = REPO_ROOT / "project-kit" / "v5.15.0" / "manifest.json"
 
 
 def load_verifier():
@@ -30,13 +31,13 @@ def write_runtime_manifest(root: pathlib.Path, source_bytes: bytes) -> pathlib.P
     source = root / "scripts" / "ezpowers.py"
     source.parent.mkdir(parents=True)
     source.write_bytes(source_bytes)
-    manifest_path = root / "project-kit" / "v5.14.1" / "manifest.json"
+    manifest_path = root / "project-kit" / "v5.15.0" / "manifest.json"
     manifest_path.parent.mkdir(parents=True)
     manifest_path.write_text(
         json.dumps(
             {
                 "schema_version": 1,
-                "version": "5.14.1",
+                "version": "5.15.0",
                 "no_synthesis": True,
                 "runtime": {
                     "source": "scripts/ezpowers.py",
@@ -95,6 +96,50 @@ class HarnessKitDistributionTests(unittest.TestCase):
 
         self.assertEqual(offenders, [])
         self.assertEqual(mismatches, [])
+
+    def test_fresh_install_copies_the_only_release_manifest_and_its_sources(self) -> None:
+        self.assertEqual(
+            list((REPO_ROOT / "project-kit").rglob("manifest.json")), [MANIFEST_PATH]
+        )
+        manifest_bytes = MANIFEST_PATH.read_bytes()
+        manifest = json.loads(manifest_bytes)
+        self.assertEqual(manifest["version"], "5.15.0")
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = pathlib.Path(temp_dir)
+            subprocess.run(["git", "init", "--quiet", str(root)], check=True)
+            install = subprocess.run(
+                [
+                    sys.executable,
+                    str(REPO_ROOT / "scripts" / "ezpowers.py"),
+                    "install",
+                    "--project-root",
+                    str(root),
+                ],
+                cwd=REPO_ROOT,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                check=False,
+            )
+            self.assertEqual(install.returncode, 0, install.stderr + install.stdout)
+            installed_manifest = root / ".ezpowers" / "kit" / "manifest.json"
+            self.assertEqual(installed_manifest.read_bytes(), manifest_bytes)
+
+            for entry in [manifest["runtime"], *manifest["tools"], *manifest["contracts"]]:
+                with self.subTest(target=entry["target"]):
+                    self.assertEqual(
+                        (root / entry["target"]).read_bytes(),
+                        (REPO_ROOT / entry["source"]).read_bytes(),
+                    )
+            for skill in manifest["skills"]:
+                for entry in skill["files"]:
+                    for directory in (".ezpowers/kit", ".claude", ".agents"):
+                        target = root / directory / "skills" / skill["name"] / entry["path"]
+                        with self.subTest(target=target):
+                            self.assertEqual(
+                                target.read_bytes(), (REPO_ROOT / entry["source"]).read_bytes()
+                            )
 
     def test_git_attributes_force_lf_for_every_manifest_source(self) -> None:
         manifest = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))

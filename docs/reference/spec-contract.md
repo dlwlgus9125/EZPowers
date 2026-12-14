@@ -2,7 +2,7 @@
 
 This contract defines the host-independent feature acceptance artifact. A spec
 states observable claims; it does not choose an execution host, assign agents,
-or embed commands. Spec schema remains version 1 in v5.14; the assurance graph
+or embed commands. Spec schema remains version 1 in v5.15; the assurance graph
 is derived later from this criterion set plus the selected plan and config.
 
 ## Preflight
@@ -33,6 +33,10 @@ Write the spec under `docs/specs/`. Its Markdown should state:
 - compatibility, migration, security, accessibility, or operational
   constraints that affect acceptance;
 - risks and explicitly accepted limitations.
+
+Put any criterion that needs a deployed system or a later observation into a
+separate rollout spec and plan so the build plan can be certified before
+deployment.
 
 Use stable requirement IDs such as `R1`. Keep implementation choices out of
 Given/When/Then-style claims unless they are themselves a public constraint.

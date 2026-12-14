@@ -1,6 +1,8 @@
 import json
 import hashlib
+import os
 import pathlib
+import subprocess
 import sys
 import tempfile
 import time
@@ -11,6 +13,7 @@ from tests.test_ezpowers_runtime import (
     managed_block,
     run_cli,
 )
+from tests.test_planning_profile import write_planning_flow
 
 
 def check_contract(
@@ -91,19 +94,24 @@ def configure_required_checks(
 ) -> None:
     path = project.root / ".ezpowers" / "config.json"
     value = json.loads(path.read_text(encoding="utf-8"))
-    value["schema_version"] = 2
+    value["schema_version"] = max(value["schema_version"], 2)
     value["verification"] = {"max_parallel_checks": workers}
     value["checks"] = checks
     value["required_checks"] = required
     path.write_text(json.dumps(value, indent=2) + "\n", encoding="utf-8")
 
 
-def rehash_evidence(project: RuntimeProject, evidence_path: pathlib.Path) -> str:
+def write_evidence_sidecar(evidence_path: pathlib.Path) -> str:
     data = evidence_path.read_bytes()
     digest = hashlib.sha256(data).hexdigest()
     evidence_path.with_name("result.json.sha256").write_text(
         digest + "\n", encoding="ascii"
     )
+    return digest
+
+
+def rehash_evidence(project: RuntimeProject, evidence_path: pathlib.Path) -> str:
+    digest = write_evidence_sidecar(evidence_path)
     state_path = project.root / ".ezpowers" / "state.json"
     state = json.loads(state_path.read_text(encoding="utf-8"))
     state["latest_evidence"]["all"]["sha256"] = digest
@@ -219,6 +227,369 @@ class AssuranceGraphCompatibilityTests(unittest.TestCase):
             self.assertGreaterEqual(elapsed, 0.35)
             self.assertEqual(plan_before, plan.read_bytes())
             self.assertEqual(config_before, config_path.read_bytes())
+
+
+class VerificationCostTests(unittest.TestCase):
+    def setUp(self) -> None:
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.scratch = pathlib.Path(temp.name)
+
+    def install(self, name: str = "project", *, profile: str = "software") -> RuntimeProject:
+        root = self.scratch / name
+        root.mkdir()
+        project = RuntimeProject(root)
+        result = project.install("--project-profile", profile)
+        self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+        (root / "source.txt").write_text("fixture\n", encoding="utf-8")
+        return project
+
+    def cli(self, project: RuntimeProject, *args: str, code: int = 0) -> dict:
+        result = run_cli(project.runtime, *args, "--json", cwd=project.root)
+        self.assertEqual(code, result.returncode, result.stdout + result.stderr)
+        return json.loads(result.stdout)
+
+    def test_all_scope_cost_for_each_plan_schema(self) -> None:
+        for version in (1, 2, 3):
+            with self.subTest(version=version):
+                profile = "planning" if version == 3 else "software"
+                project = self.install(f"v{version}", profile=profile)
+                plain = dict(check_contract("z-plain"), timeout_seconds=5)
+                repeated = dict(
+                    check_contract("a-repeated"), timeout_seconds=11,
+                    reuse={"paths": ["source.txt"]},
+                )
+                required = dict(check_contract("b-required"), timeout_seconds=17)
+                configure_required_checks(
+                    project, {"a-repeated": repeated, "b-required": required},
+                    ["b-required", "a-repeated"],
+                )
+                tasks = [
+                    {"id": "T1", "depends_on": [], "criteria": ["AC-1"],
+                     "checks": [plain, "a-repeated"]},
+                    {"id": "T2", "depends_on": ["T1"], "criteria": ["AC-2"],
+                     "checks": ["a-repeated"]},
+                ]
+                if version == 3:
+                    plan = write_planning_flow(
+                        project, slug="inventory", criteria=["AC-1", "AC-2"],
+                        checks={}, tasks=tasks, inputs=[],
+                        deliverables=[{
+                            "id": "report", "paths": ["source.txt"],
+                            "criteria": ["AC-1", "AC-2"], "input_ids": [],
+                            "review": {"mode": "direct", "checks": []},
+                        }],
+                    )
+                else:
+                    plan = write_v2_flow(project, tasks, slug="inventory")
+                    if version == 1:
+                        for task in tasks:
+                            del task["depends_on"]
+                        del plain["concurrency"]
+                        plan.write_text(managed_block("plan", {
+                            "schema_version": 1, "spec": "docs/specs/inventory.md",
+                            "tasks": tasks,
+                        }), encoding="utf-8")
+                activated = self.cli(project, "validate", "--plan", str(plan), "--activate")
+                preview = self.cli(project, "validate", "--plan", str(plan))
+                expected = {
+                    "occurrences": 5,
+                    "timeout_seconds_total": 55,
+                    "always_executes": (
+                        {"occurrences": 5, "check_ids": ["z-plain", "a-repeated", "b-required"]}
+                        if version == 1 else
+                        {"occurrences": 2, "check_ids": ["z-plain", "b-required"]}
+                    ),
+                    "checks": [
+                        {"check_id": "z-plain", "occurrences": 1, "timeout_seconds": 5,
+                         "reuse_declared": False, "always_executes": True, "last_executed": None},
+                        {"check_id": "a-repeated", "occurrences": 3, "timeout_seconds": 11,
+                         "reuse_declared": True, "always_executes": version == 1, "last_executed": None},
+                        {"check_id": "b-required", "occurrences": 1, "timeout_seconds": 17,
+                         "reuse_declared": False, "always_executes": True, "last_executed": None},
+                    ],
+                }
+                self.assertEqual(expected, preview["cost"])
+                self.assertEqual(expected, activated["cost"])
+
+    def test_real_executions_exclude_shared_and_carried_and_survive_activation(self) -> None:
+        project = self.install()
+        repeated = dict(check_contract("repeated"), reuse={"paths": ["source.txt"]})
+        failure = check_contract("failure", exit_code=7)
+        timeout = dict(check_contract("timeout", delay=3), timeout_seconds=1)
+        configure_required_checks(project, {"repeated": repeated}, ["repeated"])
+        tasks = [
+            {"id": "T1", "depends_on": [], "criteria": ["AC-1"],
+             "checks": ["repeated", failure, timeout]},
+        ]
+        plan = write_v2_flow(project, tasks, slug="first")
+        second = write_v2_flow(project, tasks, slug="second")
+        project.commit_all()
+        first_run = self.cli(project, "verify", "--plan", str(plan), "--all", code=1)
+        executed, failed, timed_out = first_run["tasks"][0]["checks"]
+        self.assertEqual("executed", executed["reuse"]["mode"])
+        self.assertEqual("shared", first_run["project_checks"][0]["reuse"]["mode"])
+        self.assertEqual(("FAIL", False), (failed["status"], failed["timed_out"]))
+        self.assertEqual(("FAIL", True), (timed_out["status"], timed_out["timed_out"]))
+
+        def observation(run: dict, entry: dict) -> dict:
+            return {"run_id": run["run_id"], **{
+                key: entry[key] for key in ("finished_at", "duration_ms", "status", "timed_out")
+            }}
+
+        def durations(payload: dict) -> list:
+            return [group["last_executed"] for group in payload["cost"]["checks"]]
+
+        self.assertEqual(
+            [observation(first_run, entry) for entry in (executed, failed, timed_out)],
+            durations(self.cli(project, "validate", "--plan", str(plan))),
+        )
+        next_run = self.cli(project, "verify", "--plan", str(plan), "--all", code=1)
+        carried, failed, timed_out = next_run["tasks"][0]["checks"]
+        self.assertEqual("carried", carried["reuse"]["mode"])
+        activated = self.cli(project, "validate", "--plan", str(second), "--activate")
+        expected = [
+            observation(first_run, executed),
+            observation(next_run, failed),
+            observation(next_run, timed_out),
+        ]
+        self.assertEqual(expected, durations(activated))
+        state = json.loads((project.root / ".ezpowers/state.json").read_text(encoding="utf-8"))
+        self.assertEqual("docs/plans/second.md", state["active_plan"])
+        self.assertEqual({"all": None, "tasks": {}}, state["latest_evidence"])
+
+        def snapshot() -> dict:
+            return {path: path.read_bytes() for path in project.root.rglob("*") if path.is_file()}
+
+        before = snapshot()
+        intact = self.cli(project, "validate", "--plan", str(second))
+        self.assertEqual(before, snapshot())
+        self.assertEqual(expected, durations(intact))
+        (project.root / first_run["evidence_path"]).write_bytes(b"{broken\n")
+        after = snapshot()
+        intact["cost"]["checks"][0]["last_executed"] = None
+        self.assertEqual(intact, self.cli(project, "validate", "--plan", str(second)))
+        self.assertEqual(after, snapshot())
+
+    @unittest.skipUnless(os.name == "nt", "Windows junction required")
+    def test_cost_reads_evidence_through_a_junction_inside_the_project(self) -> None:
+        project = self.install()
+        evidence = project.root / ".ezpowers/evidence"
+        target = project.root / ".ezpowers/evidence-target"
+        target.mkdir()
+        with (project.root / ".gitignore").open("a", encoding="utf-8") as ignore:
+            ignore.write("\n/.ezpowers/evidence-target/\n")
+        if evidence.is_dir():
+            evidence.rmdir()
+        junction = subprocess.run(
+            ["cmd", "/d", "/c", "mklink", "/J", str(evidence), str(target)],
+            capture_output=True, text=True, errors="replace",
+        )
+        if junction.returncode != 0:
+            self.skipTest(f"cannot create a junction: {junction.stderr or junction.stdout}")
+
+        check = check_contract("lookup")
+        plan = write_v2_flow(project, [
+            {"id": "T1", "depends_on": [], "criteria": ["AC-1"], "checks": [check]},
+        ], slug="junction")
+        project.commit_all()
+        verified = self.cli(project, "verify", "--plan", str(plan), "--all")
+        self.assertEqual("PASS", verified["status"])
+        self.assertEqual(target.resolve(), (project.root / verified["evidence_path"]).parent.parent)
+        self.assertEqual("PASS", self.cli(project, "certify", "--plan", str(plan))["status"])
+
+        entry = verified["tasks"][0]["checks"][0]
+        cost = self.cli(project, "validate", "--plan", str(plan))["cost"]
+        self.assertEqual({"run_id": verified["run_id"], **{
+            key: entry[key] for key in ("finished_at", "duration_ms", "status", "timed_out")
+        }}, cost["checks"][0]["last_executed"])
+
+    def test_record_order_matching_and_read_failures(self) -> None:
+        project = self.install()
+        check = check_contract("lookup")
+        del check["concurrency"]
+        plan = project.write_flow([check], integration=True)
+        project.commit_all()
+        legacy = self.cli(project, "verify", "--plan", str(plan), "--all")
+        entry = legacy["tasks"][0]["checks"][0]
+        self.assertNotIn("finished_at", entry)
+        root = project.root / ".ezpowers/evidence"
+
+        def last() -> dict | None:
+            return self.cli(project, "validate", "--plan", str(plan))["cost"]["checks"][0]["last_executed"]
+
+        fallback = {
+            "run_id": legacy["run_id"], "finished_at": legacy["finished_at"],
+            "duration_ms": entry["duration_ms"], "status": "PASS", "timed_out": False,
+        }
+        self.assertEqual(fallback, last())
+
+        first_time = "2001-01-01T00:00:00Z"
+        late_time = "2099-01-01T00:00:00Z"
+        first = dict(entry, finished_at=late_time, duration_ms=10)
+        preferred = dict(entry, finished_at=first_time, duration_ms=20)
+
+        def record(run_id: str, *, base: pathlib.Path = root, **fields: object) -> pathlib.Path:
+            path = base / run_id / "result.json"
+            path.parent.mkdir(parents=True, exist_ok=True)
+            result = dict(
+                run_id=run_id, finished_at=late_time,
+                tasks=[{"id": "T1", "checks": [first]}], project_checks=[preferred],
+            )
+            result.update(fields)
+            path.write_text(json.dumps(result), encoding="utf-8")
+            write_evidence_sidecar(path)
+            return path
+
+        greatest = "20990101T000000.000000Z-00000002"
+        record(greatest, finished_at=first_time, project_checks=[
+            preferred, dict(preferred, duration_ms="bad"), dict(preferred, reuse=None),
+        ])
+        record("20990101T000000.000000Z-00000001", project_checks=[first])
+        record("99990101T000000.000000Z-00000000", base=root / "chain" / "nested")
+        bad_entries = (
+            dict(entry, id="other"), dict(entry, argv=["other"]), dict(entry, cwd="other"),
+        )
+        for number, wrong in enumerate(bad_entries, start=3):
+            record(f"20990101T000000.000000Z-{number:08}", tasks=[], project_checks=[wrong])
+        record("20990101T000000.000000Z-00000006", tasks=[{"checks": None}])
+        corrupt = record("20990101T000000.000000Z-00000007")
+        corrupt.write_bytes(b"{\n")
+        write_evidence_sidecar(corrupt)
+        missing = record("20990101T000000.000000Z-00000008")
+        missing.with_name("result.json.sha256").unlink()
+        mismatch = record(
+            "20990101T000000.000000Z-00000009", project_checks=[first]
+        )
+        mismatch.write_bytes(mismatch.read_bytes() + b"\n")
+
+        expected = dict(fallback, run_id=greatest, finished_at=first_time, duration_ms=20)
+        self.assertEqual(expected, last())
+        denied = record("20990101T000000.000000Z-00000010", project_checks=[first])
+        launcher = self.scratch / "deny_read.py"
+        launcher.write_text(
+            "import pathlib, runpy, sys\n"
+            "runtime, denied = sys.argv[1:3]\n"
+            "del sys.argv[1:3]\n"
+            "read_bytes = pathlib.Path.read_bytes\n"
+            "def read(path):\n"
+            "    if path == pathlib.Path(denied):\n"
+            "        raise PermissionError('injected evidence read failure')\n"
+            "    return read_bytes(path)\n"
+            "pathlib.Path.read_bytes = read\n"
+            "runpy.run_path(runtime, run_name='__main__')\n",
+            encoding="utf-8",
+        )
+        normal = self.cli(project, "validate", "--plan", str(plan))
+        self.assertEqual(denied.parent.name, normal["cost"]["checks"][0]["last_executed"]["run_id"])
+        unreadable = run_cli(
+            launcher, str(project.runtime), str(denied),
+            "validate", "--plan", str(plan), "--json", cwd=project.root,
+        )
+        self.assertEqual(0, unreadable.returncode, unreadable.stdout + unreadable.stderr)
+        normal["cost"]["checks"][0]["last_executed"] = expected
+        self.assertEqual(normal, json.loads(unreadable.stdout))
+
+        for number, contradiction in enumerate((
+            {"timed_out": True}, {"exit_code": 7}, {"spawn_error": "could not start"},
+        ), start=11):
+            with self.subTest(contradiction=contradiction):
+                bad = record(
+                    f"20990101T000000.000000Z-{number:08}", tasks=[],
+                    project_checks=[dict(preferred, **contradiction)],
+                )
+                observed = last()
+                bad.unlink()
+                self.assertEqual(denied.parent.name, observed["run_id"])
+
+    def test_validation_and_other_command_output_match_5_14_1(self) -> None:
+        project = self.install()
+        check = {
+            "id": "observe",
+            "argv": ["python", "-c", "from pathlib import Path; assert Path('source.txt').is_file()"],
+            "cwd": ".", "timeout_seconds": 10, "kind": "integration",
+        }
+        plan = write_v2_flow(
+            project, [{"id": "T1", "depends_on": [], "criteria": ["AC-1"], "checks": ["observe"]}],
+            slug="cost-baseline", checks={"observe": check},
+        )
+        spec = project.root / "docs/specs/cost-baseline.md"
+        config = project.root / ".ezpowers/config.json"
+        state = project.root / ".ezpowers/state.json"
+        project.commit_all()
+
+        # Captured from the installed runtime at 15bb8e7 with the same inputs.
+        graph_hash = "bcee443fd955f10f6304ad1ef33a1ed7c4c523ff00ac2e6cd3db598a42dfd048"
+        spec_error = "spec document must contain exactly one managed JSON block"
+
+        def validate(kind: str, path: pathlib.Path, errors: list[str], *,
+                     activate: bool = False, changed: bool = False) -> None:
+            rel = path.relative_to(project.root).as_posix()
+            status = "FAIL" if errors else "PASS"
+            code = 2 if errors else 0
+            args = ("validate", f"--{kind}", rel, *(("--activate",) if activate else ()))
+            payload = self.cli(project, *args, code=code)
+            expected = {
+                "status": status, kind: rel, "errors": errors,
+                "activation": {"requested": activate, "applied": activate and not errors,
+                               "changed": changed},
+            }
+            if kind == "plan":
+                expected.update(
+                    assurance_graph_sha256=None if errors else graph_hash,
+                    task_waves=[] if errors else [["T1"]],
+                )
+                cost = payload.pop("cost")
+                if errors:
+                    self.assertIsNone(cost)
+                else:
+                    self.assertEqual(1, cost["occurrences"])
+            self.assertEqual(expected, payload)
+            text = run_cli(project.runtime, *args, cwd=project.root)
+            self.assertEqual((code, f"EZPowers {status}: {'; '.join(errors) or '-'}\n", ""),
+                             (text.returncode, text.stdout, text.stderr))
+
+        validate("spec", spec, [])
+        validate("plan", plan, [])
+        validate("plan", plan, [], activate=True, changed=True)
+        active = state.read_bytes()
+        validate("plan", plan, [], activate=True)
+        self.assertEqual(active, state.read_bytes())
+        for path, invalid, errors in (
+            (plan, "broken\n", [
+                "plan document must contain exactly one managed JSON block",
+                "plan.spec must name a project-local spec document",
+                "plan schema_version must be 1, 2, or 3",
+                "plan.tasks must be a non-empty array",
+            ]),
+            (spec, "broken\n", [spec_error, "task T1 references unknown criterion: AC-1"]),
+            (config, "{}\n", ["config schema_version must be 1, 2, or 3"]),
+        ):
+            with self.subTest(invalid=path.name):
+                original = path.read_bytes()
+                path.write_text(invalid, encoding="utf-8")
+                validate("spec", spec, [spec_error] if path == spec else [])
+                validate("spec", spec, ["--activate requires --plan"], activate=True)
+                validate("plan", plan, errors)
+                validate("plan", plan, errors, activate=True)
+                self.assertEqual(active, state.read_bytes())
+                path.write_bytes(original)
+
+        plan_args = ("--plan", plan.relative_to(project.root).as_posix())
+        for args, keys in (
+            (("trace", *plan_args),
+             "assurance_graph_sha256 blocking_paths completion_status graph node_states plan primary_blocker status"),
+            (("verify", *plan_args, "--all"),
+             "assurance_graph assurance_graph_sha256 config_sha256 evidence_path execution finished_at "
+             "installation installation_before plan_path plan_sha256 project_checks reasons run_id schema_version "
+             "scope spec_path spec_sha256 started_at status tasks workspace workspace_before"),
+            (("certify", *plan_args), "certificate_path fresh plan reasons status"),
+            (("status",),
+             "active_plan assurance_graph_sha256 certified fresh orphan_task_evidence primary_blocker reasons status "
+             "task_evidence"),
+        ):
+            with self.subTest(command=args[0]):
+                self.assertEqual(set(keys.split()), set(self.cli(project, *args)))
 
 
 class AssuranceGraphV2Tests(unittest.TestCase):

@@ -92,10 +92,29 @@ Never infer `concurrency.safe` from a command name. Never infer a `reuse` declar
 from a command name either: register one only when repository evidence shows
 which Git-visible paths the check reads, start broad (`**` minus
 documentation), include the check's own script, runner configuration, and
-lockfiles, and leave network-, clock-, environment-, or Git-history-dependent
+lockfiles, and leave network-, clock-, or environment-dependent
 checks undeclared. Both are claims about what the check really does: `safe` is
 a safety contract, not a speed hint, and an incomplete `reuse` declaration can
-produce a false PASS. Prefer several real checks with honest selections over one
+produce a false PASS.
+
+A check that reads Git history may declare `reuse` only when pins alone
+determine what history it reads. Each pin is a full-length hexadecimal object
+name for the repository's object format (40 characters for SHA-1, 64 for
+SHA-256) in argv or a tracked file selected by `reuse.paths` because the key
+binds argv and selected tracked bytes. The check may read pinned commit
+objects, their trees and recorded parents, and reachable ancestors (including
+comparisons of pinned commits) when its selection includes its script, runner
+configuration, lockfiles, every pin file, and every current-tree file it
+reads. Use object-only reads such as `git show <sha>:<path>` or
+`git cat-file`. Display options that mix ref contents into output are outside
+the pin. Suppress notes with `--no-notes` and ref decoration with
+`--no-decorate` when showing commits. A check stays undeclared if it reads
+HEAD, a branch, a tag, a remote ref, notes (`refs/notes/*`), the reflog, an
+abbreviated name, a relative reference from a moving name, or a relation
+between a pinned commit and a moving name, or takes a commit from an
+environment variable, a Git-ignored file, or an unselected file.
+
+Prefer several real checks with honest selections over one
 coarse command only when each part already exists as a real command.
 Preserve unknown user fields. Pre-v5
 `.harness/` and `phases/` content is retired: leave it byte-for-byte untouched,

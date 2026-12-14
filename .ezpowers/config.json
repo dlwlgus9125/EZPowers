@@ -8,7 +8,7 @@
     "unit": {
       "argv": ["python", "-m", "unittest", "discover", "-s", "tests"],
       "cwd": ".",
-      "timeout_seconds": 600,
+      "timeout_seconds": 3600,
       "kind": "test",
       "concurrency": {
         "safe": false,

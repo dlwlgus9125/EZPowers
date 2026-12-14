@@ -68,6 +68,9 @@ ready to be checked. The result is not completion evidence; only an all-scope
 verification may overlap only checks whose own contract is explicitly safe and
 lock-compatible; do not add a safety declaration merely to accelerate the
 current run, because it is a safety contract, not a speed hint.
+Use `verify --plan <plan-path> --task <task-id> --json` for task feedback.
+Only a reuse-declared check's task-scope PASS can carry into an all-scope run
+because carry requires the same reuse key and an eligible source entry.
 When a check declares `reuse`, the runtime carries its recorded PASS while the
 declared content, the check contract, and the installed kit are unchanged, so
 running `verify --all` again after small rework executes only what the change

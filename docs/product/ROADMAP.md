@@ -1,6 +1,13 @@
 # EZPowers Roadmap
 
-## Current: v5.14.1 core / v5.14.1 plugin
+## Current: v5.15.0 core / v5.15.0 plugin
+
+- Document when a check that reads Git history through pinned full commit IDs
+  can reuse a recorded PASS, with the pins bound by argv or selected tracked files.
+- Show an informational cost summary in `validate --plan ... --json` with check
+  occurrences, summed timeouts, checks that always execute, and recent durations.
+- Put criteria that require deployment or later observation into a separate
+  rollout spec and plan. See [ADR 0018](../decisions/0018-pinned-commit-reuse-and-verification-cost.md).
 
 - Show a chain run where it stands: end every Claude continuation reason with
   the counters against the approved limits, return the limits in
@@ -146,14 +153,14 @@
   second architecture state machine.
 - Keep one exact catalog: fifteen plugin skills, thirteen project skills, and
   separate namespaced versus project-local Codex prompt metadata.
-- Upgrade existing pre-v5.14 installations only through explicit
+- Upgrade existing pre-v5.15 installations only through explicit
   `setup --refresh`;
   preserve customized managed files and fail atomically on conflicts.
 
 ## Later, only with demonstrated demand
 
 - Complete F19's authenticated live Claude and sandbox-capable Codex diagnose
-  probes when both external host environments are available; v5.14 does not
+  probes when both external host environments are available; v5.15 does not
   claim those deferred probes.
 
 - Real visual-baseline generation and visual-diff execution behind the current

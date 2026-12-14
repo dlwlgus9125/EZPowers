@@ -1509,5 +1509,97 @@ class ReuseBehaviorTests(unittest.TestCase):
             self.assertEqual(STATE_KEYS, set(fixture.state()))
 
 
+class PinnedAndSharedReuseTests(unittest.TestCase):
+    def git(self, fixture: ReuseFixture, *args: str) -> str:
+        return subprocess.check_output(
+            ["git", *args], cwd=fixture.root, text=True
+        ).strip()
+
+    def verified(self, fixture: ReuseFixture, plan: pathlib.Path) -> dict:
+        result, payload = fixture.verify(plan)
+        self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+        self.assertEqual(payload, fixture.evidence(payload))
+        return payload
+
+    def test_pinned_history_file_and_argv_reuse(self) -> None:
+        for pin_mode in ("file", "argv"):
+            with self.subTest(pin_mode=pin_mode), tempfile.TemporaryDirectory() as temp_dir:
+                fixture = ReuseFixture(self, temp_dir)
+                fixture.write_source("oracle.txt", "VALUE=1\n")
+                fixture.project.commit_all()
+                sha_a = self.git(fixture, "rev-parse", "HEAD")
+                fixture.write_source("oracle.txt", "VALUE=2\n")
+                fixture.project.commit_all()
+                sha_b = self.git(fixture, "rev-parse", "HEAD")
+                self.assertRegex(sha_a, r"^[0-9a-f]{40}$")
+                self.assertRegex(sha_b, r"^[0-9a-f]{40}$")
+                fixture.write_source("check_history.py", textwrap.dedent("""\
+                    import pathlib, re, subprocess, sys
+                    with pathlib.Path(sys.argv[1]).open("a", encoding="utf-8") as counter:
+                        counter.write("run\\n")
+                    sha = pathlib.Path("pin.txt").read_text().strip() if sys.argv[2] == "file" else sys.argv[3]
+                    assert re.fullmatch(r"[0-9a-f]{40}", sha)
+                    print(subprocess.check_output(["git", "show", sha + ":oracle.txt"]).decode().strip())
+                """))
+                fixture.write_source("pin.txt", sha_a + "\n")
+                fixture.write_source("notes.txt", "before\n")
+                check = fixture.check("history", reuse={"paths": ["check_history.py", "pin.txt"] if pin_mode == "file" else ["check_history.py"]})
+                check["argv"] = [sys.executable, "check_history.py", str(fixture.counter("history")), pin_mode]
+                if pin_mode == "argv":
+                    check["argv"].append(sha_a)
+                plan = write_v2_flow(fixture.project, [one_task(["history"])], slug="history", checks={"history": check})
+                fixture.project.commit_all()
+                first = self.verified(fixture, plan)
+                self.assertEqual(1, fixture.count("history"))
+                self.assertEqual([("history", "executed")], modes(first))
+                self.assertEqual("VALUE=1", (fixture.root / all_checks(first)[0]["stdout_log"]).read_text().strip())
+                if pin_mode == "file":
+                    old_head = self.git(fixture, "rev-parse", "HEAD")
+                    fixture.write_source("notes.txt", "after\n")
+                    self.git(fixture, "add", "--", "notes.txt")
+                    self.git(fixture, "commit", "-qm", "unselected change")
+                    self.assertEqual("notes.txt", self.git(fixture, "diff", "--name-only", old_head, "HEAD"))
+                    carried = self.verified(fixture, plan)
+                    self.assertEqual(1, fixture.count("history"))
+                    self.assertEqual([("history", "carried")], modes(carried))
+                    self.assertEqual(first["run_id"], all_checks(carried)[0]["reuse"]["source"]["run_id"])
+                    result, certified = fixture.certify(plan)
+                    self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+                    certificate = fixture.certificate(certified)
+                    self.assertEqual(carried["evidence_path"], certificate["evidence_path"])
+                    self.assertEqual(carried["reuse"], certificate["reuse"])
+                    self.assertEqual({first["run_id"]}, {entry["source_run_id"] for entry in certificate["reuse"]["carried"]})
+                    fixture.write_source("pin.txt", sha_b + "\n")
+                else:
+                    check["argv"][-1] = sha_b
+                    write_v2_flow(fixture.project, [one_task(["history"])], slug="history", checks={"history": check})
+                changed = self.verified(fixture, plan)
+                self.assertEqual(2, fixture.count("history"))
+                self.assertEqual([("history", "executed")], modes(changed))
+                self.assertEqual("VALUE=2", (fixture.root / all_checks(changed)[0]["stdout_log"]).read_text().strip())
+
+    def test_named_check_carries_across_both_plan_switches(self) -> None:
+        for activate in (False, True):
+            with self.subTest(activate=activate), tempfile.TemporaryDirectory() as temp_dir:
+                fixture = ReuseFixture(self, temp_dir)
+                fixture.write_source()
+                named = fixture.check("named", reuse={"paths": ["src/**"]})
+                local = fixture.check("local", reuse={"paths": ["src/**"]})
+                configure_required_checks(fixture.project, {"named": named}, [])
+                first_plan = write_v2_flow(fixture.project, [one_task(["named", "local-a"])], slug="first", checks={"local-a": local})
+                second_plan = write_v2_flow(fixture.project, [one_task(["named", "local-b"])], slug="second", checks={"local-b": local})
+                fixture.project.commit_all()
+                first = self.verified(fixture, first_plan)
+                self.assertEqual([("named", "executed"), ("local-a", "executed")], modes(first))
+                self.assertEqual((1, 1), (fixture.count("named"), fixture.count("local")))
+                if activate:
+                    result = fixture.cli("validate", "--plan", str(second_plan), "--activate", "--json")
+                    self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+                second = self.verified(fixture, second_plan)
+                self.assertEqual([("named", "carried"), ("local-b", "executed")], modes(second))
+                self.assertEqual((1, 2), (fixture.count("named"), fixture.count("local")))
+                self.assertEqual(first["run_id"], all_checks(second)[0]["reuse"]["source"]["run_id"])
+
+
 if __name__ == "__main__":
     unittest.main()
