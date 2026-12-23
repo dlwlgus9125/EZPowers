@@ -94,8 +94,9 @@ LABEL_WORDS = {"run", "discover", "test", "check", "build", "verify", "lint", "-
 LABEL_FILE = re.compile(
     r"(?:.*[\\/])?([\w.*-]+\.(?:py|ps1|sh|mjs|cjs|jsx?|tsx?|rs|go|rb|java|kt|cs|csproj|sln|vue|svelte))(?:::.*)?"
 )
-LABEL_TESTS = re.compile(r"(?:\./)?tests?(?:[./\\][\w-]+)*[\\/]?")
-WORD = re.compile(r"\"[^\"]*\"?|'[^']*'?|\S+")
+LABEL_TESTS = re.compile(r"(?:\./)?tests?(?:[./\\](?:[a-z_-]{1,30}|e2e|\w*[Tt]est\w*))*[\\/]?")
+# A shell word: a quote may open in its middle, as in --header="a b".
+WORD = re.compile(r"(?:\"[^\"]*\"?|'[^']*'?|[^\s\"'])+")
 SCRIPT_NAME = re.compile(r"[\w.-]+\.(?:py|sh|ps1|mjs|cjs|js|ts|cmd|bat|exe)\b")
 TOOL_RESULT_ID = re.compile(rb'"tool_use_id":\s*"([^"]+)"')
 TIMESTAMP = re.compile(rb'"timestamp":\s*"([^"]+)"')
@@ -166,17 +167,37 @@ def all_recommended(answers: Iterable[tuple[list[Any], Any]]) -> bool | None:
     return all(verdicts) if verdicts else None
 
 
+def plain(word: str) -> str:
+    """The word without its quotes, or nothing when it is an option, an assignment, or an address."""
+    # Judged before any path is cut: the end of `KEY=a/b` looks like a program.
+    word = word.strip("\"'")
+    return "" if word.startswith("-") or "=" in word or "://" in word else word
+
+
 def program(word: str) -> str:
-    """The name of a program or of a package manager's script; nothing for an option or an assignment."""
-    name = re.split(r"[\\/]", word.strip("\"'"))[-1]
+    """The name of a program, script, or target."""
+    name = re.split(r"[\\/]", plain(word))[-1]
     return name if re.fullmatch(r"[\w.:][\w.:-]{0,39}", name) else ""
 
 
+def script_words(words: list[str]) -> list[str]:
+    """`run` and the script or target after a tool's name.
+
+    Behind an option or a quote the last word may be a value that only looks
+    like a script, so only a known word is shown there.
+    """
+    if not words:
+        return []
+    *between, name = words
+    trusted = between[-1:] in ([], ["run"]) and not re.search(r"[\"']", " ".join(between))
+    shown = name if name in LABEL_WORDS else program(name) if trusted else ""
+    return ["run", shown] if "run" in between else [shown]
+
+
 def label_word(word: str) -> str:
-    word = word.strip("\"'")
-    if word in LABEL_WORDS or LABEL_TESTS.fullmatch(word):
-        return word
-    file = LABEL_FILE.fullmatch(word)
+    if word in LABEL_WORDS or LABEL_TESTS.fullmatch(plain(word)):
+        return word.strip("\"'")
+    file = LABEL_FILE.fullmatch(plain(word))
     return file.group(1) if file else ""
 
 
@@ -187,12 +208,7 @@ def check_label(command: str) -> str | None:
         words = [label_word(word) for word in WORD.findall(match["rest"])]
         if match["tool"]:
             first, *more = match["tool"].split()
-            words = [
-                program(first),
-                *(["run"] if "run" in more[:-1] else []),
-                *(label_word(word) or program(word) for word in more[-1:]),
-                *words,
-            ]
+            words = [program(first), *script_words(more), *words]
         else:
             words = [*map(label_word, WORD.findall(match["script"])), *words]
         label = " ".join(word for word in words if word)[:60].rstrip() or "check"

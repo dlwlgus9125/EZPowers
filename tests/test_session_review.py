@@ -380,6 +380,10 @@ class SessionReviewTests(unittest.TestCase):
             ("npm --prefix app run test:e2e -- e2e/login.spec.ts", "npm run test:e2e login.spec.ts"),
             ("pytest tests/unit/test_a.py::TestA::test_b -q", "pytest test_a.py"),
             ("node --experimental-vm-modules --test", "node --test"),
+            ("npm --silent test", "npm test"),
+            ("npm run --silent test:fast", "npm run"),
+            ("./gradlew :app:testDebugUnitTest", "gradlew :app:testDebugUnitTest"),
+            ("python -m unittest tests.test_a.ApiTests.test_login", "unittest tests.test_a.ApiTests.test_login"),
             ("npx prettier --check .", "prettier --check"),
             ("powershell -NoProfile -ExecutionPolicy Bypass -File scripts/check-repo.ps1", "check-repo.ps1"),
             ("python tools/[a]test.py", "check"),
@@ -394,7 +398,10 @@ class SessionReviewTests(unittest.TestCase):
 
     def test_a_label_never_shows_an_option_a_value_or_quoted_text(self) -> None:
         # Shapes that a list of secret-looking words missed are in here too.
-        for secret in ("hunter2", "aB3.dE6-gH9_jK2", "eyJhbGciOi.J9zdWIi.x_Zk", "123-45-678901", "a/b+c==", SECRET):
+        for secret in (
+            "hunter2", "aB3.dE6-gH9_jK2", "eyJhbGciOi.J9zdWIi.x_Zk", "123-45-678901", "a/b+c==", "abc/def123", "ab\\cd12",
+            "https://hooks.example.com/T0/B1/aB3dE6", "ciB3dE6", "test-aB3dE6", "test.aB3/dE6", SECRET,
+        ):
             arguments = (
                 f"--token {secret}", f"--key={secret}", f"-p{secret}", f"-p {secret}", f"-u admin:{secret}", f"{secret}",
                 f'--header "Authorization: Bearer {secret}"', f"-H 'X-Api: {secret}'", f'--passphrase "two {secret} words"',
@@ -411,14 +418,30 @@ class SessionReviewTests(unittest.TestCase):
                 for command, name in (
                     (f"notify {argument}", "Stop notify"), (f"/opt/tools/notify {argument}", "Stop notify"),
                     (f"node /home/me/tell.mjs {argument}", "Stop tell.mjs"),
-                    (f"KEY={secret} notify", "Stop"), (f'KEY="a {secret} b" notify', "Stop"),
+                    (f"KEY={secret} notify", "Stop"), (f"KEY='{secret}' notify", "Stop"),
+                    (f'KEY="a {secret} b" notify', "Stop"), (f"$env:KEY='{secret}'; notify", "Stop"),
                 ):
                     with self.subTest(hook=command):
                         self.assertEqual(review.hook_name("Stop", command), name)
+            for command, label in (
+                (f"mvn -Dkey={secret}build", "mvn"), (f"./gradlew -Pkey={secret}test", "gradlew"),
+                (f"npm --token {secret} run test:fast", None), (f"npm --token {secret}", None),
+                (f'npm --pass "two {secret} words" test', None), (f"node -r {secret} --test", None),
+                (f'npm test --note="run {secret} test/abc x.test.py"', "npm test"),
+                (f"KEY={secret} npm test", "npm test"), (f"python -X {secret} -m unittest", "unittest"),
+            ):
+                with self.subTest(command=command):
+                    shown = review.check_label(command)
+                    self.assertNotIn(secret, shown or "")
+                    if label:
+                        self.assertEqual(shown, label)
+                    else:  # the option's value may hide the script, never show itself
+                        self.assertLessEqual({*(shown or "").split()}, {"npm", "run", "test", "test:fast", "node", "--test"})
         # a quote that is never closed runs to the end of the line
         self.assertEqual(review.check_label(f'npm test "{SECRET} a.test.ts'), "npm test")
+        self.assertEqual(review.check_label('npm --pass "please run test-aB3dE6"'), "npm run")
+        self.assertEqual(review.hook_name("Stop", "$env:KEY = 'x'; notify"), "Stop")
         self.assertEqual(review.check_label(f"npm --token {SECRET} run test:fast"), "npm run test:fast")
-        self.assertEqual(review.check_label(f"python -X {SECRET} -m unittest"), "unittest")
 
 
 if __name__ == "__main__":
