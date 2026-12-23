@@ -84,14 +84,18 @@ _SCRIPT = (
     r"\"?\S*(?:check|verify|smoke|test|bench)[\w.-]*\.(?:py|ps1|sh|mjs|cjs|js|ts)\"?|"
     r"\S*python[\w.]*\s+\"?\S*ezpowers\.py\"?\s+verify)"
 )
-CHECK = re.compile(_BEFORE + r"((?:" + _LAUNCH + _TOOLS + r"|" + _SCRIPT + r")(?![\w-])[^;&|\n<>]*)")
-OPTION_VALUE = re.compile(r"(?<!\S)(--?[\w.-]+)=\S+")
-SECRET = re.compile(
-    r"\S*(?:token|secret|passw|api[_-]?key|authorization|bearer|credential)\S*(?:[ =]+\S+)?"
-    r"|(?<!\S)--?(?:[\w-]+-)?(?:key|pwd|pass|auth|cookie|pat|dsn)(?!\S)(?: +[^\s-]\S*)?"
-    r"|\S*://[^\s/@]+@\S*",
-    re.IGNORECASE,
+CHECK = re.compile(
+    _BEFORE + r"(?:" + _LAUNCH + r"(?P<tool>" + _TOOLS + r")|(?P<script>" + _SCRIPT + r"))"
+    r"(?![\w-])(?P<rest>[^;&|\n<>]*)"
 )
+# What a label may hold besides the tool. An option, its value, and quoted text
+# can each be a secret in a shape nobody listed, so nothing else is shown.
+LABEL_WORDS = {"run", "discover", "test", "check", "build", "verify", "lint", "--all", "--check", "--test"}
+LABEL_FILE = re.compile(
+    r"(?:.*[\\/])?([\w.*-]+\.(?:py|ps1|sh|mjs|cjs|jsx?|tsx?|rs|go|rb|java|kt|cs|csproj|sln|vue|svelte))(?:::.*)?"
+)
+LABEL_TESTS = re.compile(r"(?:\./)?tests?(?:[./\\][\w-]+)*[\\/]?")
+WORD = re.compile(r"\"[^\"]*\"?|'[^']*'?|\S+")
 SCRIPT_NAME = re.compile(r"[\w.-]+\.(?:py|sh|ps1|mjs|cjs|js|ts|cmd|bat|exe)\b")
 TOOL_RESULT_ID = re.compile(rb'"tool_use_id":\s*"([^"]+)"')
 TIMESTAMP = re.compile(rb'"timestamp":\s*"([^"]+)"')
@@ -162,18 +166,36 @@ def all_recommended(answers: Iterable[tuple[list[Any], Any]]) -> bool | None:
     return all(verdicts) if verdicts else None
 
 
+def program(word: str) -> str:
+    """The name of a program or of a package manager's script; nothing for an option or an assignment."""
+    name = re.split(r"[\\/]", word.strip("\"'"))[-1]
+    return name if re.fullmatch(r"[\w.:][\w.:-]{0,39}", name) else ""
+
+
+def label_word(word: str) -> str:
+    word = word.strip("\"'")
+    if word in LABEL_WORDS or LABEL_TESTS.fullmatch(word):
+        return word
+    file = LABEL_FILE.fullmatch(word)
+    return file.group(1) if file else ""
+
+
 def check_label(command: str) -> str | None:
-    """The checks a command runs, short enough to recognise, without option values and secrets."""
+    """The checks a command runs, short enough to recognise: the tool, known words, and file names."""
     labels: list[str] = []
     for match in CHECK.finditer(command):
-        shown = OPTION_VALUE.sub(r"\1", " ".join(match.group(1).split()))
-        words = [
-            "[hidden]" if re.fullmatch(r"[A-Za-z0-9+/_=-]{32,}", word) else word
-            for word in SECRET.sub("[hidden]", shown).split()
-        ]
-        while len(words) > 1 and re.fullmatch(r"[\d*\"')]+", words[-1]):
-            words.pop()  # what is left of a redirection such as 2>&1
-        label = " ".join(words)[:60].rstrip()
+        words = [label_word(word) for word in WORD.findall(match["rest"])]
+        if match["tool"]:
+            first, *more = match["tool"].split()
+            words = [
+                program(first),
+                *(["run"] if "run" in more[:-1] else []),
+                *(label_word(word) or program(word) for word in more[-1:]),
+                *words,
+            ]
+        else:
+            words = [*map(label_word, WORD.findall(match["script"])), *words]
+        label = " ".join(word for word in words if word)[:60].rstrip() or "check"
         if label not in labels:
             labels.append(label)
     return " + ".join(labels[:3]) or None
@@ -186,7 +208,7 @@ def project_name(cwd: str) -> str:
 def hook_name(event: str, command: str) -> str:
     names = SCRIPT_NAME.findall(command)
     names = [name for name in names if not re.match(r"(?:python|node|bash|sh|cmd|pwsh)", name)] or names
-    return f"{event} {names[0] if names else SECRET.sub('[hidden]', command)[:40]}".strip()
+    return f"{event} {names[0] if names else program((WORD.findall(command) or [''])[0])}".strip()
 
 
 class ClaudeLog:

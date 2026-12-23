@@ -153,7 +153,7 @@ class SessionReviewTests(unittest.TestCase):
         details = answer["details"]
         self.assertEqual(
             details["costliest_checks"][0],
-            {"check": "npx vitest run a.test.ts", "project": "shop", "runs": 1, "hours": 0.2},
+            {"check": "vitest run a.test.ts", "project": "shop", "runs": 1, "hours": 0.2},
         )
         self.assertEqual({row["hook"] for row in details["costliest_hooks"]}, {"Stop slow-check.sh", "PreToolUse rewrite.mjs"})
         self.assertEqual(details["topics_answered_as_recommended"], ["Store"])
@@ -373,18 +373,17 @@ class SessionReviewTests(unittest.TestCase):
 
     def test_a_check_is_recognised_where_it_runs_not_where_it_is_named(self) -> None:
         for command, label in (
-            ("cd app && npx vitest run --maxWorkers=3 2>&1 | tail -3", "npx vitest run --maxWorkers"),
-            ("PYTHONUTF8=1 python -X utf8 -m unittest tests.test_a", "python -X utf8 -m unittest tests.test_a"),
+            ("cd app && npx vitest run --maxWorkers=3 2>&1 | tail -3", "vitest run"),
+            ("PYTHONUTF8=1 python -X utf8 -m unittest tests.test_a", "unittest tests.test_a"),
+            ("python -m unittest discover -s tests", "unittest discover tests"),
             ("npm run typecheck *> a.txt; npm run test:fast 2>&1", "npm run typecheck + npm run test:fast"),
-            ("powershell -NoProfile -ExecutionPolicy Bypass -File scripts/check-repo.ps1",
-             "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/check-repo.ps1"[:60]),
-            ("python .ezpowers/ezpowers.py verify --plan p.md --all", "python .ezpowers/ezpowers.py verify --plan p.md --all"),
-            ("pytest --token abc123", "pytest [hidden]"),
-            ("pytest --key=abcd1234 -q", "pytest [hidden] -q"),
-            ("npm test -- --key abcd1234", "npm test -- [hidden]"),
-            ("npx playwright test --base-url=https://admin:hunter2@shop.example a.spec.ts",
-             "npx playwright test --base-url a.spec.ts"),
-            ("pytest --db postgres://svc:pa55@db/x -q", "pytest --db [hidden] -q"),
+            ("npm --prefix app run test:e2e -- e2e/login.spec.ts", "npm run test:e2e login.spec.ts"),
+            ("pytest tests/unit/test_a.py::TestA::test_b -q", "pytest test_a.py"),
+            ("node --experimental-vm-modules --test", "node --test"),
+            ("npx prettier --check .", "prettier --check"),
+            ("powershell -NoProfile -ExecutionPolicy Bypass -File scripts/check-repo.ps1", "check-repo.ps1"),
+            ("python tools/[a]test.py", "check"),
+            ("python .ezpowers/ezpowers.py verify --plan p.md --all", "ezpowers.py verify --all"),
             ("rg vitest package.json", None),
             ("cat vitest.config.ts", None),
             ('git commit -m "test: add pytest case"', None),
@@ -392,6 +391,34 @@ class SessionReviewTests(unittest.TestCase):
         ):
             with self.subTest(command=command):
                 self.assertEqual(review.check_label(command), label)
+
+    def test_a_label_never_shows_an_option_a_value_or_quoted_text(self) -> None:
+        # Shapes that a list of secret-looking words missed are in here too.
+        for secret in ("hunter2", "aB3.dE6-gH9_jK2", "eyJhbGciOi.J9zdWIi.x_Zk", "123-45-678901", "a/b+c==", SECRET):
+            arguments = (
+                f"--token {secret}", f"--key={secret}", f"-p{secret}", f"-p {secret}", f"-u admin:{secret}", f"{secret}",
+                f'--header "Authorization: Bearer {secret}"', f"-H 'X-Api: {secret}'", f'--passphrase "two {secret} words"',
+                f"--header='Authorization: Basic {secret}'", f"--db postgres://svc:{secret}@db/x", f"--set a.b={secret}",
+                f"--base-url=https://admin:{secret}@shop.example", f"-D{secret}=1", f"-- --key {secret}",
+            )
+            for argument in arguments:
+                for tool, label in (
+                    ("npx vitest run", "vitest run"), ("python -m pytest", "pytest"), ("npm test", "npm test"),
+                    ("node scripts/test-login.mjs", "test-login.mjs"),
+                ):
+                    with self.subTest(command=f"{tool} {argument}"):
+                        self.assertEqual(review.check_label(f"{tool} {argument} a.test.ts"), f"{label} a.test.ts")
+                for command, name in (
+                    (f"notify {argument}", "Stop notify"), (f"/opt/tools/notify {argument}", "Stop notify"),
+                    (f"node /home/me/tell.mjs {argument}", "Stop tell.mjs"),
+                    (f"KEY={secret} notify", "Stop"), (f'KEY="a {secret} b" notify', "Stop"),
+                ):
+                    with self.subTest(hook=command):
+                        self.assertEqual(review.hook_name("Stop", command), name)
+        # a quote that is never closed runs to the end of the line
+        self.assertEqual(review.check_label(f'npm test "{SECRET} a.test.ts'), "npm test")
+        self.assertEqual(review.check_label(f"npm --token {SECRET} run test:fast"), "npm run test:fast")
+        self.assertEqual(review.check_label(f"python -X {SECRET} -m unittest"), "unittest")
 
 
 if __name__ == "__main__":

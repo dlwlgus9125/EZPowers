@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "wip_limit": 1,
-  "updated_at": "2026-12-23T11:14:15Z",
+  "updated_at": "2026-12-23T11:27:47Z",
   "features": [
     {
       "id": "F11",
@@ -723,7 +723,7 @@
         "It closes only what the session opened, keeps at most three corrections in the host's own memory, and shows them instead when no writable memory exists",
         "A correction that had to be repeated is saved like the others and is the first offer when a review is due",
         "At most once a week it makes at most one offer from the measured numbers and changes nothing before a yes",
-        "The weekly script reads only local session logs, makes no network request, skips and counts damaged records, and its state file never holds conversation text or command lines"
+        "The weekly script reads only local session logs, makes no network request, skips and counts damaged records, shows no option, value, or quoted text of a command, and its state file never holds conversation text or command lines"
       ],
       "evidence": [
         "docs/decisions/0019-one-message-start-and-seen-finish.md",

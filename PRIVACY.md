@@ -15,11 +15,13 @@ environment variables, credentials, or file contents.
 reads the session logs that Claude Code and Codex already keep on this
 machine. It sends nothing. To the session that called it, it prints counts and
 times, and the names behind the largest ones: check commands, hooks, project
-folders, and titles of questions. Option values and recognized secrets are
-removed from those names first. Its own file, `session-review.json` in the
-user's local application data folder, keeps weekly numbers, dates, and one
-line for each change the user accepted or declined. It never stores
-conversation text or command lines. Deleting that file resets it.
+folders, and titles of questions. Of a command it shows only the program or
+script, file and test names, and a few fixed words such as `run`. Options,
+their values, and quoted text can hold secrets and are left out. Its own file,
+`session-review.json` in the user's local application data folder, keeps
+weekly numbers, dates, and one line for each change the user accepted or
+declined. It never stores conversation text or command lines. Deleting that
+file resets it.
 
 `wrap-up` may also save up to three of the user's corrections per session in
 the host's own memory. It does not save secrets, personal data, or parts of
