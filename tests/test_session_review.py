@@ -396,6 +396,23 @@ class SessionReviewTests(unittest.TestCase):
             with self.subTest(command=command):
                 self.assertEqual(review.check_label(command), label)
 
+    def test_a_huge_command_does_not_stall_the_review(self) -> None:
+        m = self.machine
+        commands = (
+            "pytest tests" + ".test" * 400 + "!", "npm " + "--a b " * 3000, "npx " + "--a=b " * 3000, "x|" * 40_000, "gradlew " + "test" * 30_000,
+            "pytest " + "a." * 40_000 + "!", "echo " + "a" * 200_000, "npm test " + '"' * 60_000,
+        )
+        records = [{"type": "system", "subtype": "stop_hook_summary", "timestamp": m.stamp(1), "toolUseID": "stop-1",
+                    "hookInfos": [{"command": "a." * 60_000, "durationMs": 1000}]}]
+        for number, command in enumerate(commands):
+            records.append(m.used(m.stamp(number), f"toolu_{number}", "Bash", command=command))
+            records.append(m.result(m.stamp(number + 1), f"toolu_{number}"))
+        m.write("claude/projects/shop/one.jsonl", records)
+        done = subprocess.run(
+            [sys.executable, str(SCRIPT), "report"], env=m.env(), capture_output=True, text=True, encoding="utf-8", timeout=60,
+        )
+        self.assertEqual(json.loads(done.stdout)["numbers"]["tool_steps"], len(commands), done.stderr)
+
     def test_a_label_never_shows_an_option_a_value_or_quoted_text(self) -> None:
         # Shapes that a list of secret-looking words missed are in here too.
         for secret in (

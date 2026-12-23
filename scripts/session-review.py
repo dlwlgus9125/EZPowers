@@ -68,7 +68,7 @@ _BEFORE = (
 )
 _LAUNCH = (
     r"(?:(?:npx|bunx|pnpm exec|yarn exec|uv run|poetry run|pipenv run|bundle exec)\s+"
-    r"(?:--?[\w-]+(?:=\S+)?\s+)*|\S*python[\w.]*\s+(?:-\w+\s+(?:[^-\s]\S*\s+)?)*?-m\s+)?"
+    r"(?:-[\w-]+(?:=\S+)?\s+)*|\S*python[\w.]*\s+(?:-\w+\s+(?:[^-\s]\S*\s+)?)*?-m\s+)?"
 )
 _TOOLS = (
     r"(?:vitest|jest|mocha|ava|pytest|unittest|nose2|tox|nox|tsc|vue-tsc|eslint|biome|"
@@ -76,7 +76,7 @@ _TOOLS = (
     r"cargo\s+(?:test|check|clippy|build)|go\s+(?:test|vet|build)|"
     r"dotnet\s+(?:test|build)|(?:\S*gradlew?|mvn)\s+\S*(?:test|check|build|verify)\S*|"
     r"make\s+(?:test|check|lint|build|verify)\S*|node\s+(?:--\S+\s+)*--test|"
-    r"(?:npm|pnpm|yarn|bun)\s+(?:--?\S+\s+(?:[^-\s]\S*\s+)?)*(?:run\s+)?(?:--?\S+\s+)*"
+    r"(?:npm|pnpm|yarn|bun)\s+(?:-\S+\s+(?:[^-\s]\S*\s+)?){0,9}(?:run\s+)?(?:-\S+\s+){0,9}"
     r"(?:test|check|lint|typecheck|build|verify|smoke|e2e|ci)[\w:.-]*)"
 )
 _SCRIPT = (
@@ -94,9 +94,12 @@ LABEL_WORDS = {"run", "discover", "test", "check", "build", "verify", "lint", "-
 LABEL_FILE = re.compile(
     r"(?:.*[\\/])?([\w.*-]+\.(?:py|ps1|sh|mjs|cjs|jsx?|tsx?|rs|go|rb|java|kt|cs|csproj|sln|vue|svelte))(?:::.*)?"
 )
-LABEL_TESTS = re.compile(r"(?:\./)?tests?(?:[./\\](?:[a-z_-]{1,30}|e2e|\w*[Tt]est\w*))*[\\/]?")
+LABEL_TESTS = re.compile(r"(?:\./)?tests?(?:[./\\][\w-]+)*[\\/]?")
+LABEL_TESTS_PART = re.compile(r"[a-z_-]{0,30}|e2e|\w*[Tt]est\w*")
 # A shell word: a quote may open in its middle, as in --header="a b".
 WORD = re.compile(r"(?:\"[^\"]*\"?|'[^']*'?|[^\s\"'])+")
+# Encoded data and minified code: no name, and slow to search.
+LONG_WORD = re.compile(r"\S{300,}")
 SCRIPT_NAME = re.compile(r"[\w.-]+\.(?:py|sh|ps1|mjs|cjs|js|ts|cmd|bat|exe)\b")
 TOOL_RESULT_ID = re.compile(rb'"tool_use_id":\s*"([^"]+)"')
 TIMESTAMP = re.compile(rb'"timestamp":\s*"([^"]+)"')
@@ -195,16 +198,19 @@ def script_words(words: list[str]) -> list[str]:
 
 
 def label_word(word: str) -> str:
-    if word in LABEL_WORDS or LABEL_TESTS.fullmatch(plain(word)):
-        return word.strip("\"'")
-    file = LABEL_FILE.fullmatch(plain(word))
+    if word in LABEL_WORDS:
+        return word
+    word = plain(word)
+    if LABEL_TESTS.fullmatch(word) and all(map(LABEL_TESTS_PART.fullmatch, re.split(r"[./\\]", word))):
+        return word
+    file = LABEL_FILE.fullmatch(word)
     return file.group(1) if file else ""
 
 
 def check_label(command: str) -> str | None:
     """The checks a command runs, short enough to recognise: the tool, known words, and file names."""
     labels: list[str] = []
-    for match in CHECK.finditer(command):
+    for match in CHECK.finditer(LONG_WORD.sub("_", command)):
         words = [label_word(word) for word in WORD.findall(match["rest"])]
         if match["tool"]:
             first, *more = match["tool"].split()
@@ -222,6 +228,7 @@ def project_name(cwd: str) -> str:
 
 
 def hook_name(event: str, command: str) -> str:
+    command = LONG_WORD.sub("_", command)
     names = SCRIPT_NAME.findall(command)
     names = [name for name in names if not re.match(r"(?:python|node|bash|sh|cmd|pwsh)", name)] or names
     return f"{event} {names[0] if names else program((WORD.findall(command) or [''])[0])}".strip()
