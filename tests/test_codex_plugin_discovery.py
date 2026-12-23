@@ -43,9 +43,9 @@ class PluginDiscoveryTests(unittest.TestCase):
             )
         )
 
-        self.assertEqual("5.15.0", claude["version"])
-        self.assertEqual("5.15.0", marketplace["plugins"][0]["version"])
-        self.assertRegex(codex["version"], r"^5\.15\.0\+codex\.[0-9]{14}$")
+        self.assertEqual("5.16.0", claude["version"])
+        self.assertEqual("5.16.0", marketplace["plugins"][0]["version"])
+        self.assertRegex(codex["version"], r"^5\.16\.0\+codex\.[0-9]{14}$")
         self.assertEqual(1, codex["version"].count("+codex."))
         self.assertEqual("ezpowers-dev", codex_marketplace["name"])
         self.assertEqual("ezpowers", codex_marketplace["plugins"][0]["name"])
@@ -75,18 +75,16 @@ class PluginDiscoveryTests(unittest.TestCase):
         prompt_text = "\n".join(prompts)
         referenced = set(re.findall(r"\$ezpowers:([a-z0-9-]+)", prompt_text))
 
-        self.assertEqual({"setup", "deep-interview", "harness-chain"}, referenced)
+        self.assertEqual({"setup", "deep-interview", "wrap-up"}, referenced)
         self.assertLessEqual(referenced, PLUGIN_SMOKE.RETAINED_SKILLS)
         self.assertLessEqual(len(prompts), 3)
         self.assertFalse(any(prompt.strip().startswith("/") for prompt in prompts))
         deep_interview_prompt = next(
             prompt for prompt in prompts if "$ezpowers:deep-interview" in prompt
         )
-        self.assertIn("Plan Mode", deep_interview_prompt)
-        self.assertIn("continue planning in Plan Mode", deep_interview_prompt)
-        self.assertIn("If I choose to proceed", deep_interview_prompt)
-        self.assertIn("ordinary mode", deep_interview_prompt)
-        self.assertIn("proceed, correct, or finish with the summary", deep_interview_prompt)
+        self.assertIn("in one message", deep_interview_prompt)
+        self.assertIn("My answer starts the work in ordinary mode", deep_interview_prompt)
+        self.assertIn("continues planning in Plan Mode", deep_interview_prompt)
         self.assertIn("consequential blind spots", deep_interview_prompt)
 
     def test_smoke_cli_validates_both_hosts_without_installing(self):
@@ -109,29 +107,23 @@ class PluginDiscoveryTests(unittest.TestCase):
         self.assertEqual(0, result.returncode, result.stdout + result.stderr)
         self.assertIn("[PASS] both plugin files", result.stdout)
 
-    def test_live_advisory_requires_one_consequential_blind_spot_question(self):
-        self.assertTrue(PLUGIN_SMOKE._one_question_response("Which outcome matters most?"))
-        self.assertFalse(PLUGIN_SMOKE._one_question_response("Ready."))
-        self.assertFalse(PLUGIN_SMOKE._one_question_response("Why? When?"))
-        self.assertFalse(
-            PLUGIN_SMOKE._one_question_response(
-                "Unknown skill. What should I do?"
-            )
-        )
+    def test_live_advisory_requires_one_message_with_a_consequential_blind_spot(self):
+        answer = PLUGIN_SMOKE._one_message_response
+        self.assertTrue(answer("Which outcome matters most? A (recommended) or B"))
+        self.assertTrue(answer("1. Why? A (recommended)\n2. When? Now (recommended)"))
+        self.assertFalse(answer("Ready. I recommend A."))
+        self.assertFalse(answer("Which outcome matters most?"))
+        self.assertFalse(answer("I recommend A. " + "Why? " * 7))
+        self.assertFalse(answer("Unknown skill. What do you recommend?"))
+        blind_spot = PLUGIN_SMOKE._consequential_blind_spot_response
         self.assertTrue(
-            PLUGIN_SMOKE._consequential_blind_spot_response(
-                "Which legal retention obligations must survive permanent deletion?"
+            blind_spot(
+                "Which records must legal retention keep? Invoices only "
+                "(recommended) or nothing"
             )
         )
         self.assertFalse(
-            PLUGIN_SMOKE._consequential_blind_spot_response(
-                "What exact time should the nightly job start?"
-            )
-        )
-        self.assertFalse(
-            PLUGIN_SMOKE._consequential_blind_spot_response(
-                "Which legal rules apply? Which backups remain?"
-            )
+            blind_spot("When should the nightly job start? 02:00 (recommended)")
         )
 
     def test_live_diagnose_fixed_fixture_proves_red_before_product_patch(self):

@@ -35,6 +35,17 @@ Put any criterion that needs a deployed system or a later observation into a
 separate rollout spec and plan so the build plan can be certified before
 deployment.
 
+### How Much To Plan
+
+- Write as few checks as prove the claims. One check may prove several
+  criteria; a separate check for each criterion is not a goal.
+- A check earns its time by being able to change what happens next. When
+  nothing in this work can change its result, as with one that judges a commit
+  an earlier run judged, return to `spec` to drop the criterion or to state
+  what is still open, and cite the known result in prose. A regression check
+  is not one of these: this work could break what it covers.
+- Link background instead of copying it.
+
 ## Managed JSON Block
 
 ````markdown

@@ -179,4 +179,4 @@ the unproven symptom, and the specific missing access, artifact, or permission.
 Do not include hypotheses, root cause, or fix sections.
 
 Do not automatically invoke another workflow, create a canonical document, or
-change harness-chain limits, receipts, or completion state.
+change completion state.

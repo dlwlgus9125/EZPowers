@@ -13,8 +13,8 @@ wordings together with F33.
 
 Included:
 
-- `skills/execute/SKILL.md`, `skills/harness-chain/SKILL.md`, and
-  `skills/setup/SKILL.md`: a reason clause beside a rule whose reason a
+- `skills/execute/SKILL.md`, `skills/setup/SKILL.md`, and the `harness-chain`
+  skill, which ADR 0020 retired later: a reason clause beside a rule whose reason a
   decision record, contract, or changelog entry states;
 - `skills/diagnose/SKILL.md`: the hypothesis paragraph of Phase 3 and one word
   of Phase 5;

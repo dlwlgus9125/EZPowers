@@ -1,6 +1,6 @@
 # Setup Contract
 
-This contract defines installation of the self-contained v5.15 project kit.
+This contract defines installation of the self-contained v5.16 project kit.
 `setup` configures deterministic project checks and may stage the
 repository-aware documentation workflow defined by
 `documentation-contract.md`; it does not configure an external executor or
@@ -12,9 +12,9 @@ Read project instructions, existing Markdown, manifests, source roots, package
 scripts, CI files, tests, existing specs and plans, root or app-local
 `DESIGN.md` files, and any
 `.ezpowers/config.json` or `.ezpowers/docs.json`. Infer checks and documentation
-claims only from repository evidence. Ask one question at a time for a required
-command, authority choice, or completion condition that cannot be established
-from the repository.
+claims only from repository evidence. Ask in one message for the required
+commands, authority choices, and completion conditions that cannot be
+established from the repository.
 
 The target path must be the top level of an existing Git worktree. Installation
 checks this before writing files and fails if Git is unavailable, the path is
@@ -73,9 +73,8 @@ python .ezpowers/ezpowers.py install --project-root <project> --project-profile 
 ```
 
 Profile switching does not require or imply `--refresh`. An actual switch
-preserves checks and unknown user fields, clears evidence/certificate pointers,
-and moves a nonterminal harness chain to `NEEDS_REAPPROVAL`. Omitted installs
-and refreshes preserve the current profile.
+preserves checks and unknown user fields and clears evidence/certificate
+pointers. Omitted installs and refreshes preserve the current profile.
 
 Add `--enable-hooks claude`, `codex`, or `both` only after the user explicitly
 requests project completion hooks. Add `--enable-wiki-hooks claude`, `codex`,
@@ -89,9 +88,6 @@ Codex-specific hooks requires Codex CLI 0.145.0 or newer. All selected hosts
 are checked before any install write.
 Installation never installs a plugin, changes a global marketplace, or
 configures the global HUD.
-It installs the explicit `harness-chain` skill and contract but does not create
-`.ezpowers/chain.json`, feature approvals, or chain hooks. Those require the
-separate questions and hash-bound approval in `harness-chain-contract.md`.
 
 ## Installed Surface
 
@@ -104,24 +100,24 @@ The manifest and ledger must make these files locally available:
   state.json
   ledger.json
   kit/manifest.json
-  kit/skills/<thirteen-project-skills>/...
+  kit/skills/<twelve-project-skills>/...
   contracts/...
   tools/frontend-visual-readiness.py
   tools/architecture-review-report.py
   tools/design-md.py
-.claude/skills/<thirteen-project-skills>/...
-.agents/skills/<thirteen-project-skills>/...
+.claude/skills/<twelve-project-skills>/...
+.agents/skills/<twelve-project-skills>/...
 ```
 
-The thirteen project skills are `setup`, `deep-interview`,
+The twelve project skills are `setup`, `deep-interview`,
 `explain-with-evidence`, `diagnose`, `codebase-design`,
 `improve-codebase-architecture`, `design-architecture`, `spec`,
-`prepare-execute`, `execute`, `frontend-design`, `wiki`, and `harness-chain`.
-`hud` remains plugin-only and global. Engineering practices, documentation,
-wiki, harness-chain, frontend-design, and pinned DESIGN.md profile contracts
-are installed with the existing workflow contracts. The explanation skill's
-Apache-2.0 license and adaptation notice
-are installed beside its `SKILL.md` without being loaded as prompt context.
+`prepare-execute`, `execute`, `frontend-design`, and `wiki`. `hud`, `teach`,
+and `wrap-up` remain plugin-only. Engineering practices, documentation, wiki,
+frontend-design, and pinned DESIGN.md profile contracts are installed with the
+existing workflow contracts. The explanation skill's Apache-2.0 license and
+adaptation notice are installed beside its `SKILL.md` without being loaded as
+prompt context.
 
 Each manifest source and installed target is SHA-256 verified. Canonical skill
 files and both host copies are byte-identical. The ledger records the kit
@@ -131,9 +127,9 @@ sources, unsafe paths, hash drift, or host-copy drift fail installation.
 Every install or refresh also validates the complete config schema before
 writing managed files. Installation and other state-writing operations use a
 bounded project-local `.ezpowers/runtime.lock`; concurrent writers fail with a
-clear busy result rather than interleaving state. Each read-modify-write of
-the state file additionally holds `.ezpowers/state.lock`, the only lock most
-host hook events take. Both lock files are runtime state and are excluded
+clear busy result rather than interleaving state. They hold
+`.ezpowers/state.lock` for the same time, because hooks of a kit older than
+5.16 took only that file. Both lock files are runtime state and are excluded
 internally from workspace fingerprints. The installer does not edit the target
 project's `.gitignore`; a project may add the exact `.ezpowers/runtime.lock`
 and `.ezpowers/state.lock` paths to its ignore file if it wants Git to hide
@@ -233,34 +229,37 @@ evidence files, exact scope/inventory, installed kit, and current workspace.
 Malformed pointer containers fail closed. Plan validation is read-only unless
 the caller supplies `--activate`; that explicit transition changes the resume
 target and invalidates pointers only when the selected plan changes.
-The same file initializes empty chain host handshakes, gate receipts, and run
-state. Those inert fields do not activate a chain or change ordinary
-verification. A `reuse_candidates` map appears only after a check that
-declares `reuse` has really passed. It only locates candidate source records,
-is revalidated against the evidence on every use, is ignored when malformed,
-and is cleared by a profile change or a chain feature apply.
+A `reuse_candidates` map appears only after a check that declares `reuse` has
+really passed. It only locates candidate source records, is revalidated
+against the evidence on every use, is ignored when malformed, and is cleared
+by a profile change.
 
-## Explicit Harness Chain
+## Retired Harness Chain
 
-The installed chain skill is dormant until the user invokes it. Its
-configuration preview/apply writes `.ezpowers/chain.json` and merges
-SessionStart, Stop, PreToolUse, SubagentStart, and SubagentStop handlers for
-the explicitly selected hosts. Preview requires Claude Code 2.1.217 or newer
-for Claude and Codex CLI 0.145.0 or newer for Codex, reports each prerequisite,
-and cannot become `READY` when one is missing or outdated. This is a separate
-approval from installation and from the ordinary optional completion hook
-below.
+The harness chain, an approved unattended run with frozen inputs and bound
+reviewers, was retired in 5.16.0. `install --refresh` cleans up what an older
+kit left in a project:
 
-An existing non-EZPowers Stop hook conflicts with chain configuration because
-the chain requires one continuation authority. Configuring a chain replaces
-the runtime-owned ordinary completion Stop entry for that host, preserves
-unrelated non-Stop hooks, and then requires a fresh SessionStart handshake.
-A refresh never rewrites chain hooks. When a refreshed kit defines different
-hook matchers, chain status reports the host's hooks as missing or changed
-until the chain configuration is previewed and applied again and the host
-session is restarted.
-The complete approval, host asymmetry, and evidence rules are in
-`harness-chain-contract.md`.
+- it removes the chain handlers from SessionStart, Stop, PreToolUse,
+  SubagentStart, and SubagentStop of both hosts, exactly as 5.2 to 5.15 wrote
+  them. A handler that somebody extended, every other handler of the same
+  event or group, and a host file that never names the runtime stay as they
+  are. The output names each file it cleaned and says when that file has no
+  completion hook left;
+- it removes the retired skill and contract and the folders they leave empty.
+  A user-modified copy is a conflict like any other managed file;
+- it closes a run that had not finished as `NEEDS_REAPPROVAL` and says so.
+
+The host files are written after the kit and its ledger. When one of them
+cannot be written, the command fails with its name, the kit is complete, and
+the same command can be run again.
+
+`.ezpowers/chain.json`, `.ezpowers/approvals/`, recorded chain evidence, and
+the `chain_*` keys of the state file stay as user records and are not read. A
+session that started before the refresh may still call `chain hook`, which
+answers `{}`. Every other `chain` command exits 2 and names the replacement.
+Applying a chain had removed the ordinary completion hook of that host, so a
+project that wants one asks for `--enable-hooks` again.
 
 ## Pre-v5 Clean Break
 
@@ -337,10 +336,7 @@ baseline and is blocked as before.
 `--disable-hooks` removes the owned completion commands of the named host from
 Stop and SessionStart, removes an event list it leaves empty, and writes
 nothing when no owned command exists. It works with and without `--refresh`.
-Chain hooks, wiki hooks, and commands EZPowers does not own stay in place. A
-chain command is never an owned completion command, and applying a chain
-configuration for a host removes that host's owned completion commands from
-both events.
+Wiki hooks and commands EZPowers does not own stay in place.
 
 Preserve unrelated settings and hooks. A conflicting non-object hook structure
 is an installation conflict. Codex project hooks require a trusted project and
@@ -360,10 +356,8 @@ enabling both cannot replace one with the other. Wiki handlers use a five
 second timeout, return `{}`, and never influence the completion verdict. Their
 strict capture and privacy contract is `wiki-contract.md`.
 
-These installer flags do not activate `harness-chain`. The ordinary Stop
-adapter only maps current certification status. Chain hooks are installed
-later through their own preview/apply flow and follow the asymmetric contract
-instead of pretending Claude and Codex have identical continuation behavior.
+The Stop adapter only maps current certification status. It is a completion
+check, not a way to keep a session working.
 
 ## Verification And Report
 
@@ -380,6 +374,6 @@ Run only the validation commands whose artifacts already exist. Report managed
 and preserved files, configured checks and required checks, ledger path, host
 prerequisite results, hook choice and trust follow-up, conflicts, and unresolved
 project completion criteria. Report documentation status and backup paths, and
-report completion-hook and wiki-hook choices separately. The next step is
-`deep-interview` only when a material decision remains ambiguous; otherwise
-use `design-architecture` or `spec`.
+report completion-hook and wiki-hook choices separately. Setup ends there:
+ordinary work goes straight to the host. Name `design-architecture` or `spec`
+only when the user asks for that artifact or for a certified feature.

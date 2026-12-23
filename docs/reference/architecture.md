@@ -26,12 +26,10 @@ must remain stable across hosts and sessions:
   input/deliverable declarations for planning work;
 - project-specific checks represented as exact argument arrays;
 - a deterministic assurance graph derived from criteria, tasks, check
-  occurrences, evidence, independent chain review, and certification;
+  occurrences, evidence, and certification;
 - check output, hashes, workspace freshness, certification, and resume state;
 - opt-in, content-bound reuse of a declared check's recorded PASS;
 - optional worktree-local session knowledge that has no completion authority;
-- explicit, hash-frozen feature approvals, bound independent-review receipts,
-  and hard terminal limits when a harness chain is requested;
 - thin, optional host hook adapters over the same completion verdict.
 
 There is no second executor, numbered execution path, mutable task-state
@@ -39,19 +37,17 @@ machine, or generic host-independent implementation-orchestration policy. A
 plan-v2 dependency graph constrains only validation order and project-check
 execution; it never assigns implementation work. Explicitly safe checks may
 run concurrently under resource locks, while legacy plans/configuration and
-all unmarked checks remain serial. The optional chain composes the existing
-artifacts and verdict; the selected host still performs every implementation
-action.
+all unmarked checks remain serial. The selected host performs every
+implementation action.
 
 Project configuration selects one policy adapter at a stable profile seam.
 Config v1 and v2 imply the unchanged `software` adapter. Config v3 names
 `software` or `planning`; planning requires plan v3. Both adapters use the
 same exact-command scheduler, evidence store, freshness checks, runtime locks,
 certificate core, and host hooks. The policy controls only profile-specific
-validation, assurance nodes, review gates, rubrics, and rework terminology.
-This keeps legacy graph bytes and code-review behavior stable while allowing a
-planning project to treat repository-contained regular files such as Markdown
-and workbooks as its product.
+validation and assurance nodes. This keeps legacy graph bytes stable while
+allowing a planning project to treat repository-contained regular files such
+as Markdown and workbooks as its product.
 
 ## Distribution And Installation
 
@@ -67,8 +63,6 @@ plugin distribution
   -> .codex/hooks.json           optional Codex Stop adapter
   -> AGENTS.md + docs/           separately previewed documentation graph
   -> .ezpowers/wiki/             optional local session knowledge
-  -> .ezpowers/chain.json        explicitly configured chain policy
-  -> .ezpowers/approvals/        immutable feature approvals
   -> DESIGN.md                   separately previewed normative visual tokens
 ```
 
@@ -78,79 +72,91 @@ or repairing a project must not require this checkout, another repository, or
 a hidden user-local script. The target project root is also the Git worktree
 root because Git state is part of every completion fingerprint.
 
-Thirteen skills are installed in a project, including
+Twelve skills are installed in a project, including
 `explain-with-evidence`, `diagnose`, `codebase-design`,
-`improve-codebase-architecture`, `wiki`, and
-`harness-chain`.
-`hud` is
-intentionally excluded from the project kit. It is a plugin-only, global Codex
-opt-in described in `docs/reference/codex-hud.md`.
+`improve-codebase-architecture`, and `wiki`.
+`hud` is intentionally excluded from the project kit. It is a plugin-only,
+global Codex opt-in described in `docs/reference/codex-hud.md`.
 `teach` is likewise plugin-only: an explicit learning utility whose mission,
 resources, lessons, and learning records live in the directory the user
 invokes it in, outside the project kit, documentation graph, wiki, and
 completion evidence.
+`wrap-up` is plugin-only because it looks at the sessions of every project on
+the machine. Its script `scripts/session-review.py` is not part of the kit
+either.
 
 ## Workflow And Data Flow
 
 ```text
-setup
-  -> documentation preview/apply/lint
-  -> deep-interview (while material ambiguity or a plausible consequential
-                     blind spot remains)
+every request
+  -> deep-interview (while something open would change the result):
+     one message, and the user's answer starts the work
+  -> implementation with host-native facilities
+  -> the real result opened, four-line report
+  -> wrap-up when the user ends the session
+
+strict path (only when the user or the project asks for a certified feature)
   -> frontend-design (for UI: broad artifact + mapped DESIGN.md)
-  -> design-architecture
+  -> design-architecture (while a boundary is unsettled)
   -> spec
   -> prepare-execute
   -> execute with host-native facilities
   -> .ezpowers verify --all
   -> .ezpowers certify
 
+setup (once per project)
+  -> profile, checks, documentation preview/apply/lint
+
 planning profile
   -> declare byte-hashed inputs and logical multi-file deliverables
   -> map every criterion to both a task check and one deliverable
   -> produce/rework artifacts with host-native facilities
   -> verify exact project-owned checks and declared-file freshness
-  -> ordinary host review OR bound artifact-review in harness-chain
-
-explicit harness-chain
-  -> project questions + hash-bound config apply
-  -> staged spec/plan/oracle + isolated baseline
-  -> bound independent oracle audit
-  -> one feature approval
-  -> one native Codex goal OR one Claude Stop loop
-  -> implement/rework + verify --all
-  -> bound code review (software) OR artifact review (planning)
-  -> conditional adversarial QA
-  -> certify or terminal verdict
+  -> host review
 ```
 
-`deep-interview` keeps clarification in the current conversation. It checks
-stated gaps and performs a context-specific internal blind-spot pass, exposing
-only plausible candidates that could materially change the request. Its final
-question combines request confirmation with a choice to proceed, correct, or
-finish with the summary. In ordinary mode, choosing to proceed ends the
-interview and authorizes the host to carry out the clarified request, including
-implementation and verification when requested. In Plan Mode, the proceed
-choice explicitly continues planning only; it never becomes implementation
-approval if the mode later changes. The host resumes without another command
-or continuation question and without repeating settled product decisions.
+`deep-interview` stops the user once as a rule. It reads the project first,
+then sends one message: what it understood, what finished looks like, what it
+settled or leaves as it is (each with the other choice beside it), and at most
+four decisions that are the user's, each with a marked recommendation. It asks
+a second time only when an answer opened a new fork that changes the result.
+In ordinary mode the answer authorizes the host to carry out the request,
+including implementation and verification. In Plan Mode the answer continues
+planning only and never becomes implementation approval if the mode later
+changes. There is no second confirmation. A caller that fixes its own
+confirmation choices keeps them. Preselection, silence, a question back, and
+"wait" are not an answer, and an action that is hard to undo, leaves the
+machine, costs money, or touches real data is asked immediately before it
+happens.
 
-The interview itself writes no artifact and dispatches no downstream workflow.
-After an ordinary-mode proceed choice, the host owns the work under its normal
-project instructions and permissions; the skill does not require a companion
-workflow or introduce an executor, approval record, or runtime state. Correction
-returns to clarification, and summary-only or early-stop requests end without
-execution. Both hosts use a callable native question surface or the same
-choices in plain text; preselection, silence, and agreement with the wording
-alone do not authorize work.
+The skill requires no companion workflow and introduces no executor, approval
+record, or runtime state. The host owns the work under its normal project
+instructions and permissions. For work that spans sessions or agents the
+understood request is saved as one page where the project keeps notes. When
+the user says they are leaving, the work starts without waiting: the message
+states the choices taken for the user and a stopping point, earlier decisions
+are kept, and the host's own goal or loop feature keeps the work going. ADR
+0019 records the decision.
 
 `explain-with-evidence` is an implicit presentation discipline around
 user-facing explanations and result reports. It infers language from the
 latest substantive natural-language request, falls back to recent conversation
 when needed, and uses only alternatives, reversals, measurements, and
-verification actually observed. It does not reshape specs, plans, JSON,
-receipts, certificates, or exact completion states, and it adds no task or
-workflow authority.
+verification actually observed. A report on something the user will open names
+what was checked, done, seen, and not checked; passing tests alone are not a
+sight of the result. It does not reshape specs, plans, JSON, receipts,
+certificates, or exact completion states, and it adds no task or workflow
+authority.
+
+`wrap-up` closes a session and lets the harness learn from it without a second
+memory. The host's own memory holds the user's corrections. The session logs
+the hosts already keep are the only measurement source: at most once a week
+`scripts/session-review.py` reads them and prints counts, times, and the names
+of the costliest checks and hooks, and the skill makes at most one offer. The
+script's state file holds weekly numbers, dates, and the offers the user
+answered; it holds no conversation text or command lines and is outside every
+project, so it never touches freshness or completion. Nothing is changed
+before a yes.
 
 `diagnose` and `codebase-design` are implicit disciplines inside the current
 request. Explicit diagnose invocation or fix/debug intent selects an
@@ -184,56 +190,13 @@ drift. The installed standard-library validator follows a pinned, selective
 Google alpha profile and uses a locally installed exact official CLI only as a
 `--no-install` cross-check.
 
-`harness-chain` does not replace this data flow. It freezes the chosen inputs,
-adds explicit approval and independent-evidence gates, and records bounded
-resume state. Codex Stop observes its native goal; Claude Stop supplies
-continuation. The runtime never assigns implementation tasks or chooses a
-review model.
-
-The chain's host adapter is data the runtime owns, not a second authority. It
-covers which permission modes count as unattended for a host and which hook
-event reports them, where the bound reviewer's final report is read, when a
-Claude Stop is deferred because a background subagent is still running, which
-tools the frozen-file early guard inspects, and which hook matchers a
-configured project must carry. These values follow the hosts' observed hook
-payloads. The completion verdict, the receipt schema and marker, hard limits,
-and hash checks do not move with them.
-
-A pending review challenge has an owner and an end. A product gate belongs to
-the run that was `RUNNING` when it began and ends with that run; an oracle
-audit belongs to its preview hash, and no audit begins while a run is still
-nonterminal. A challenge ends with its bound reviewer's receipt, when its
-owner ends, when a new subject of the same kind replaces it, or when it is
-abandoned explicitly. Ending a challenge that has a bound reviewer without a
-receipt always leaves a trace: an audit closes its preview and a product gate
-counts one review failure, so replacing a reviewer never becomes a way around
-a review. A rejection is recorded on the challenge with a short reason, and
-the next action and the gate answer repeat it to the main agent.
-
-The chain hooks keep working while a verification runs its checks. They still
-bind a reviewer, keep its hand-back, guard frozen files, and record that the
-bound reviewer stopped. A verdict is never taken while checks run: the stored
-report is judged once no check is running, at the end of that verification
-after its own result is recorded, or by the next Stop, gate command, run
-status, or certification. A Stop that arrives while a command is running is
-not blocked and not counted. A rejected stored report releases its reviewer,
-which has stopped and can no longer correct it. A receipt for evidence that is
-no longer the run's latest all-scope verification is kept but does not satisfy
-the run's gate.
-
-A run tells the working agent and the user where it stands without changing
-what decides it. A Claude Stop that continues a run ends its reason with the
-run's counters against the approved limits, and `chain run status` returns
-those limits on both hosts. The first Claude Stop after a run on that host
-ended `FAILED` answers with a notice of the terminal reason instead of an
-empty response; the notice does not block and is sent once for a run.
-`chain run report` lets the working agent record a problem with the task or
-its environment in the run's state. A report is a note: it never changes the
-status, a counter, a gate, or the verdict, and nobody answers it during the
-run. An external blocker is still decided only by a bound `blocker-review`,
-whose rubric lists the recorded reports as the agent's claims: quoted as data
-and cut to the size the host delivers whole. ADR 0016 records the decision and
-ADR 0017 the quoting, the size bound, and the guard's treatment of a reason.
+The harness chain, an approved unattended run with frozen inputs and bound
+reviewers, was retired in v5.16.0. Work without anyone there to answer is
+agreed in the first message and kept going by the host's own goal or loop
+feature. The runtime still recognizes what a chain left behind: it rejects
+evidence that carries a chain binding, answers a retired chain hook with an
+empty object, and removes the owned chain handlers when the kit is refreshed.
+ADR 0020 records the decision.
 
 The optional ordinary Stop adapter maps the same status to the host and blocks
 a stop while an active plan has no fresh certificate. Two host-facing rules
@@ -255,9 +218,7 @@ before, and Codex is unchanged. The baselines are machine-local: they are
 outside the workspace fingerprint and the runtime state file and never enter
 status, evidence, or certification. A stale or uncertified block reason ends
 with the runtime commands that move the project on. The installer can remove
-the owned completion entries again. A chain hook entry is never a completion
-entry, and applying a chain for a host removes that host's completion entries.
-ADR 0015 records the decision.
+the owned completion entries again. ADR 0015 records the decision.
 
 Planning inputs are named project-relative regular files whose bytes are
 hashed directly, including files ignored by Git. Logical deliverables own one
@@ -265,17 +226,13 @@ or more unique output paths and the acceptance criteria they realise. A
 deliverable declares direct review or project-owned read-only inspection
 checks; EZPowers does not infer formats or ship Markdown, spreadsheet, image,
 or business-domain validators. Input hashes are part of the planning assurance
-graph and chain approval. Output hashes are recorded in verification evidence
-and certificates, so outputs remain mutable during implementation but any
-post-verification change becomes stale.
+graph. Output hashes are recorded in verification evidence and certificates,
+so outputs remain mutable during implementation but any post-verification
+change becomes stale.
 
-Planning harness-chain certification replaces the mandatory code-review gate
-with one bound `artifact-review` gate. Its structured receipt contains a
-verdict and concrete observations for every declared deliverable; all must
-pass. Deterministic checks and independent artifact review are complementary:
+Deterministic checks and review are complementary for planning work too:
 checks observe automatable structure, calculations, references, or rendering,
-while the reviewer owns semantic completeness and cross-file judgement.
-Conditional adversarial QA and the existing hard limits remain unchanged.
+while a reviewer judges semantic completeness and cross-file consistency.
 
 Documentation bootstrap is orthogonal to feature planning. Setup analyzes
 repository evidence, stages whole-file Markdown proposals, and presents a
@@ -293,8 +250,7 @@ embedding service. Promotion binds a page to an already-authored canonical
 document; it does not write or own that document. SessionEnd capture is
 separately opt-in and retains only allowlisted repository metadata.
 
-The runtime normalizes ordinary and staged-chain plans through the same
-validation core. It derives a typed, versioned assurance graph rather than
+The runtime normalizes every plan through the same validation core. It derives a typed, versioned assurance graph rather than
 persisting a second source of truth. Plan v2 requires explicit task
 dependencies and rejects missing targets, duplicates, self-dependencies, and
 cycles. Planning plan v3 retains those rules and additionally validates named
@@ -315,14 +271,12 @@ and a global barrier for every unmarked check. Task failures do not suppress
 downstream declared checks: every declared occurrence still receives a result
 so the evidence remains complete. Required project checks remain a distinct
 phase after task checks.
-Two bounded project-local locks keep state consistent. The command lock
-serializes installation, verification, certification, and every other
-state-writing command for its whole run, not the safe child checks within one
-verification run. The state lock guards each read-modify-write of
-`.ezpowers/state.json`. A command holds it throughout, except that
-verification releases it while its checks run and takes it again before it
-reads state back. Host hooks take the state lock, and only a Stop and a review
-verdict also take the command lock.
+A bounded project-local lock keeps state consistent. Installation,
+verification, certification, and every other state-writing command hold it for
+the whole run; the safe child checks within one verification run are not
+serialized by it. The lock is the pair `.ezpowers/runtime.lock` and
+`.ezpowers/state.lock`: the second file keeps out a hook that a runtime before
+5.16 started just before a refresh.
 `.ezpowers/state.json` holds only revalidated resume pointers; it never turns a
 stale result into PASS. Plan validation is read-only until execution explicitly
 activates a resume target. Task-scope pointers are independently revalidated
@@ -341,7 +295,7 @@ a source, a later executed failure of the same contract revokes it, and
 `verify --no-reuse` executes every occurrence. A declared check runs at most
 once per verification run however many occurrences reference it. A task-scope
 run can be a source, but a task-scope result still cannot certify. Undeclared
-checks, plan-v1 flows, and the harness-chain baseline always execute as before.
+checks and plan-v1 flows always execute as before.
 The state file may hold a lazily created map that only locates candidate source
 records; the source evidence bytes remain the authority.
 A check that reads Git history may declare `reuse` only when pins alone
@@ -374,7 +328,7 @@ records both decisions.
 - Project product semantics: config `project_profile`; for planning, plan-v3
   `inputs` and `deliverables`.
 - Assurance relationships and blocker paths: the deterministic graph derived
-  from the current plan, config, evidence, chain receipts, and certificate;
+  from the current plan, config, evidence, and certificate;
   its topology is not a separately editable artifact.
 - Completion: fresh all-scope evidence and its certificate.
 - Host discovery and adapter differences:
@@ -389,8 +343,6 @@ records both decisions.
   `docs/reference/design-md-profile.json`.
 - Local wiki, promotion, pruning, and capture privacy:
   `docs/reference/wiki-contract.md`.
-- Explicit chain configuration, approval, independent receipts, limits, and
-  host asymmetry: `docs/reference/harness-chain-contract.md`.
 - Evidence and freshness rules: `docs/reference/verification-contract.md`.
 - Assurance-graph and concurrency decision:
   `docs/decisions/0007-evidence-gated-assurance-graph.md`.
@@ -402,14 +354,12 @@ records both decisions.
   `docs/decisions/0010-content-bound-check-reuse.md`.
 - Pinned-commit reuse and validation cost summary:
   `docs/decisions/0018-pinned-commit-reuse-and-verification-cost.md`.
-- Chain host-adapter alignment with the current hosts:
-  `docs/decisions/0011-current-host-chain-adapter.md`.
+- One-message start, seen finish, check budget, and session close:
+  `docs/decisions/0019-one-message-start-and-seen-finish.md`.
 - Ordinary Stop adapter wait and failure rules:
   `docs/decisions/0012-completion-hook-wait-and-failure.md`.
-- Review gate ownership, endings, and abandonment:
-  `docs/decisions/0013-review-gate-lifecycle.md`.
-- Runtime locks and review reports during verification:
-  `docs/decisions/0014-hooks-during-verification.md`.
+- Retirement of the harness chain and what a refresh cleans up:
+  `docs/decisions/0020-retire-the-harness-chain.md`.
 
 Human-readable Markdown may explain these contracts but must not duplicate or
 override the managed JSON values.
@@ -432,6 +382,4 @@ implementation discovers a different structural need, return to
 instead of adding a post-hoc description of the code.
 
 The documentation graph and `ezpowers.docs` check protect paths, links,
-ownership, and managed bytes. They do not prove semantic freshness. An
-explicit harness-chain run additionally freezes this file by full-file hash
-when `design_architecture` was selected, so later changes require reapproval.
+ownership, and managed bytes. They do not prove semantic freshness.

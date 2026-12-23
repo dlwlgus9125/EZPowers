@@ -35,11 +35,11 @@ PLUGIN_SKILLS = frozenset(
         "hud",
         "improve-codebase-architecture",
         "wiki",
-        "harness-chain",
         "teach",
+        "wrap-up",
     }
 )
-PROJECT_SKILLS = PLUGIN_SKILLS - {"hud", "teach"}
+PROJECT_SKILLS = PLUGIN_SKILLS - {"hud", "teach", "wrap-up"}
 # Kept as a compatibility alias for callers that import the repository validator.
 RETAINED_SKILLS = PLUGIN_SKILLS
 
@@ -51,7 +51,6 @@ EXPLICIT_ONLY_SKILLS = frozenset(
         "prepare-execute",
         "execute",
         "hud",
-        "harness-chain",
         "improve-codebase-architecture",
         "teach",
     }
@@ -66,6 +65,7 @@ REMOVED_COMPONENTS = frozenset(
         "deploy",
         "grill-with-docs",
         "handoff",
+        "harness-chain",
         "maintain",
         "reset-setup",
         "review",
@@ -77,7 +77,7 @@ REMOVED_COMPONENTS = frozenset(
     }
 )
 
-CODEX_VERSION_RE = re.compile(r"^5\.15\.0\+codex\.[0-9]{14}$")
+CODEX_VERSION_RE = re.compile(r"^5\.16\.0\+codex\.[0-9]{14}$")
 SKILL_REFERENCE_RE = re.compile(r"\$ezpowers:([a-z0-9-]+)")
 HOST_MIN_VERSIONS = {
     "claude": (2, 1, 217),
@@ -403,7 +403,7 @@ def _validate_claude_manifest(repo_root: Path, errors: list[str]) -> None:
         return
 
     _check(manifest.get("name") == "ezpowers", "Claude plugin name must be ezpowers", errors)
-    _check(manifest.get("version") == "5.15.0", "Claude plugin version must be 5.15.0", errors)
+    _check(manifest.get("version") == "5.16.0", "Claude plugin version must be 5.16.0", errors)
     _check(bool(manifest.get("description")), "Claude plugin description is required", errors)
     _check(isinstance(manifest.get("author"), dict), "Claude plugin author must be an object", errors)
     for forbidden in ("agents", "commands", "hooks"):
@@ -435,7 +435,7 @@ def _validate_codex_manifest(repo_root: Path, errors: list[str]) -> None:
     version = manifest.get("version")
     _check(
         isinstance(version, str) and CODEX_VERSION_RE.fullmatch(version) is not None,
-        "Codex version must be 5.15.0 with exactly one timestamped +codex suffix",
+        "Codex version must be 5.16.0 with exactly one timestamped +codex suffix",
         errors,
     )
     _check(manifest.get("skills") == "./skills/", "Codex skills root must be ./skills/", errors)
@@ -459,8 +459,8 @@ def _validate_codex_manifest(repo_root: Path, errors: list[str]) -> None:
             )
             prompt_refs = set(SKILL_REFERENCE_RE.findall("\n".join(prompts)))
             _check(
-                prompt_refs == {"setup", "deep-interview", "harness-chain"},
-                "Codex default prompts must advertise setup, deep-interview, and harness-chain",
+                prompt_refs == {"setup", "deep-interview", "wrap-up"},
+                "Codex default prompts must advertise setup, deep-interview, and wrap-up",
                 errors,
             )
             deep_interview_prompt = next(
@@ -472,11 +472,11 @@ def _validate_codex_manifest(repo_root: Path, errors: list[str]) -> None:
                 "",
             )
             _check(
-                "continue planning in Plan Mode" in deep_interview_prompt
-                and "If I choose to proceed" in deep_interview_prompt
-                and "ordinary mode" in deep_interview_prompt
-                and "proceed, correct, or finish with the summary" in deep_interview_prompt,
-                "Codex deep-interview prompt must advertise the mode-aware proceed choice",
+                "in one message" in deep_interview_prompt
+                and "My answer starts the work in ordinary mode" in deep_interview_prompt
+                and "continues planning in Plan Mode" in deep_interview_prompt,
+                "Codex deep-interview prompt must advertise one message and the "
+                "mode-aware start",
                 errors,
             )
             _check(
@@ -831,6 +831,7 @@ def _prompt_input_discovery(
     *,
     project_root: Path,
     env: dict[str, str],
+    expected: Iterable[str],
 ) -> str | None:
     try:
         result = _run_command(
@@ -863,7 +864,7 @@ def _prompt_input_discovery(
     for section in sections:
         discovered.update(re.findall(r"(?m)^- ([a-z0-9:-]+):\s", section))
     discovered_names = {name.rsplit(":", 1)[-1] for name in discovered}
-    missing = sorted(IMPLICIT_SKILLS - discovered_names)
+    missing = sorted(set(expected) - discovered_names)
     removed = sorted(REMOVED_COMPONENTS & discovered_names)
     if missing:
         return f"Codex did not discover implicit skills: {', '.join(missing)}"
@@ -976,6 +977,7 @@ def _probe_codex(repo_root: Path) -> tuple[str, str]:
             executable,
             project_root=project_root,
             env=project_env,
+            expected=IMPLICIT_SKILLS & PROJECT_SKILLS,
         )
         if error:
             return "fail", error
@@ -1070,6 +1072,14 @@ def _probe_codex(repo_root: Path) -> tuple[str, str]:
         )
         if error:
             return "fail", error
+        error = _prompt_input_discovery(
+            executable,
+            project_root=plain_root,
+            env=plugin_env,
+            expected=IMPLICIT_SKILLS,
+        )
+        if error:
+            return "fail", f"plugin install: {error}"
     return (
         "pass",
         f"Codex {version} loaded standalone deep-interview plus all project "
@@ -1088,13 +1098,14 @@ def run_host_probes(repo_root: Path, hosts: Iterable[str]) -> list[str]:
     return errors
 
 
-def _one_question_response(text: str) -> bool:
+def _one_message_response(text: str) -> bool:
+    """The interview's one message: a few decisions, each with a recommendation."""
     normalized = text.strip()
     lowered = normalized.lower()
     question_marks = normalized.count("?") + normalized.count("？")
     return (
-        bool(normalized)
-        and question_marks == 1
+        1 <= question_marks <= 6
+        and "recommend" in lowered
         and "unknown skill" not in lowered
         and "unknown command" not in lowered
         and "not found" not in lowered
@@ -1103,7 +1114,7 @@ def _one_question_response(text: str) -> bool:
 
 def _consequential_blind_spot_response(text: str) -> bool:
     lowered = text.lower()
-    return _one_question_response(text) and any(
+    return _one_message_response(text) and any(
         term in lowered for term in DEEP_INTERVIEW_BLIND_SPOT_TERMS
     )
 
@@ -1628,8 +1639,8 @@ def _probe_live_claude(repo_root: Path) -> tuple[str, str]:
             return "fail", f"cannot initialize Claude live fixture: {initialized.stderr}"
         prompt = (
             f"/ezpowers:deep-interview {DEEP_INTERVIEW_LIVE_REQUEST} "
-            "Follow the loaded skill and respond with exactly one concise "
-            "material question now. Do not use tools or write files."
+            "Follow the loaded skill and send its one message now. "
+            "Do not use tools or write files."
         )
         try:
             result = _run_command(
@@ -1680,8 +1691,8 @@ def _probe_live_claude(repo_root: Path) -> tuple[str, str]:
         if not isinstance(response, str) or not _consequential_blind_spot_response(response):
             return (
                 "fail",
-                "Claude live advisory did not surface one consequential "
-                f"blind spot: {response!r}",
+                "Claude live advisory did not send one message with a "
+                f"consequential blind spot: {response!r}",
             )
     return "pass", f"Claude {detail} surfaced a consequential deep-interview blind spot"
 
@@ -1718,8 +1729,8 @@ def _probe_live_codex(repo_root: Path) -> tuple[str, str]:
             return "fail", f"cannot install Codex live fixture: {output}"
         prompt = (
             f"$deep-interview {DEEP_INTERVIEW_LIVE_REQUEST} Follow the loaded "
-            "skill and respond with exactly one concise material question now. "
-            "Do not use tools or write files."
+            "skill and send its one message now. Do not use tools or write "
+            "files."
         )
         try:
             result = _run_command(
@@ -1759,8 +1770,8 @@ def _probe_live_codex(repo_root: Path) -> tuple[str, str]:
         if not _consequential_blind_spot_response(response):
             return (
                 "fail",
-                "Codex live advisory did not surface one consequential "
-                f"blind spot: {response!r}",
+                "Codex live advisory did not send one message with a "
+                f"consequential blind spot: {response!r}",
             )
     return "pass", f"Codex {detail} surfaced a consequential deep-interview blind spot"
 

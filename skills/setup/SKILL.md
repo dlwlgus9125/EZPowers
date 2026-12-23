@@ -32,8 +32,9 @@ CI files, tests, source boundaries, and any
 Before invoking the runtime, run `python --version` and require Python 3.10 or
 newer; if it is unavailable, stop with that prerequisite instead of attempting
 installation. Infer commands and documentation claims only from repository
-evidence. Ask one question at a time for a required command, authority choice,
-or completion condition that cannot be established from the repository.
+evidence. Ask in one message for every required command, authority choice, or
+completion condition that cannot be established from the repository, each with
+your recommendation.
 
 ## Install or refresh
 
@@ -70,8 +71,8 @@ imply a kit refresh:
 python .ezpowers/ezpowers.py install --project-root <project> --project-profile <software|planning>
 ```
 
-An actual profile change clears completion pointers and makes a nonterminal
-chain require a new approval. Omitted refreshes preserve the selected profile.
+An actual profile change clears completion pointers. Omitted refreshes
+preserve the selected profile.
 
 Add `--enable-hooks claude`, `codex`, or `both` only after explicit user
 approval. Add `--enable-wiki-hooks claude`, `codex`, or `both` only after a
@@ -97,22 +98,8 @@ checks undeclared. Both are claims about what the check really does: `safe` is
 a safety contract, not a speed hint, and an incomplete `reuse` declaration can
 produce a false PASS.
 
-A check that reads Git history may declare `reuse` only when pins alone
-determine what history it reads. Each pin is a full-length hexadecimal object
-name for the repository's object format (40 characters for SHA-1, 64 for
-SHA-256) in argv or a tracked file selected by `reuse.paths` because the key
-binds argv and selected tracked bytes. The check may read pinned commit
-objects, their trees and recorded parents, and reachable ancestors (including
-comparisons of pinned commits) when its selection includes its script, runner
-configuration, lockfiles, every pin file, and every current-tree file it
-reads. Use object-only reads such as `git show <sha>:<path>` or
-`git cat-file`. Display options that mix ref contents into output are outside
-the pin. Suppress notes with `--no-notes` and ref decoration with
-`--no-decorate` when showing commits. A check stays undeclared if it reads
-HEAD, a branch, a tag, a remote ref, notes (`refs/notes/*`), the reflog, an
-abbreviated name, a relative reference from a moving name, or a relation
-between a pinned commit and a moving name, or takes a commit from an
-environment variable, a Git-ignored file, or an unselected file.
+A check that reads Git history follows the pin rules in
+`verification-contract.md`.
 
 Prefer several real checks with honest selections over one
 coarse command only when each part already exists as a real command.
@@ -175,8 +162,7 @@ Python, and managed-file conflict as setup failure.
 Report the selected project profile, installed and preserved paths,
 configured/required checks, host
 prerequisite results, documentation graph status and backups, completion-hook
-choice, wiki-capture choice, ledger path, and unresolved completion criteria. Use
-`deep-interview` only when material ambiguity or a plausible consequential
-blind spot remains. Otherwise continue to `frontend-design` for unresolved
-product-surface decisions, then
-`design-architecture` or `spec` as needed.
+choice, wiki-capture choice, ledger path, and unresolved completion criteria.
+Setup ends there. Ordinary work goes straight to the host and needs no spec or
+plan. Name `frontend-design`, `design-architecture`, or `spec` only when the
+user asks for that artifact or wants a certified feature contract.

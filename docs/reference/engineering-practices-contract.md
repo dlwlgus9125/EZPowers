@@ -66,7 +66,6 @@ deterministic advisory report renderer.
 These skills do not:
 
 - create another retry or continuation loop;
-- change harness-chain attempts, receipts, approval, or terminal state;
 - promote task-scoped checks into completion evidence;
 - certify work without fresh all-scope verification;
 - silently edit canonical documentation, `CONTEXT.md`, or ADRs.

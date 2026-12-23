@@ -1,8 +1,8 @@
 {
   "name": "ezpowers",
   "displayName": "EZPowers",
-  "description": "Profile-aware software and planning-artifact workflows with repository documentation, assurance-traced verification, verified harness chains, and resume support for Claude Code and Codex.",
-  "version": "5.15.0",
+  "description": "One message to start and the real result opened to finish, with repository documentation, assurance-traced verification, and resume support for software and planning projects on Claude Code and Codex.",
+  "version": "5.16.0",
   "author": {
     "name": "dlwlgus9125",
     "email": "dlwlgus9125@users.noreply.github.com"
@@ -25,8 +25,7 @@
     "documentation",
     "design-system",
     "wiki",
-    "harness-chain",
-    "unattended",
+    "wrap-up",
     "deterministic-verification",
     "assurance-graph",
     "planning-artifacts",

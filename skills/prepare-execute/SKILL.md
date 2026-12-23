@@ -37,16 +37,27 @@ Add exactly one managed JSON block using the canonical plan
 contract. New software plans use schema v2 and new planning-profile plans use
 schema v3. Both give every task an explicit `depends_on`
 array, and declare check concurrency only when independence has reproducible
-evidence; unproven checks remain unsafe barriers. Map every criterion exactly once and bind it to real named or inline
-project checks. Declare `reuse` only for a check whose outcome is determined by the
-check contract, selected Git-visible files, and any history fixed by the pins
-below. Start from a broad selection such as `**` minus
-documentation and narrow it only with repository evidence; always select the
-check's own script, runner configuration, and lockfiles. Leave a check
-undeclared when it depends on the network, the clock, environment variables,
-or another check's ignored output. Split a coarse command only
-into real existing commands whose union covers the original scope. An
-undeclared check referenced by several tasks runs once per reference. Preserve frontend, accessibility, integration, and visual
+evidence; unproven checks remain unsafe barriers.
+
+Map every criterion exactly once and bind it to real named or inline project
+checks. One check may prove several criteria: write as few checks as cover the
+claims, not one per criterion. A check whose result nothing in this work can
+change, such as one that judges a commit already judged, proves nothing new;
+return to `spec` to drop the criterion or state what is still open, and cite
+the known result in prose. A regression check is not one of these. Link
+background instead of copying it.
+
+Declare `reuse` only for a check whose outcome is determined by the check
+contract, selected Git-visible files, and any history fixed by pins. Start
+from a broad selection such as `**` minus documentation and narrow it only
+with repository evidence; always select the check's own script, runner
+configuration, and lockfiles. Leave a check undeclared when it depends on the
+network, the clock, environment variables, or another check's ignored output.
+Split a coarse command only into real existing commands whose union covers the
+original scope. An undeclared check referenced by several tasks runs once per
+reference.
+
+Preserve frontend, accessibility, integration, and visual
 oracles; missing tooling becomes an explicit prerequisite. Bind every visual
 and interaction criterion to a real check, and report an outcome no check can
 observe to the user instead of replacing it with a weaker check. For UI work,
@@ -55,22 +66,8 @@ required `ezpowers.design` check when registered; otherwise add it as a
 plan-local static check. Add the pinned official CLI command only when that
 package is already installed locally, always with `npx --no-install`.
 
-A check that reads Git history may declare `reuse` only when pins alone
-determine what history it reads. Each pin is a full-length hexadecimal object
-name for the repository's object format (40 characters for SHA-1, 64 for
-SHA-256) in argv or a tracked file selected by `reuse.paths` because the key
-binds argv and selected tracked bytes. The check may read pinned commit
-objects, their trees and recorded parents, and reachable ancestors (including
-comparisons of pinned commits) when its selection includes its script, runner
-configuration, lockfiles, every pin file, and every current-tree file it
-reads. Use object-only reads such as `git show <sha>:<path>` or
-`git cat-file`. Display options that mix ref contents into output are outside
-the pin. Suppress notes with `--no-notes` and ref decoration with
-`--no-decorate` when showing commits. A check stays undeclared if it reads
-HEAD, a branch, a tag, a remote ref, notes (`refs/notes/*`), the reflog, an
-abbreviated name, a relative reference from a moving name, or a relation
-between a pinned commit and a moving name, or takes a commit from an
-environment variable, a Git-ignored file, or an unselected file.
+A check that reads Git history follows the pin rules under **Declaring Reuse**
+in the plan contract.
 
 Use one named config check with a valid `reuse` declaration for a command
 used by several plans so its PASS can carry between plans. Set the timeout

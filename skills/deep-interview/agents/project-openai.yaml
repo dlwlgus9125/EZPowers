@@ -1,6 +1,6 @@
 interface:
   display_name: "Deep Interview"
-  short_description: "Clarify intent and consequential blind spots"
-  default_prompt: "Use $deep-interview to clarify my request and surface consequential blind spots one question at a time; offer to proceed, correct, or finish with the summary. If I choose to proceed, carry out the request in ordinary mode or continue planning in Plan Mode."
+  short_description: "One message, your few decisions, then the work"
+  default_prompt: "Use $deep-interview to show me in one message what you understood, what finished looks like, and only the decisions that would change the result, consequential blind spots included, each with a recommendation. My answer starts the work in ordinary mode or continues planning in Plan Mode."
 policy:
   allow_implicit_invocation: true

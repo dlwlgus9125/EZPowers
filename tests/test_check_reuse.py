@@ -119,9 +119,6 @@ V1_CERTIFICATE_KEYS = {
 V2_CERTIFICATE_KEYS = V1_CERTIFICATE_KEYS | {"assurance_graph_sha256"}
 STATE_KEYS = {
     "active_plan",
-    "chain_gates",
-    "chain_hosts",
-    "chain_run",
     "latest_certificate",
     "latest_evidence",
     "schema_version",
@@ -522,11 +519,27 @@ class ReuseDeclarationTests(unittest.TestCase):
                 self.assertIsNone(self.runtime["_reuse_pattern_error"](pattern))
                 regex = self.runtime["_reuse_pattern_regex"](pattern)
                 self.assertEqual(expected, re.fullmatch(regex, name) is not None)
+        # The selection verification itself hashes: paths without excludes.
         declaration = {"paths": ["src/**"], "exclude": ["**/*.md"]}
-        selects = self.runtime["_reuse_declaration_selects"]
-        self.assertTrue(selects(declaration, "src/app.py"))
-        self.assertFalse(selects(declaration, "src/notes/readme.md"))
-        self.assertFalse(selects(declaration, "tests/test_app.py"))
+        names = ("src/app.py", "src/notes/readme.md", "tests/test_app.py")
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = pathlib.Path(temp_dir)
+
+            def content() -> tuple[str | None, int, str | None]:
+                return self.runtime["_reuse_content"](
+                    root, declaration, dict.fromkeys(names, "tracked"), {}, {}
+                )
+
+            for name in names:
+                (root / name).parent.mkdir(parents=True, exist_ok=True)
+                (root / name).write_text("one\n", encoding="utf-8")
+            before = content()
+            self.assertEqual((1, None), before[1:])
+            for name in names[1:]:
+                (root / name).write_text("two\n", encoding="utf-8")
+            self.assertEqual(before, content())
+            (root / names[0]).write_text("two\n", encoding="utf-8")
+            self.assertNotEqual(before[0], content()[0])
 
     def test_schema_one_rejects_reuse_and_declaration_binds_the_graph_hash(
         self,

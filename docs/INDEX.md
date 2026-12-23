@@ -10,7 +10,7 @@
 
 ## Live Reference
 
-- [Architecture](reference/architecture.md): v5.15 repository map, project-profile boundaries, and maintenance triggers.
+- [Architecture](reference/architecture.md): v5.16 repository map, project-profile boundaries, and maintenance triggers.
 - [Host Plugin Discovery](reference/codex-plugin-discovery.md): Claude Code and Codex discovery, invocation, hook, worktree, and sandbox differences.
 - [Setup Contract](reference/setup-contract.md): self-contained install, refresh, clean-break legacy boundary, conflicts, and optional hooks.
 - [Documentation Contract](reference/documentation-contract.md): repository analysis, adaptive Markdown graph, ownership, preview/apply, and lint.
@@ -21,7 +21,6 @@
 - [Spec Contract](reference/spec-contract.md): managed acceptance-criteria schema.
 - [Plan Contract](reference/plan-contract.md): managed task/check schema and coverage rules.
 - [Verification Contract](reference/verification-contract.md): command execution, evidence, certification, freshness, resume, and host verdict adapters.
-- [Harness Chain Contract](reference/harness-chain-contract.md): explicit project configuration, frozen feature approval, asymmetric continuation, independent receipts, limits, and terminal states.
 - [Engineering Practices Contract](reference/engineering-practices-contract.md): pinned provenance, diagnosis and deep-module disciplines, role boundaries, and the safe offline architecture-report schema.
 - [Codex HUD](reference/codex-hud.md): explicit global native Codex footer utility.
 
@@ -46,9 +45,13 @@
 - [Chain run signals ADR](decisions/0016-chain-run-signals.md)
 - [Problem report hardening ADR](decisions/0017-problem-report-hardening.md)
 - [Pinned-commit reuse and verification cost ADR](decisions/0018-pinned-commit-reuse-and-verification-cost.md)
+- [One-message start and seen finish ADR](decisions/0019-one-message-start-and-seen-finish.md)
+- [Retire the harness chain ADR](decisions/0020-retire-the-harness-chain.md):
+  replaces ADR 0003, 0011, 0013, 0014, 0016, and 0017
 - [2026-07-24 workflow harness audit](reports/workflow-harness-audit-2026-07-24.md)
 - [2026-08-25 graph-engineering paper evaluation](reports/graph-engineering-paper-evaluation-2026-08-25.md)
 - [2026-12-10 unhobbling harness audit](reports/unhobbling-harness-audit-2026-12-10.md)
+- [Progress record through v5.15.0](reports/progress-through-v5.15.0.md)
 
 ## Generated Project Artifacts
 
@@ -61,5 +64,3 @@
   component styling for the HTML guide.
 - `.ezpowers/docs.json`: managed documentation graph and whole-file hashes in an installed project.
 - `.ezpowers/wiki/`: optional untracked, worktree-local session knowledge.
-- `.ezpowers/chain.json`, `.ezpowers/approvals/`, and chain evidence: created
-  only by an explicitly configured harness chain.

@@ -1,5 +1,9 @@
 # F27: Current-host flow alignment
 
+> Retired on 2026-12-23 with the harness chain by
+> [ADR 0020](../decisions/0020-retire-the-harness-chain.md). Kept as the record of
+> its release.
+
 ## Outcome
 
 The explicit harness chain works on the Claude Code version users run today,

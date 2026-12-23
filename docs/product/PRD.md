@@ -6,13 +6,12 @@ status: active
 
 # EZPowers PRD
 
-EZPowers gives each target project a small, local workflow layer for facts that
-vary by repository: canonical agent guidance, structured documentation, local
+EZPowers leads a request to the result the user meant with one stop for the
+user, and gives each target project a small, local workflow layer for facts
+that vary by repository: canonical agent guidance, structured documentation, local
 supporting knowledge, settled requirements, architecture and plan artifacts,
 exact completion commands, durable evidence, and resume state. It supports
 both Claude Code and Codex while leaving implementation mechanics to the host.
-For users who explicitly request it, the same local facts can be composed into
-one approved, unattended feature chain without adding a second Codex loop.
 New plans can also expose a deterministic assurance graph and safely overlap a
 measured subset of independent check processes without scheduling host
 implementation work.
@@ -25,17 +24,22 @@ repository a software-profile project.
 
 ## User Outcome
 
-A user can install EZPowers into a project, bootstrap a repository-evidenced
-Markdown graph, optionally retain allowlisted local session knowledge, clarify
-vague intent, choose to perform the confirmed request or continue an already
-active host-native Plan Mode, write confirmed intent as traceable acceptance
-criteria, map those criteria to real project checks, implement with either supported
-host, and receive the same pass/fail completion verdict from repository
-evidence. A new session can navigate project authority and determine what is
-fresh without trusting conversation memory. User-facing explanations and
-result reports follow the user's active conversational language and ground
-their narrative in evidence actually inspected without changing fixed
-artifacts or machine verdicts.
+A user states a request in their own words, sees in one message what was
+understood and what finished looks like, decides at most four things, and gets
+the work started by that answer. At the end the user learns what was opened,
+what was done to it, what was seen, and what nobody checked. A correction the
+user gives once is remembered, and at most once a week one measured
+improvement is offered and applied only after a yes.
+
+A feature that must be certified takes the strict path on request: a small set
+of observable criteria, exact project checks mapped to them, implementation
+with either supported host, and the same pass/fail completion verdict from
+repository evidence. A user can also bootstrap a repository-evidenced Markdown
+graph and optionally retain allowlisted local session knowledge. A new session
+can navigate project authority and determine what is fresh without trusting
+conversation memory. Explanations and result reports follow the user's active
+conversational language and are grounded in evidence actually inspected
+without changing fixed artifacts or machine verdicts.
 
 For plan-v2 work, the user can inspect criterion-to-task-to-check-to-evidence-
 review-to-certificate relationships, a stable graph hash, topological waves,
@@ -54,8 +58,7 @@ full run.
 For planning plan-v3 work, the user can name existing byte inputs, group one
 or more output files into logical deliverables, choose direct or inspected
 review sources, and receive evidence that binds every declared byte even when
-Git ignores the file. A planning chain reviews every logical deliverable and
-cannot retry a failed group until its bytes actually change.
+Git ignores the file.
 
 For product-code work, the user can also request evidence-first diagnosis and
 fix completion, focused module/interface design, or an explicit broad
@@ -69,11 +72,12 @@ outside the repository and returns to one user-selected candidate. None of
 these disciplines silently expands documentation, retry, or certification
 authority.
 
-When a project needs unattended work, the user can answer project-level chain
-questions once, inspect a real failing/passing oracle baseline and independent
-audit, approve one exact feature contract, and leave. Recoverable product
-failures force rework within hard limits; changed acceptance inputs, genuine
-blockers, exhausted limits, or certification end the run deterministically.
+When the user is leaving and wants the result later, the work does not wait for
+an answer. The one message states the choices taken for the user, a stopping
+point, and what stays undone because it needs permission; decisions the user
+made before are kept. The host's own goal or loop feature keeps the work
+going, a plan that must be certified still ends with `verify --all` and
+`certify`, and the user comes back to one page.
 
 ## Product Boundary
 
@@ -97,22 +101,21 @@ EZPowers owns:
 - binding evidence to spec/plan/config, the installed-kit identity, and the
   Git workspace;
 - certification, staleness, tamper detection, and resume status;
-- explicit chain configuration, frozen feature approvals, independent-review
-  challenges and hashed receipts, hard limits, and terminal states;
 - a pinned, installed engineering-practices contract and deterministic,
   standard-library architecture-report renderer;
 - thin host adapters and optional frontend readiness detection;
 - paired broad frontend and nearest DESIGN.md contracts with pinned offline
   validation, change review, and managed maintenance gates;
-- compact cross-host presentation guidance for evidence-grounded explanations.
+- compact cross-host presentation guidance for evidence-grounded explanations
+  and for a report that says what was seen;
+- the session close: corrections handed to the host's own memory, and one
+  measured offer a week from the local session logs.
 
 Claude Code and Codex own code changes, shell UX, model choice, spawning
-subagents, worktrees, sandboxing, and implementation decisions. Ordinary
-execution also leaves general retries and review entirely to the host. In an
-explicit chain, EZPowers binds host-native reviewer identities and counts
-approved attempts, but does not supply reviewer agents or perform the review.
-EZPowers does not require an external shared repository or executor. Task
-dependencies never assign implementation work or select an agent.
+subagents, worktrees, sandboxing, retries, review, keeping a session at work,
+and implementation decisions. EZPowers does not require an external shared
+repository or executor. Task dependencies never assign implementation work or
+select an agent.
 
 ## Success Conditions
 
@@ -123,14 +126,23 @@ dependencies never assign implementation work or select an agent.
 - Both hosts apply the same compact explanation contract: infer language from
   the latest substantive user message, omit unsupported narrative stages, and
   preserve fixed schemas and exact completion states.
-- `deep-interview` always performs an internal, context-specific blind-spot
-  pass but asks only about plausible consequential candidates, then offers
-  confirm and proceed, correct, or confirm and finish with the summary.
-  Ordinary-mode proceed resumes host work on the confirmed request through
-  relevant verification; Plan Mode proceed continues planning only. The
-  interview neither writes artifacts nor dispatches another workflow, and neither
-  continuation requires a second command or approval. Planning confirmation,
-  silence, and content agreement alone do not authorize implementation.
+- `deep-interview` sends one message with at most four decisions, each with a
+  marked recommendation. The questions go first to what only the user can say:
+  what a phrase or a model means, which troubles to solve, how far the change
+  may reach (earlier decisions included), where a side effect should end up,
+  and where the result goes. What does not fit is shown with its other choice.
+  The answer starts the work in ordinary mode and continues planning only in
+  Plan Mode, without a second command or approval. Planning confirmation,
+  silence, and preselection do not authorize implementation, and an action
+  that is hard to undo, leaves the machine, costs money, or touches real data
+  is asked immediately before it happens.
+- Work the user will open is opened before it is called finished, and the
+  report names what was checked, done, seen, and not checked.
+- A spec, a plan, and a certificate exist only when the user or the project
+  asks for them.
+- `wrap-up` saves at most three corrections per session, makes at most one
+  offer per week, changes nothing before a yes, and its state file never holds
+  conversation text or command lines.
 - Every diagnosis observes the user's exact symptom red and minimises it
   before hypotheses, root-cause claims, or product-behavior edits. If exact
   red is unavailable, the host requests the specific missing access, capture,
@@ -150,8 +162,8 @@ dependencies never assign implementation work or select an agent.
 - UI maintenance resolves the nearest mapped DESIGN.md as the normative token
   and reusable-component source while the broad artifact retains UX, state,
   responsive, accessibility, and visual-QA ownership.
-- New specs declare design applicability, and UI plans, required checks, and
-  explicit chain approvals carry and freeze both artifact types.
+- New specs declare design applicability, and UI plans and required checks
+  carry both artifact types.
 - Local wiki capture never stores transcripts or affects completion freshness.
 - Every acceptance criterion is mapped exactly once to executable checks.
 - New plan-v2 tasks declare an acyclic dependency graph, and `trace` exposes a
@@ -161,9 +173,7 @@ dependencies never assign implementation work or select an agent.
 - Planning config/plan v3 fails closed, maps every criterion to exactly one
   logical deliverable and a real check, and binds before/after input/output
   bytes in graph-v2 evidence and schema-v3 certificates.
-- Plan-v2 evidence and certificates, plus new feature-chain approvals, bind
-  the assurance graph; a nonterminal legacy approval without that binding
-  requires explicit reapproval after refresh.
+- Plan-v2 evidence and certificates bind the assurance graph.
 - A check that declares reuse paths is carried only from a really executed PASS
   of the same contract, selected content, and installed kit in a stable run; a
   later executed failure revokes it, and a selection that cannot be represented
@@ -177,33 +187,12 @@ dependencies never assign implementation work or select an agent.
 - Merely validating a candidate plan cannot alter the active resume target.
 - Task evidence is revalidated for resume guidance without becoming completion.
 - Only fresh, complete, untampered all-scope evidence certifies completion.
-- Harness chains are explicit-only and use one continuation authority: a
-  native Codex goal or a Claude Stop loop, never both.
-- A chain cannot certify without a real baseline, its profile-specific bound
-  independent review (`code-review` or per-deliverable `artifact-review`),
-  conditional adversarial QA, and unchanged frozen inputs.
-- A failure that reaches an approved limit is terminal immediately; no extra
-  pass is granted to rationalize continuation.
-- The chain's Claude adapter follows the hook payloads the host really sends:
-  the permission mode comes from the first event that reports it, `auto` is an
-  accepted unattended mode, the bound reviewer's hand-back creates the
-  receipt, and waiting for a background subagent spends no continuation
-  budget.
-- A rejected review report never opens an unbounded series of reviewers: a
-  run stops at its review limit, an oracle audit allows one replacement before
-  the preview is closed, and a finished run does not reopen an audit.
+- Work without the user there needs no hook, approval file, or state of
+  EZPowers: the agreement is in the conversation, and the host keeps going.
+- Refreshing a project that used the retired harness chain removes its hooks
+  and keeps foreign ones, closes an unfinished run with a notice, and never
+  accepts evidence bound to a chain as completion.
 - The optional completion Stop hook does not spend turns while a background
   subagent is running on Claude Code, cannot wedge a session when the hook
   itself fails, and still blocks an uncertified stop otherwise.
-- A review gate never requires a hand edit of project state: a run that has
-  ended does not leave its gate in the next feature's way, a gate whose
-  reviewer cannot report can be abandoned, and every ending without a receipt
-  closes the audited preview or counts a review failure.
-- After a rejected review receipt the main agent is told what was rejected,
-  why, and what to do next.
-- A reviewer's report that arrives while a verification is running is not
-  lost: the chain hooks keep working during the checks, and the report is
-  judged once the verification has ended.
-- The frozen-file guard never blocks the runtime's own verification commands
-  and denies direct writes through every tool it inspects.
 - Removed orchestration concepts have no live reference or advertised flow.

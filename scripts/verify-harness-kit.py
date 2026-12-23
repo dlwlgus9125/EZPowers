@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate or stamp the self-contained EZPowers v5.15 project-kit manifest."""
+"""Validate or stamp the self-contained EZPowers v5.16 project-kit manifest."""
 
 from __future__ import annotations
 
@@ -11,8 +11,8 @@ import re
 import subprocess
 
 
-VERSION = "5.15.0"
-MANIFEST = "project-kit/v5.15.0/manifest.json"
+VERSION = "5.16.0"
+MANIFEST = "project-kit/v5.16.0/manifest.json"
 PROJECT_SKILLS = {
     "codebase-design",
     "setup",
@@ -25,7 +25,6 @@ PROJECT_SKILLS = {
     "execute",
     "frontend-design",
     "wiki",
-    "harness-chain",
     "improve-codebase-architecture",
 }
 CONTRACT_TARGETS = {
@@ -37,7 +36,6 @@ CONTRACT_TARGETS = {
     ".ezpowers/contracts/verification-contract.md",
     ".ezpowers/contracts/documentation-contract.md",
     ".ezpowers/contracts/wiki-contract.md",
-    ".ezpowers/contracts/harness-chain-contract.md",
     ".ezpowers/contracts/engineering-practices-contract.md",
     ".ezpowers/contracts/design-md-profile.json",
 }
@@ -263,7 +261,7 @@ def main() -> int:
         for error in errors:
             print(f"ERROR: {error}")
         return 1
-    print("EZPowers v5.15 project kit manifest valid")
+    print("EZPowers v5.16 project kit manifest valid")
     return 0
 
 

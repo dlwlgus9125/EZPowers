@@ -27,9 +27,9 @@ prepare-execute
 execute
 frontend-design
 wiki
-harness-chain
 hud
 teach
+wrap-up
 ```
 
 The plugin ships no agents and no plugin-root hooks. Coding, subagents,
@@ -48,9 +48,9 @@ worktrees, sandboxing, review, and retries remain host-native capabilities.
 
 The explicitly invoked workflow skills are `setup`,
 `improve-codebase-architecture`, `design-architecture`, `spec`,
-`prepare-execute`, `execute`, `harness-chain`, `hud`, and `teach`. The skills
+`prepare-execute`, `execute`, `hud`, and `teach`. The skills
 `deep-interview`, `explain-with-evidence`, `diagnose`, `codebase-design`,
-`frontend-design`, and `wiki` may be matched implicitly from their
+`frontend-design`, `wiki`, and `wrap-up` may be matched implicitly from their
 descriptions. Both hosts must
 encode the same intent using their own policy field; one host's field is not
 evidence that the other host enforces it.
@@ -68,6 +68,13 @@ resources, lessons, and learning records in the directory the user invokes it
 in, warns before writing inside an EZPowers-managed project, and has no
 project-local variant, hook, or completion role.
 
+`wrap-up` exists only in the plugin namespace as well, and both hosts may match
+it when the user ends a session. It saves corrections in the host's own
+memory. Claude Code gives the agent a memory it can write. Codex memories are
+off by default, so there the skill shows the lines in its last message
+instead. The weekly numbers come from the local logs of both hosts; Codex logs
+hold no hook times.
+
 An explicit `/ezpowers:diagnose` or `$ezpowers:diagnose` invocation selects the
 fix-complete path unless the user says analysis-only or no edits. The
 project-local `/diagnose` and `$diagnose` variants have the same contract.
@@ -78,36 +85,28 @@ instrumentation and stop without guessing. After the gate, hypotheses and root
 cause remain progress checkpoints; both hosts continue through the
 source-cause patch and original-symptom verification.
 
-`deep-interview` uses a host-native structured question surface when one is
-callable and appropriate, and otherwise asks one plain-text question. Before
-each question and before stopping, it checks both stated gaps and
-context-specific blind spots; only plausible candidates that could materially
-change the request become questions. The shared contract is one consequential
-question per turn and a confirmed request in the current conversation, not
-identical question UI capabilities. Its final question offers confirm and
-proceed, correct, or confirm and finish with the summary. Ordinary-mode proceed
-ends the interview and resumes the host's work on the clarified request,
-including implementation and verification when requested. In Plan Mode, that
-choice is explicitly confirm and continue planning; it authorizes no
-implementation, even if the mode later changes. The confirmed request remains
-the source of truth, with no repeated product questions or second continuation
-approval. The interview writes no files and dispatches no companion workflow;
-subsequent approved work follows the host's project instructions and permissions.
+`deep-interview` asks in the message itself on both hosts: one message with at
+most four decisions, so that one short reply can cover all of them. A
+host-native question dialog is used only when the host or the caller requires
+one, with every question in a single dialog; Claude Code's Plan Mode is such a
+case. The shared contract is the content of that message, not an identical
+question UI. The answer starts the work in ordinary mode. In Plan Mode it
+continues planning and authorizes no implementation, even if the mode later
+changes.
 
-Use only a question surface callable in the current mode, with the same choices
-in plain text as the fallback. Do not switch modes merely to obtain a question
-UI. Wait for a submitted answer, including with asynchronous tools; preselection,
-silence, and agreement with the wording alone do not authorize execution.
-Correction returns to clarification, while summary-only and stop requests end
-without work.
+Do not switch modes merely to obtain a question dialog. Wait for a submitted
+answer, including with asynchronous tools; preselection and silence do not
+authorize execution. A request for only a plan, a mockup, or a summary ends
+with that.
 
 ## Project Installation
 
-`setup` copies thirteen project workflow skills to the canonical
+`setup` copies twelve project workflow skills to the canonical
 `.ezpowers/kit/skills/` tree and byte-identical host trees under
 `.claude/skills/` and `.agents/skills/`. `hud` is not copied because it manages
 global Codex UI rather than project completion. `teach` is not copied because
-it is a learner-facing utility with no project completion role.
+it is a learner-facing utility with no project completion role. `wrap-up` is
+not copied because it covers the sessions of every project on the machine.
 
 After installation, the target project must be usable without the EZPowers
 plugin checkout. Claude and Codex discover their project-local copies through
@@ -115,10 +114,10 @@ their native skill locations. A missing host copy, byte drift from the
 canonical kit, or missing Codex skill metadata is an installation failure.
 
 Codex plugin and project skill names are not interchangeable. Each retained
-skill's plugin metadata invokes `$ezpowers:<name>`. The thirteen project-installed
+skill's plugin metadata invokes `$ezpowers:<name>`. The twelve project-installed
 skills carry a distribution-only metadata variant that invokes `$<name>`; the
 manifest copies that variant to the installed metadata filename expected by
-Codex. `hud` and `teach` have no project variant.
+Codex. `hud`, `teach`, and `wrap-up` have no project variant.
 
 ## Ordinary Optional Completion Hooks
 
@@ -133,8 +132,7 @@ equivalent to:
 ```
 
 The installer requires Claude Code 2.1.217 or newer before writing Claude
-hooks and Codex CLI 0.145.0 or newer before writing Codex hooks. The same
-minimums gate the selected hosts in harness-chain configuration preview.
+hooks and Codex CLI 0.145.0 or newer before writing Codex hooks.
 
 They derive the same allow/block verdict and block reason from the same local
 status. Their configuration wire formats differ:
@@ -177,51 +175,6 @@ only with `--enable-wiki-hooks claude|codex|both`. It invokes
 `wiki capture --host <host>`, always returns `{}`, and never changes the Stop
 verdict. Its allowlisted local storage rules are defined in
 `wiki-contract.md`.
-
-## Explicit Harness Chain Hooks
-
-`harness-chain` is installed in projects but dormant by default. Its own
-hash-bound configuration approval installs SessionStart, Stop, PreToolUse,
-SubagentStart, and SubagentStop handlers. It removes the runtime-owned ordinary
-completion Stop entry so one host cannot have two EZPowers continuation
-authorities.
-
-The hosts deliberately differ:
-
-- Codex uses one native goal with the exact approved objective. Its chain Stop
-  hook observes state and emits only a terminal brake; it does not create a
-  second continuation loop.
-- Claude Code uses the project Stop hook as the sole chain continuation loop.
-  Claude Code's own `/goal` is a session-scoped, model-judged Stop hook and is
-  never combined with it for one feature.
-
-SessionStart records the handshake. Claude Code sends no permission mode on
-that event, so the runtime takes the mode from the first later hook event of
-the same session that reports one. Claude Code is unattended-capable in
-`auto`, `dontAsk`, or `bypassPermissions`.
-
-SubagentStart binds a host-native reviewer ID and injects a read-only rubric.
-Only that agent's final report can produce the hashed gate receipt: on Claude
-Code the message of its `SubagentHandback` call when it has that tool (auto
-mode), otherwise its SubagentStop message.
-
-A Claude Stop that arrives while a background subagent is still running is a
-wait, not a continuation. The hook neither blocks nor counts it, and the host
-starts the next turn when the subagent reports.
-
-A Claude Stop that continues a run ends its reason with the run's counters
-against the approved limits, and the first Claude Stop after a run on that
-host ended `FAILED` answers with a `systemMessage` notice of the terminal
-reason instead of an empty object. Codex Stop answers are unchanged; on Codex
-the working agent reads the same numbers from `chain run status`, which
-returns `limits` beside `counters` on both hosts.
-
-PreToolUse is an early guard for frozen files; runtime hash checks before
-verify/certify remain authoritative. The Claude matcher covers `Bash`,
-`PowerShell`, `Write`, `Edit`, `NotebookEdit`, and `SubagentHandback`; the
-Codex matcher is unchanged. The guard's classification reads only the tool
-payload and is shared by both hosts. Details are in
-`harness-chain-contract.md`.
 
 ## Official Host Evidence
 
@@ -271,19 +224,18 @@ and answer recorded):
   shows a generic "stop hook reported a problem" notice.
 - While the main agent's foreground shell call is still running, the host
   delivers the hooks of a background subagent: its PreToolUse events, its
-  `SubagentHandback`, and its SubagentStop (chain hooks, recorded the same
-  day).
+  `SubagentHandback`, and its SubagentStop (recorded the same day with the
+  hooks of the harness chain, which was retired in 5.16.0).
 
 Live-verified on 2026-12-10 with Claude Code 2.1.337 (`claude -p` in `auto`
-with `claude-opus-5-5`, user-level settings excluded, a chain project whose
-Stop hook was wrapped by a recorder):
+with `claude-opus-5-5`, user-level settings excluded, the hooks of the harness
+chain, which was retired in 5.16.0, wrapped by a recorder):
 
-- A chain Stop answer that carries only `systemMessage` ends the turn. The
+- A Stop answer that carries only `systemMessage` ends the turn. The
   event stream shows it as a `system` event with subtype `informational`,
   level `notice`, and content that begins "Stop says:".
-- A chain Stop answer with `decision: "block"` reaches the model as a user
-  message that begins "Stop hook feedback:" followed by the whole reason,
-  including the usage line.
+- A Stop answer with `decision: "block"` reaches the model as a user message
+  that begins "Stop hook feedback:" followed by the whole reason.
 - A Stop input carries the same keys as on 2026-11-19, and a SessionStart
   input carries `cwd`, `hook_event_name`, `session_id`, `source`, and
   `transcript_path`.
@@ -295,12 +247,6 @@ Stop hook was wrapped by a recorder):
   counts code points or UTF-16 code units was not observed. A SubagentStart
   input carries `agent_id`, `agent_type`, `cwd`, `hook_event_name`,
   `prompt_id`, `session_id`, and `transcript_path`.
-- The chain PreToolUse hook of the v5.14.0 kit denied the `PowerShell` call
-  `python .ezpowers/ezpowers.py chain run report --reason "docs/plans/demo-run.md says to rename the helper module, but no helper module exists." --json`,
-  because the reason names a frozen file beside `rename`. The other recorded
-  report calls of that host went through `Bash`: the same call with another
-  reason, the call after `cd <path> &&`, and that form followed by
-  `2>&1 | head -5`. Every recorded reason was double-quoted.
 
 Doc-verified on 2026-11-19:
 
@@ -310,8 +256,7 @@ Doc-verified on 2026-11-19:
   Stop or SubagentStop hook as no decision, in
   [Hooks reference](https://code.claude.com/docs/en/hooks) and
   [Automate workflows with hooks](https://code.claude.com/docs/en/hooks-guide).
-  EZPowers installs its chain hook with a 30 second timeout.
-
+  EZPowers installs its completion hook with a 30 second timeout.
 - Claude documents a hook that exits with a code other than 0 or 2, or prints
   JSON that cannot be parsed, as a non-blocking error, and `systemMessage` as
   a warning shown to the user, in
@@ -361,18 +306,6 @@ Carried from 2026-07-24 and not fetched again:
 
 Unverified:
 
-- No part of the Codex harness chain has been run on a live host: native-goal
-  continuation, its terminal Stop response, subagent binding, and its use of
-  Claude permission-mode names. Its hook matchers and continuation behavior
-  are unchanged. The changes that do not branch on the host apply to it too:
-  the frozen-file guard classification, taking the mode from a later event
-  when SessionStart reported none, UTF-8 hook input with ASCII answers, the
-  code-review rubric wording, the comparison of installed matchers, a
-  finished run no longer ending a pending oracle audit, the v5.12.0
-  review challenge lifecycle with its rejection notice, and the v5.12.1
-  runtime locks with the review report that is recorded during a verification
-  and judged after it. Whether Codex delivers a subagent's hooks while the
-  main agent's command runs was not observed.
 - The ordinary completion hook was not run on a live Codex host. Whether
   Codex shows a Stop answer that carries only `systemMessage`, and what it
   does with a Stop hook that exits with an error, comes from its
@@ -393,10 +326,11 @@ metadata variants, invocation policy, and absence of removed components. When
 the CLIs are available it uses Claude's non-installing plugin validator,
 installs the project kit into a temporary Git worktree, installs the plugin
 from a compact temporary local marketplace under an isolated `CODEX_HOME`, and
-queries actual Codex `skills/list`. It requires all thirteen local skills and
-all fifteen namespaced plugin skills to be enabled, error-free, and paired with the
-expected prompt. The implicit prompt-input probe remains a second discovery
-check. The smoke never installs, reinstalls, or edits global plugin state.
+queries actual Codex `skills/list`. It requires all twelve local skills and
+all fifteen namespaced plugin skills to be enabled, error-free, and paired
+with the expected prompt. The implicit prompt-input probe remains a second
+discovery check. The smoke never installs, reinstalls, or edits global plugin
+state.
 
 For release audits, an explicit mixed behavioral probe is also available:
 
@@ -407,8 +341,8 @@ python scripts/plugin_smoke.py --host both --live-advisory
 This makes one real model call per selected host and may consume account quota.
 Claude loads the namespaced plugin for that process only; Codex uses a
 temporary project-kit install and an ephemeral read-only session. Both must
-execute `deep-interview` and return exactly one clarification question without
-writing the fixture.
+execute `deep-interview` and return its one message, with a marked
+recommendation and a consequential blind spot, without writing the fixture.
 
 The exact-red ordering contract has a separate, explicit release probe:
 

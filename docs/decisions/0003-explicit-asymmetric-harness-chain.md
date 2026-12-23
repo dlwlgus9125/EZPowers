@@ -2,7 +2,8 @@
 
 ## Status
 
-Accepted on 2026-07-23.
+Accepted on 2026-07-23. Superseded on 2026-12-23 by
+[ADR 0020](0020-retire-the-harness-chain.md): the harness chain is retired.
 
 ## Context
 

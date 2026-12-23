@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "version": "5.15.0",
+  "version": "5.16.0",
   "no_synthesis": true,
   "runtime": {
     "source": "scripts/ezpowers.py",
     "target": ".ezpowers/ezpowers.py",
-    "sha256": "a1a39521dacea937852e4cb1c506c5308d9f4861272f2e4383afb6964422749e"
+    "sha256": "86ef82c4964d7c2486e21bab61029ed34f6303980e23790b58efa621b650270c"
   },
   "tools": [
     {
@@ -31,7 +31,7 @@
         {
           "source": "skills/setup/SKILL.md",
           "path": "SKILL.md",
-          "sha256": "ff021037e32de1038a39ae30df8234c52a49a6f96696d755a2d940a2cfd21343"
+          "sha256": "9d7501753aac672430bf9c63196eaf7174aa45195a025a74a02e2a01a4bf3cab"
         },
         {
           "source": "skills/setup/agents/project-openai.yaml",
@@ -46,12 +46,12 @@
         {
           "source": "skills/deep-interview/SKILL.md",
           "path": "SKILL.md",
-          "sha256": "ba565f2ccf078207c31d67f6c39a4d8c78206b33593f27356d1ae03432628772"
+          "sha256": "60767672f71454af6cb886d80cac441cebc1239c33637707c5d9235d81ef8378"
         },
         {
           "source": "skills/deep-interview/agents/project-openai.yaml",
           "path": "agents/openai.yaml",
-          "sha256": "c765d8a3bb01e665a12b17f58f833ea9bdbf01cdc9b8d41d0a78dfe8591914c8"
+          "sha256": "d7dbbbda74a9301a873a17dd125bb826ae6db39ca3c3213ff971fa0d8ed3338c"
         }
       ]
     },
@@ -61,7 +61,7 @@
         {
           "source": "skills/explain-with-evidence/SKILL.md",
           "path": "SKILL.md",
-          "sha256": "f64a8a4724f6179acf6e722183a73703727b0ddf9a4d2009065471d816b245cd"
+          "sha256": "b8acb23d61e4937f8a87ce2e37c790c0ed4789fc3d2726c7309c68215791fd2a"
         },
         {
           "source": "skills/explain-with-evidence/LICENSE",
@@ -81,7 +81,7 @@
         {
           "source": "skills/diagnose/SKILL.md",
           "path": "SKILL.md",
-          "sha256": "e87cc2b9a9267f93f64449f5c5587bc395d845e871f28761168a08ceea54f786"
+          "sha256": "01990c04717934f26ef6c9bc0f45884bef691adcb57c23d60e5539cf42663933"
         },
         {
           "source": "skills/diagnose/agents/project-openai.yaml",
@@ -151,7 +151,7 @@
         {
           "source": "skills/spec/SKILL.md",
           "path": "SKILL.md",
-          "sha256": "4743ac029df0f3cc53246f1ae7f9412498e415c14bc6674dabe0d8a46416f3ee"
+          "sha256": "ef9c34e47987d8c2ad26716b535708a15d7646294ba1935198397fed06b531d1"
         },
         {
           "source": "skills/spec/agents/project-openai.yaml",
@@ -166,7 +166,7 @@
         {
           "source": "skills/prepare-execute/SKILL.md",
           "path": "SKILL.md",
-          "sha256": "82cc2c7be28ffa47de48181e3f1a4f72bbcb79b9a24882f0c68b1b4fcf04b9a3"
+          "sha256": "21db60b36b288f685c39a926b91428ccab76ae66d056d1f2ca8ce295cbd122e6"
         },
         {
           "source": "skills/prepare-execute/agents/project-openai.yaml",
@@ -181,7 +181,7 @@
         {
           "source": "skills/execute/SKILL.md",
           "path": "SKILL.md",
-          "sha256": "74e4a98f4860fb208926068364a60aac47dfed7269f27aa6f081f05d0298cc8d"
+          "sha256": "347fceb3431149cdad7cc5b39df7fe7557f4bb4c70b2c6ed9d64cd0aaf3fdbcb"
         },
         {
           "source": "skills/execute/agents/project-openai.yaml",
@@ -219,28 +219,13 @@
           "sha256": "f49c6e8c832fc56d28333fd7dea7ca1e8efc16bc96b99585d2e123335d09017b"
         }
       ]
-    },
-    {
-      "name": "harness-chain",
-      "files": [
-        {
-          "source": "skills/harness-chain/SKILL.md",
-          "path": "SKILL.md",
-          "sha256": "80da744ab1a677c8b5e49612bc838b968f8a90de34a011410e3e010f8c7da134"
-        },
-        {
-          "source": "skills/harness-chain/agents/project-openai.yaml",
-          "path": "agents/openai.yaml",
-          "sha256": "a1ee5f3eafbcd69912b72f447a16bb18dddad989a060b5a3c24eaba29c0ade50"
-        }
-      ]
     }
   ],
   "contracts": [
     {
       "source": "docs/reference/setup-contract.md",
       "target": ".ezpowers/contracts/setup-contract.md",
-      "sha256": "d2a3f95ea72fbef1871d28f8e51ea15ca2f87f5ab1cfc5b9cdcc84ca8486866e"
+      "sha256": "28317c34e499b91a50f0d6466487ae134195da7038c79a8502a11523a763b7f5"
     },
     {
       "source": "docs/reference/design-architecture-contract.md",
@@ -250,22 +235,22 @@
     {
       "source": "docs/reference/frontend-design-contract.md",
       "target": ".ezpowers/contracts/frontend-design-contract.md",
-      "sha256": "616ff7eaa036db1cb1b85fc5b060bab62dc72ae11a919a8e3149e14cd5b449c9"
+      "sha256": "8ad4ebc9467b23899d78f64dada62173bb2f71b48a255a69878dc283642321e1"
     },
     {
       "source": "docs/reference/spec-contract.md",
       "target": ".ezpowers/contracts/spec-contract.md",
-      "sha256": "cdd2c6d8e9d636f8d8f3bd30b99d1342879e28bccfc8e326aecc05e8690f076f"
+      "sha256": "2cedb487cb6b238b7914032acca70967a2df8df7adfa96eecdced34dd8e310c3"
     },
     {
       "source": "docs/reference/plan-contract.md",
       "target": ".ezpowers/contracts/plan-contract.md",
-      "sha256": "e4062ebf373c851f3fcb7a7222ae902837f37ba1e4305472242e362d76dd7d5e"
+      "sha256": "ace1089b9d20fef11e4230eafef9fb3212d6a3709560e4bb8dabaf7e7892b4e7"
     },
     {
       "source": "docs/reference/verification-contract.md",
       "target": ".ezpowers/contracts/verification-contract.md",
-      "sha256": "920549187322e034964a60eb2a40e9af09d17ad80b7ba04ed491d6f855b64cb5"
+      "sha256": "d9ec5b56c9d819363494a215f42386c7f63ebf9fa14663454c0481be9bd51c15"
     },
     {
       "source": "docs/reference/documentation-contract.md",
@@ -278,14 +263,9 @@
       "sha256": "ea347b1576ff6a552c9c4f8fe4ca9ae1d590e04511cc50bca33ffe00adc41f9c"
     },
     {
-      "source": "docs/reference/harness-chain-contract.md",
-      "target": ".ezpowers/contracts/harness-chain-contract.md",
-      "sha256": "6d68ef9cbf45a50df78f051f7f01bc16f43dbf6a246fcc01842742bfdcc21899"
-    },
-    {
       "source": "docs/reference/engineering-practices-contract.md",
       "target": ".ezpowers/contracts/engineering-practices-contract.md",
-      "sha256": "d6cd127335f8c7931c541a769c617a967ef398d9ebec817a6b5b08d62b43d68e"
+      "sha256": "e51cfa2a12b300459ca48158087a22c80ce9a6278e41e5cdee82d65aede902b3"
     },
     {
       "source": "docs/reference/design-md-profile.json",

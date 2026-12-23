@@ -146,10 +146,6 @@ local checks. Execute reads the nearest mapping before changing UI. A managed
 ready graph registers both `ezpowers.docs` and `ezpowers.design`. Without a
 managed graph, a plan carries `check-project` as a plan-local static check.
 
-An explicit harness-chain UI run freezes the broad frontend artifact and every
-listed design-system file alongside spec, plan, and oracles. Any frozen input
-change produces `NEEDS_REAPPROVAL`; it is never repaired by rewriting hashes.
-
 ## Provenance and maintenance
 
 The profile records the upstream repository, pinned commit, CLI version,

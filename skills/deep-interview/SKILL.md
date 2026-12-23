@@ -1,129 +1,108 @@
 ---
 name: deep-interview
-description: Use when a user's request is vague, underspecified, solution-shaped, or explicitly asks for deep-interview, requirement clarification, "grill me", or "그릴미". Resolve stated ambiguity and consequential blind spots into a confirmed, decision-ready request, then offer to proceed, correct, or finish with the summary. Proceed resumes host work in ordinary mode or planning in active Plan Mode. Not for reviewing artifacts or small concrete edits whose scope and success are already settled.
+description: Use when a request is vague, open-shaped, or solution-shaped, when the user will be away while the work runs, or when asked for deep-interview, requirement clarification, "grill me", or "그릴미". Shows in one message what was understood, what finished looks like, and only the decisions that would change the result, each with a recommendation; the answer starts the work, or continues planning in active Plan Mode. Not for reviewing artifacts or small concrete edits whose scope and success are already settled.
 ---
 
 # Deep Interview
 
-Turn a request into a decision-ready request the user recognizes as their own.
-Find consequential unspoken assumptions as well as stated ambiguity, without
-turning the conversation into an exhaustive audit or specification.
+## Look before asking
 
-## Keep it session-only
+Read the project, the references the user named, earlier decisions, and any
+recorded corrections first. Facts are yours to find; only preferences,
+priorities, and permission are the user's. Then settle silently what could make a
+finished result wrong for this user: a reversed decision, people or systems
+touched, a step hard to undo.
 
-Keep clarification in the current conversation. Do not create or update files
-during the interview. Do not assume that any companion skill, workflow,
-runtime, contract, or project artifact exists. The interview does not dispatch
-another skill or workflow. After a proceed choice, the interview ends and the
-host resumes the approved work under its current mode, project instructions,
-and permissions.
+## Send one message
 
-## Build a grounded provisional request
+Write it in the user's language and plain words, at most 35 short
+lines. Use the user's own terms, not internal names or document numbers.
 
-1. Inspect project or artifact evidence before factual questions. Separate
-   discoverable facts from user choices; cite relevant paths, symbols, or
-   behavior rather than asking the user to rediscover facts.
-2. Maintain a provisional request covering relevant outcomes, people, systems,
-   problems, scope, non-goals, constraints, and observable success. Treat it as
-   a falsifiable hypothesis, not a user decision.
-3. Separate outcomes from proposed means. Determine whether the means is
-   required or tentative. Challenge framing only when evidence or credible
-   consequences make it material; offer the strongest alternative or tradeoff.
+1. **Understood** - two lines: the outcome and its purpose.
+2. **When it is done** - one scene: where the user opens it, what they do, and
+   what must appear.
+3. **Taken unless you object** - at most six lines, each "this (or that)": how
+   you read a word, what else you settled that they could want otherwise, what
+   stays as it is.
+4. **Your call** - at most four questions. Each of these that the request
+   leaves open stands here or, when four are taken, in part 3 with its choices,
+   however clear your recommendation is. Your own design forks come last.
+   - **Meaning** - a phrase has two readings with different results, or points
+     to a model: known examples, the project's own among them, or a named
+     one's traits.
+   - **Trouble** - the request is a complaint or a feeling: the causes you
+     found, and what else the user saw or heard.
+   - **Reach** - one place or all, and what may change: look and controls;
+     numbers and rules; who decides what; features cut or merged; earlier
+     decisions, by name. Ask even when a file or your own caution sets a limit.
+   - **Side effect** - the change also moves something they will feel
+     (difficulty, time, cost): back to the original, as now, or let it move.
+   - **Landing** - where it goes and who gets it: a copy to try, the real or
+     the published one.
 
-## Run two silent passes
+   Let the user pick several where answers combine. One line per
+   question and choice, saying what changes; include today's way, mark your
+   recommendation.
+5. **Last line** - work starts on their answer, and "as recommended" is enough.
 
-Before every question and before stopping, run both passes:
+When a shape is open (a screen, a map, a document), show two or three small
+sketches.
 
-1. **Explicit-gap pass:** Find what is unclear, multiply defined, or missing
-   such that rewriting it would invent a preference. Check each independently
-   useful part of a multi-part request.
-2. **Blind-spot pass:** Try to falsify the provisional request from outside its
-   framing. Generate context-specific candidates from hidden assumptions or
-   alternative frames; omitted people, systems, or dependencies; boundaries,
-   failure, misuse, or compatibility; and downstream or hard-to-reverse
-   consequences.
+Ask in the message itself, so that one short reply covers it. When the host or
+the caller requires a question tool, put every question in one dialog and parts
+1-3 in the text before it. Do not switch modes to obtain a question tool.
 
-Treat these as reasoning lenses, not a questionnaire. Ask about a blind spot
-only when it is both:
+Leave out parts 4 and 5 and start in the same turn when:
 
-- **plausible:** grounded in the request, available evidence, or a credible
-  domain consequence, not a bare possibility; and
-- **consequential:** its answer could materially change the outcome, scope,
-  constraints, non-goals, success, or approach.
+- nothing is left for the user to decide; or
+- the user is leaving and wants the result later. Say what you took for each
+  question, keep their earlier decisions, and name a stopping point (time,
+  attempts, or cost) and what stays undone because it needs permission.
 
-For high-stakes or hard-to-reverse decisions, a credible severe failure can be
-consequential even when uncommon. Discard settled points, discoverable facts,
-speculative trivia, and later implementation details. The internal blind-spot
-pass is mandatory; an external blind-spot question is not.
+## After the answer
 
-## Interview loop
+The answer starts the work; do not ask for another confirmation.
 
-1. Rank explicit gaps and eligible blind spots together. Select the single
-   unresolved point with the greatest combination of impact and uncertainty.
-2. Ask exactly one question, then wait for the answer. Never bundle questions.
-3. When useful, state the provisional hypothesis, why the answer matters, and
-   a recommended answer or alternative with its main tradeoff.
-4. Prefer an open question when predefined choices would anchor the answer.
-   Use choices only for real, distinct alternatives and permit free-text
-   correction.
-5. After each answer, update the provisional request without inventing a
-   preference. If the answer stays superficial, use one focused probe such as
-   an example, counterexample, hidden assumption, boundary, tradeoff, simplest
-   useful version, or reframing.
+- A question back, an objection, or "wait" is not an answer: respond, and do
+  not start. For a question the reply skips, take your recommendation.
+- After a free-text answer, say in one line what changed in your
+  understanding, then start.
+- Ask one more round only when an answer opened a new fork that changes the
+  result. Raise later forks when they come up.
+- When the request puts a document, a plan, or a mockup before the build, show
+  it once and wait before building on it; when it asks for nothing more, stop
+  there. In Plan Mode an answer continues planning only and never authorizes
+  implementation.
+- If the caller has fixed its own confirmation choices, use those.
+- Ask immediately before an action that is hard to undo, leaves this machine,
+  costs money, or touches real data, even when the goal is approved. Silence
+  and preselection are not an answer.
 
-Do not report a numerical ambiguity or risk score. Do not expose
-the candidate list or ask the user to perform the analysis. Do not implement or
-write artifacts during the interview. Use a native structured question surface
-when callable; otherwise ask one plain-text question.
+## Work at the size of the job
 
-## Stop and confirm
+- **One session or less:** do it, riskiest part first.
+- **Several sessions, several agents, or overnight:** save the understood
+  request as one page where the project keeps notes: the user's words, the
+  done scene, who decided what, and how it will be checked. Take one slice to
+  its real end before the rest.
+- **Nobody there to answer:** at a fork take your recommendation and write it
+  down. Leave anything that needs permission undone. Let the host's goal or
+  loop feature keep it going. End with one page: done, not done, decided
+  without the user, and waiting for the user.
+- Use a strict spec, plan, and certification path only when the user or the
+  project asks for it.
 
-Stop asking when:
+While editing, run the tests for what changed; run the full suite once at the
+end. Do not rerun a check whose inputs did not change; cite its result. Do not
+make a reviewer repeat the author's suite. Before a check over ten minutes,
+say what it proves. A check the project requires for completion still runs.
 
-- rewriting requires no invented user preference;
-- neither pass finds a material gap or plausible consequential blind spot;
-- all independently useful parts of the request have been checked.
+## Finish with what you saw
 
-Present **Clarified request** as a self-contained replacement in the user's
-language and voice. Include settled intent and material assumptions, non-goals,
-constraints, and success signals; omit the transcript and irrelevant rejected
-alternatives.
+Passing tests do not finish work the user will open. Open the same thing,
+perform the action from the done scene, and report four lines:
 
-Ask one question combining confirmation and continuation, with these choices
-in the user's language:
-
-- **Confirm and proceed** (recommended): in ordinary mode, carry out the
-  clarified request, including implementation and verification when requested.
-- **Correct**: revise the request and obtain confirmation again.
-- **Confirm and finish with summary**: retain the confirmed request and stop.
-
-In Plan Mode, replace the first choice with **Confirm and continue planning**
-and explicitly state that it continues planning only. Use a native structured
-question surface callable in the current mode, otherwise present the same
-choices in one plain-text question. Do not switch modes to obtain a question UI.
-Wait for the submitted answer, including with asynchronous question tools.
-Preselection, silence, and agreement with the wording alone are not permission
-to proceed; clarify the action if needed. The interview is complete only after
-explicit confirmation. Respect an explicit summary-only or stop request.
-
-## Continue according to the choice
-
-Treat **Clarified request** as the source of truth for clarified user intent,
-carrying its scope, constraints, assumptions, and success criteria forward.
-Do not repeat settled product questions.
-
-- **Ordinary-mode proceed:** end the interview and immediately resume the
-  host's normal work on the request through completion and relevant checks.
-  Do not end with only a summary or require another command; do not add a
-  second continuation question after approval. Subsequent work may write files
-  within the approved request; it does not require a particular companion
-  workflow or grant broader permissions.
-- **Plan-mode proceed:** immediately resume the host's native planning process.
-  Produce the native final plan when decision-complete, otherwise resolve only
-  remaining implementation decisions. Do not start implementation. If Plan
-  Mode is no longer active, its planning confirmation still does not authorize
-  implementation; any later execution needs its own user authorization.
-- **Correction or finish:** correction returns to clarification without work;
-  summary-only ends without execution. If the user ends the interview early,
-  provide the best current request, mark material unresolved points, and stop
-  without claiming full clarification or taking a next step.
+- **Checked:** the exact page, file, or build, with its path and time.
+- **Did:** the action.
+- **Saw:** the result, with the path of the capture or log.
+- **Not checked:** what you could not verify, and why.

@@ -145,8 +145,8 @@ existing ordinary verification evidence.
 ## T4 — Publish the 5.15.0 release surfaces in the repository
 
 - **Work.** Integrate T1–T3 and move the single manifest from
-  its v5.14.1 kit directory (commit `15bb8e7`) to
-  `project-kit/v5.15.0/manifest.json`.
+  its v5.14.1 kit directory (commit `15bb8e7`) to its v5.15.0 kit directory
+  (commit `8875549`).
   Update Claude plugin and marketplace versions and the Codex version with
   its existing timestamped `+codex.` format. Update the runtime kit path,
   validators, version assertions and live doc links, including the escaped

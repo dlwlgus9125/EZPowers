@@ -1,19 +1,19 @@
 # EZPowers Agent Guide
 
-EZPowers is a dual-host workflow plugin that keeps repository documentation,
-local supporting knowledge, project-specific intent, verification commands,
-completion evidence, and resume state in the target repository. Claude Code
-and Codex perform implementation and orchestration; EZPowers supplies the same
-local completion verdict to both.
+EZPowers is a dual-host workflow plugin for Claude Code and Codex. It helps the
+host take a request to the result the user meant, and it keeps repository
+documentation, project-specific checks, completion evidence, and resume state
+in the target repository. The hosts implement and orchestrate; EZPowers gives
+both of them the same local completion verdict.
 
 ## Start Here
 
-Read these files in order before changing this repository:
+1. This file.
+2. `PROGRESS.md`: what is in the tree, what is open, and what comes next.
 
-1. `AGENTS.md`
-2. `PROGRESS.md`
-3. `feature_list.json`
-4. `docs/INDEX.md`
+Open anything else when the task needs it. `docs/INDEX.md` lists the contracts
+and decisions, `feature_list.json` holds the acceptance criteria and evidence
+of each feature, and `docs/reports/` holds the history.
 
 Preserve user changes shown by `git status --short --branch`. Use repository
 evidence before conversation memory.
@@ -21,16 +21,19 @@ evidence before conversation memory.
 ## Current Workflow
 
 ```text
-setup (select software or planning profile) -> documentation preview/apply/lint
-      -> deep-interview (when the request is ambiguous or has a plausible
-                         consequential blind spot)
-      -> design-architecture (when technical boundaries are unsettled)
-      -> spec -> prepare-execute -> trace -> execute
+any request:
+deep-interview, when something open would change the result
+      -> one message; the user's answer starts the work
+      -> the host does the work
+      -> open the real result, then the four-line report
+      -> wrap-up, when the user ends the session
 
-explicit harness-chain:
-configure once -> feature preview -> independent oracle audit
-               -> one feature approval -> host-native loop
-               -> verify -> independent review/conditional QA -> certify
+strict path, only when the user or the project asks for a certified feature:
+design-architecture (when technical boundaries are unsettled)
+      -> spec -> prepare-execute -> trace -> execute -> verify -> certify
+
+once per project:
+setup (select software or planning profile) -> documentation preview/apply/lint
 ```
 
 Plugin invocation differs by host: Claude Code uses `/ezpowers:<name>` and
@@ -39,52 +42,45 @@ skill syntax. See `docs/reference/codex-plugin-discovery.md`.
 
 Roles are intentionally narrow:
 
-- `deep-interview`: session-only clarification that resolves stated ambiguity
-  and plausible consequential blind spots before rewriting the request; it
-  does not review artifacts, write files during the interview, or dispatch
-  another workflow. Its final choice confirms and proceeds, corrects, or ends
-  with the summary. Ordinary-mode proceed authorizes the host to perform the
-  clarified request; Plan Mode proceed continues planning only. Neither needs
-  another continuation question, and planning confirmation never becomes
-  implementation approval when the mode changes.
-- `explain-with-evidence`: implicit presentation guidance for user-facing
-  explanations and result reports. It matches the user's active conversational
-  language, omits unsupported narrative stages, and never reshapes fixed
+- `deep-interview`: one message with what was understood, what finished looks
+  like, what was decided for the user, and at most four decisions that are the
+  user's. The answer starts the work; there is no second confirmation. In Plan
+  Mode it continues planning only and never becomes implementation approval.
+  It also sizes the work and ends with the result opened as the user will open
+  it.
+- `explain-with-evidence`: implicit presentation guidance for explanations and
+  result reports. It matches the user's active conversational language, asks
+  for what was checked, done, seen, and not checked, and never reshapes fixed
   artifacts or completion verdicts.
-- `diagnose`: exact-reproduction-gated, end-to-end bug fixing by default for
-  explicit invocation or fix/debug requests. It forbids hypotheses and product
-  edits until the user's symptom has run red and been minimised, then continues
-  through a source-cause patch and original-symptom verification. If exact red
-  cannot be produced it requests the missing evidence and does not guess; only
-  an explicit analysis-only/no-edit request stops an otherwise reproducible
-  path before changes.
+- `wrap-up`: implicit and plugin-only. It closes what the session opened,
+  keeps up to three of the user's corrections in the host's memory, and at
+  most once a week offers one measured change that is applied only after a yes.
+- `diagnose`: exact-reproduction-gated bug fixing, end to end by default. It
+  forbids hypotheses and product edits until the user's symptom has run red
+  and been minimised, then continues through a source-cause patch and
+  original-symptom verification. Without exact red it requests the missing
+  evidence and does not guess; only an explicit analysis-only/no-edit request
+  stops an otherwise reproducible path before changes.
 - `codebase-design`: implicit focused advisory for deep modules, small
   interfaces, honest seams, and refactor-surviving tests.
 - `improve-codebase-architecture`: explicit-only product-code scan that
   renders a temporary offline report and explores one selected candidate; it
   does not audit the workflow harness or implement the refactor.
-- `spec`: settled decisions only, expressed as traceable acceptance criteria.
-- `prepare-execute`: criterion coverage and exact project checks.
+- `spec`: settled decisions only, about twelve observable criteria at most.
+- `prepare-execute`: criterion coverage with as few exact project checks as
+  prove it.
 - `execute`: host-native implementation followed by local verify/certify.
-- `setup --refresh`: installation repair; there is no separate reset skill.
-- `setup --project-profile software|planning`: first-install selection or an
-  explicit project-level profile switch; omission preserves legacy software
-  behavior and refresh never changes the profile implicitly.
-- `setup --refresh-docs`: explicit repository re-analysis and conflict-safe
-  documentation staging; it is a skill workflow flag, not an installer flag.
+- `setup`: first installation with `--project-profile software|planning`;
+  `--refresh` repairs or updates an installation and never changes the profile;
+  `--refresh-docs` is a skill workflow flag for conflict-safe documentation
+  staging, not an installer flag. There is no separate reset skill.
 - `wiki`: local knowledge query, capture, promotion, and pruning; candidates
   never override repository evidence, and risky operations still require
   explicit preview/approval.
-- `harness-chain`: explicit-only project questions and one-feature approval
-  for an unattended, limit-bounded run; it freezes acceptance inputs and binds
-  host-native independent review without becoming a task executor.
-
-`frontend-design` is an independent advisory skill. `hud` is an explicit,
-plugin-only global Codex utility and is never installed into a project kit.
-`teach` is an explicit, plugin-only learning utility: it keeps one topic's
-mission, resources, lessons, and learning records in the directory the user
-invokes it in, is never installed into a project kit, and adds no
-documentation, verification, completion, or workflow authority.
+- `frontend-design`: independent advisory skill. `hud`: explicit, plugin-only
+  global Codex utility. `teach`: explicit, plugin-only learning utility that
+  works in the directory the user invokes it in. Neither `hud` nor `teach`
+  adds documentation, verification, completion, or workflow authority.
 
 Before specifying a change to module/service boundaries, public interfaces,
 data ownership, cross-boundary flows, lifecycle, deployment, or verification
@@ -104,12 +100,10 @@ has explicitly approved a design-contract change.
 ## Responsibility Boundary
 
 - Claude Code or Codex owns editing, shell execution, subagents, worktrees,
-  sandboxing, general retry policy, and code review.
+  sandboxing, retries, code review, and keeping a session at work.
 - EZPowers owns the registered documentation graph, managed spec/plan data,
   project-specific argv checks, real command execution, hashed evidence,
-  certification freshness, and resume state. In an explicitly approved chain
-  it also owns frozen hashes, review challenges/receipts, hard limits, and the
-  terminal verdict.
+  certification freshness, and resume state.
 - The assurance graph is a deterministic view over those authorities. It may
   order ready check processes, but it never assigns implementation work,
   selects agents/models, or becomes a second mutable task state machine.
@@ -118,34 +112,26 @@ has explicitly approved a design-contract change.
 - `.ezpowers/wiki/` is local supporting memory, excluded from completion
   freshness, and never a canonical or completion authority.
 - Do not reintroduce model routing, shipped reviewer agents, plan-to-phase
-  conversion, numbered execution paths, or an implicit external executor.
-- A chain review uses a real host-native subagent bound at runtime; main-agent
-  prose or a bundled reviewer persona is not equivalent evidence.
-- Codex chain continuation comes only from one native goal. Claude chain
-  continuation comes only from its project Stop hook. Never run both
-  authorities for one feature, and never set Claude Code's native `/goal` for
-  a chain feature.
-- Chain host-adapter values (accepted permission modes, receipt source, Stop
-  deferral, guard matchers) follow the hosts' observed hook payloads. Change
-  them from a recorded live payload, not from documentation alone.
+  conversion, numbered execution paths, an implicit external executor, or the
+  retired harness chain (ADR 0020).
+- Hook adapter values follow the hosts' observed hook payloads. Change them
+  from a recorded live payload, not from documentation alone.
 - Do not claim identical host capabilities. Only the core EZPowers verdict is
   host-independent; hook response schemas remain thin host adapters.
 
 ## Source of Truth
 
 - Project config: `.ezpowers/config.json`
-- Explicit chain config: `.ezpowers/chain.json`
-- Feature approvals: `.ezpowers/approvals/`
 - Documentation graph: `.ezpowers/docs.json`
 - Canonical architecture: the artifact indexed by `docs/INDEX.md`
 - Local supporting knowledge: `.ezpowers/wiki/`
 - Resume/evidence pointer: `.ezpowers/state.json`
 - Runtime: `scripts/ezpowers.py`
-- Distribution manifest: `project-kit/v5.15.0/manifest.json`
+- Distribution manifest: `project-kit/v5.16.0/manifest.json`
 - Specs and plans: `docs/specs/`, `docs/plans/`
 - Canonical contracts: `docs/reference/*-contract.md`
 - Product state: `PROGRESS.md`, `feature_list.json`
-- Audit record: `docs/reports/workflow-harness-audit-2026-07-24.md`
+- Audit records and history: `docs/reports/`
 
 The installed runtime, manifest, skills, references, contracts, frontend
 readiness tool, and architecture report renderer must be self-contained.
@@ -160,6 +146,9 @@ explicit user authorization.
 
 ## Repository Verification
 
+While editing, run the tests that cover the change. Before completion, run all
+of these once on the final tree:
+
 ```powershell
 python -m unittest discover -s tests
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/check-repo.ps1
@@ -168,7 +157,7 @@ python scripts/verify-harness-kit.py
 python scripts/plugin_smoke.py --host both
 ```
 
-For a v5.15 kit or plugin release candidate, also run both three-run scheduler measurements,
+For a v5.16 kit or plugin release candidate, also run both three-run scheduler measurements,
 the three-run content-bound reuse measurement, and the five-run interleaved software
 compatibility measurement:
 

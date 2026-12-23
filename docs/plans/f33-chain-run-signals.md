@@ -1,5 +1,9 @@
 # F33 implementation plan
 
+> Retired on 2026-12-23 with the harness chain by
+> [ADR 0020](../decisions/0020-retire-the-harness-chain.md). Kept as the record of
+> its release.
+
 ## Goal and constraints
 
 Give a harness-chain run the usage line, the status fields, the one-time
@@ -23,8 +27,7 @@ spec).
    the skill, then write the two skill sentences.
 
 Expected files are `scripts/ezpowers.py`, `tests/test_harness_chain.py`,
-`tests/test_v5_workflow_surface.py`, `skills/harness-chain/SKILL.md`, and
-`docs/reference/harness-chain-contract.md`.
+`tests/test_v5_workflow_surface.py`, and the `harness-chain` skill and contract.
 
 No task authorises a change to a limit, a counter's meaning, a receipt, a
 gate, the verdict, a Codex hook response, a reviewer persona, model selection,

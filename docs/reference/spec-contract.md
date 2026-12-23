@@ -2,8 +2,24 @@
 
 This contract defines the host-independent feature acceptance artifact. A spec
 states observable claims; it does not choose an execution host, assign agents,
-or embed commands. Spec schema remains version 1 in v5.15; the assurance graph
+or embed commands. Spec schema remains version 1 in v5.16; the assurance graph
 is derived later from this criterion set plus the selected plan and config.
+
+## When To Write One
+
+A spec opens the strict path: a feature whose completion is certified from
+recorded evidence. Write one when the user or the project asks for that. Other
+work goes straight to the host, which reports what it saw.
+
+Keep it small enough to finish. These are authoring rules; the validator does
+not count criteria.
+
+- One criterion is one result someone can observe in the product, or one
+  failure that would matter. About twelve is a full feature. When more are
+  needed, split the work into features that each reach a usable end.
+- A commit that was used, a document that was updated, a file that exists, or
+  a check that already passed is not a criterion. State it in prose.
+- Link decisions, architecture, and earlier specs instead of copying them.
 
 ## Preflight
 

@@ -34,8 +34,7 @@ align the implementation. Independent frontend roots may add a nearer
 - **Primary audience:** Korean-speaking Claude Code and Codex users who know
   the project goal but do not yet know which EZPowers skill to invoke.
 - **Secondary audience:** maintainers checking the boundary between plugin
-  skills, project-installed skills, ordinary execution, and the explicit
-  harness chain.
+  skills, project-installed skills, everyday work, and the certified path.
 - **Outcome:** a reader can identify the next skill, copy the correct
   host-specific invocation, understand what artifact or verdict it produces,
   and avoid the most consequential misuse without reading every contract
@@ -71,7 +70,7 @@ An editorial reading surface combined with route-map visualization, compact
 skill cards, and host-aware command examples.
 
 - Strength: keeps prose comfortable while making the ordinary path, optional
-  branches, explicit chain, and global HUD visibly distinct.
+  branches, the certified path, and global HUD visibly distinct.
 - Tradeoff: requires disciplined color semantics and responsive flow layout so
   the map does not become decorative noise.
 
@@ -87,17 +86,15 @@ The single page contains:
    and host selector.
 2. **Invocation boundary:** plugin namespace versus installed project-local
    syntax for Claude Code and Codex.
-3. **Main workflow map:** setup, optional clarification/design branches, spec,
-   plan, execute, verify, and certify.
+3. **Main workflow map:** the everyday flow from one message to the session
+   close, and the strict path from spec to certificate on request.
 4. **Decision helper:** common user situations mapped to the first relevant
    skill.
 5. **Skill catalog:** all fifteen plugin skills with purpose, trigger, non-goal,
    output, invocation, and key caution.
-6. **Recipes:** standard feature, ambiguous request, UI feature, diagnosis,
-   architecture improvement, and explicit unattended chain.
-7. **Harness-chain map:** configure, preview/audit, one approval, native loop,
-   verification, independent gates, and terminal verdict.
-8. **Boundaries and glossary:** host ownership, local evidence, certification,
+6. **Recipes:** everyday request, unclear request, screen work, diagnosis,
+   architecture improvement, and a feature that must be certified.
+7. **Boundaries and glossary:** host ownership, local evidence, certification,
    supporting wiki memory, and global-only HUD.
 
 The page has a desktop sticky table of contents and a compact mobile header.
@@ -148,7 +145,6 @@ icon package, or webfont is introduced.
 - `skill-card`: category, scope badge, purpose, when-to-use signal, output,
   non-goal, command, and expandable operational notes.
 - `recipe`: a short ordered path with optional branches.
-- `chain-map`: approval and evidence-gated unattended sequence.
 - `boundary-callout`: do/don't pairs for responsibility and authority.
 - `footer`: source-of-truth links and document version.
 
@@ -198,8 +194,8 @@ The normative checks are:
 
 1. Open `docs/ezpowers-skills-guide.html` directly from disk with no network.
 2. Inspect at 1440×1000, 768×1024, and 390×844.
-3. Confirm the main workflow, fifteen skill cards, six recipes, and chain route
-   are all readable with no page-level horizontal overflow.
+3. Confirm the main workflow, fifteen skill cards, and six recipes are all
+   readable with no page-level horizontal overflow.
 4. Switch Claude/Codex and verify every visible command uses the correct
    plugin namespace; switch theme and verify controls remain legible.
 5. Search for a known term and a no-result term; reset the query.
@@ -223,10 +219,10 @@ Content freshness is bound to the canonical sources:
 - `skills/*/SKILL.md` for skill behavior;
 - `AGENTS.md` for the current route and responsibility boundary;
 - `docs/reference/codex-plugin-discovery.md` for host invocation;
-- `project-kit/v5.15.0/manifest.json` for plugin/project inventory.
+- `project-kit/v5.16.0/manifest.json` for plugin/project inventory.
 
 When those sources change, maintainers must review both this artifact and the
-HTML guide. The HTML presents the v5.15.0 project kit and v5.15.0 plugin catalog
+HTML guide. The HTML presents the v5.16.0 project kit and v5.16.0 plugin catalog
 rather than claiming automatic synchronization.
 
 ## Unresolved questions

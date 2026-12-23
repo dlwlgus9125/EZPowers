@@ -1,6 +1,7 @@
 # ADR 0011: Current-host chain adapter
 
-- Status: accepted
+- Status: superseded by [ADR 0020](0020-retire-the-harness-chain.md), which
+  retires the harness chain
 - Date: 2026-11-18
 - Decision owners: EZPowers maintainers
 - Related: `docs/reference/architecture.md`,

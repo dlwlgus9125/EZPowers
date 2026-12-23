@@ -10,11 +10,6 @@ Claude Code or Codex implements and reviews the plan with native capabilities.
 EZPowers decides only whether the declared project checks produced fresh,
 untampered evidence for the current workspace.
 
-When an explicitly approved `harness-chain` run matches the plan, EZPowers
-also decides whether frozen acceptance inputs are unchanged, approved attempt
-limits remain, and required host-native independent review receipts bind the
-exact evidence. It still does not implement or review code.
-
 The runtime is `.ezpowers/ezpowers.py`. No external execution service or second
 orchestration state machine participates in the completion path.
 Python 3.10 or newer is required; the runtime otherwise uses only the standard
@@ -129,9 +124,9 @@ For a valid plan, the following example shows all fields:
   has none or the plan is schema 1. A plan-v1 flow may reference a config
   check that declares `reuse`; reuse does not act there, so that check is
   listed with `reuse_declared` true and `always_executes` true. With
-  `always_executes` false, carry still depends on runtime eligibility. The
-  first verification of an approved chain run, an ineligible occurrence,
-  changed selected content, and `verify --no-reuse` still execute the check.
+  `always_executes` false, carry still depends on runtime eligibility. An
+  ineligible occurrence, changed selected content, and `verify --no-reuse`
+  still execute the check.
   The summary uses contracts to classify occurrences, without evaluating
   eligibility, listing Git files, or hashing selected check inputs.
 - `always_executes.occurrences` is the summed `occurrences` of the checks
@@ -148,7 +143,7 @@ For a valid plan, the following example shows all fields:
   its `status` (PASS or FAIL) and boolean `timed_out`. A timed-out run reports
   FAIL and `timed_out` true. Evidence from other plans remains available after
   activation switches the current plan. The search is limited to the evidence
-  directory above, which excludes chain evidence stored elsewhere.
+  directory above.
 - Reading evidence never changes `status`, `errors`, the exit code, or any
   other field; a missing, unreadable, malformed, or mismatched record only
   leaves `last_executed` `null`. Without `--activate` the command writes
@@ -288,9 +283,7 @@ when the source record satisfies all of these:
 - the source entry was really executed, passed with exit code zero, no timeout,
   and no spawn error, and recorded the same reuse key;
 - its identity fields equal the current check, and both logs exist inside that
-  run with matching hashes;
-- in a matching RUNNING harness chain, the source is bound to the same approved
-  run.
+  run with matching hashes.
 
 Only a really executed entry is a source; a carried or shared entry never is.
 An executed failure, an unkeyed result, or any result of an unstable run
@@ -377,11 +370,6 @@ producer, inspection, input, and artifact-review relations. The result records
 SHA-256 inventory, and one aggregate artifact-inventory hash. These fields are
 part of the evidence bytes and do not replace real check results or logs.
 
-For a matching chain run, the result additionally binds the chain run ID,
-approval path and SHA-256, and chain configuration SHA-256. That binding is
-part of the immutable result bytes; ordinary non-chain evidence has no
-synthetic chain field.
-
 The workspace fingerprint covers:
 
 - Git HEAD;
@@ -399,17 +387,13 @@ and installation snapshots must match.
 all-scope, and certificate artifacts. The pointer repeats the evidence hash;
 state never substitutes for the artifact it points to.
 
-Two bounded locks keep that state consistent. `.ezpowers/runtime.lock` is the
-command lock: installation, verification, certification, and every other
-state-writing command hold it for their whole run, so a second command fails
-with a busy result. `.ezpowers/state.lock` guards each read-modify-write of
-`.ezpowers/state.json`. A command holds it too, except that `verify` holds it
-only from each read of state to the save that follows. Host hooks need the
-state lock alone to bind a reviewer, keep its report, and guard frozen files,
-so those keep working while a verification runs its checks; a Stop and a
-review verdict also take the command lock. What a verification executes and
-records does not depend on them. Both lock files and the temporary file of a
-state write are excluded from the workspace fingerprint.
+One bounded lock keeps that state consistent. Installation, verification,
+certification, and every other state-writing command hold
+`.ezpowers/runtime.lock` for their whole run, so a second command fails with a
+busy result. They hold `.ezpowers/state.lock` with it, because hooks of a kit
+older than 5.16 took only that file. The completion hook reads state and
+takes no lock. Both lock files and the temporary file of a state write are
+excluded from the workspace fingerprint.
 
 ## Freshness And Tamper Detection
 
@@ -431,8 +415,8 @@ An all-scope result is fresh only when all of these hold:
 - the current installed manifest, ledger, runtime, and managed files agree with
   the recorded installed-kit identity;
 - current Git HEAD, tracked diff, and untracked digest agree;
-- when a chain run matches the plan, its run, approval, and chain hashes agree
-  and all frozen acceptance files remain unchanged;
+- the result carries no binding of the harness chain, which was retired in
+  5.16.0; a new `verify --all` replaces such evidence;
 - recorded before/after workspace and installation snapshots agree;
 - the result contains exactly every task and required check declared by the
   current plan and config;
@@ -482,14 +466,9 @@ different plan's pointers. Its state pointer must resolve to the canonical `cert
 next to that exact evidence result and match the certificate hash. It never
 executes missing checks or upgrades a stale result.
 
-For a matching RUNNING chain, certification additionally requires the
-profile's bound primary-review PASS receipt for the exact evidence hash:
-`code-review` for software or per-deliverable `artifact-review` for planning.
-It also requires a bound `adversarial-qa` PASS receipt when the approved risks
-or triggers require it.
-Those receipt pointers and the chain binding are written into the certificate.
-Success changes chain state to `CERTIFIED`. Missing review cannot be replaced
-by implementer prose; a terminal chain cannot be certified by another attempt.
+A certificate says that every declared check passed on this workspace. It
+never says that somebody reviewed the work; `trace` reports the two review
+nodes of the assurance graph as `NOT_REQUIRED`.
 
 `status` reconstructs the verdict from the active plan and stored artifacts:
 
@@ -555,8 +534,7 @@ then certify --plan <active plan>.` and one for `READY` with `Run certify
 --plan <active plan>.`
 
 The installer's `--disable-hooks` option removes the owned completion commands
-again, as `setup-contract.md` defines. A chain command is never an owned
-completion command.
+again, as `setup-contract.md` defines.
 
 Optional wiki SessionEnd hooks are a separate feature. They never read or
 change the completion verdict and are governed by `wiki-contract.md`.
@@ -585,34 +563,6 @@ The configuration wire formats differ: Claude uses a no-shell `command` plus
 `args`, while Codex uses POSIX `command` and Windows `commandWindows` strings.
 That storage difference must not change PASS/FAIL semantics. Codex project
 hooks also require project trust and review of new or changed command hooks.
-
-### Explicit harness-chain adapters
-
-Chain configuration is a separate, hash-approved operation governed by
-`harness-chain-contract.md`. It installs five project events and removes the
-runtime-owned ordinary Stop entry for that host.
-
-The shared deterministic verdict does not imply identical continuation:
-
-- Claude Stop blocks a nonterminal RUNNING stop and reports the next
-  evidence-backed action. It is that run's sole continuation authority. A Stop
-  that arrives while a background subagent is still running is a wait: it
-  neither blocks nor counts. Neither does a Stop that meets a running command
-  such as a verification.
-- Codex continuation belongs to one native goal. Codex Stop does not continue
-  a nonterminal run; at a terminal state it emits a hook-run terminal brake.
-- both hosts use SessionStart to bind installed hook identity and the current
-  session, PreToolUse as a frozen-path early guard, and SubagentStart/Stop to
-  bind and record independent review challenges. On Claude Code the permission
-  mode is read from the first later event that reports it, and a bound
-  reviewer's report may arrive through a `SubagentHandback` tool call instead
-  of SubagentStop.
-- those hooks keep working while a verification runs its checks, but a review
-  verdict is taken only under the command lock. A reviewer's stop that arrives
-  meanwhile is recorded and judged when the verification has ended.
-
-Runtime hash checks, evidence freshness, receipt sidecars, and hard counters
-remain authoritative. A hook response alone cannot certify completion.
 
 ## Integration And Frontend Evidence
 
@@ -646,7 +596,5 @@ accessibility claims still require a feature-specific deterministic oracle.
   machine evidence.
 - A host-run exercise of the application, such as Claude Code's `/verify`
   skill, is feedback and does not replace machine evidence.
-- In a chain, main-agent review prose or an unbound reviewer does not replace a
-  challenge-bound independent receipt, and a receipt does not replace checks.
 - Runtime smoke does not replace a feature-specific criterion.
 - A weaker command must not replace an approved oracle merely to obtain PASS.

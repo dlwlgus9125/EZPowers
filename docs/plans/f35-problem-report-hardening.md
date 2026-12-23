@@ -1,5 +1,9 @@
 # F35 implementation plan
 
+> Retired on 2026-12-23 with the harness chain by
+> [ADR 0020](../decisions/0020-retire-the-harness-chain.md). Kept as the record of
+> its release.
+
 ## Goal and constraints
 
 Let the frozen-file guard tell the literal reason of a `chain run report` call
@@ -30,8 +34,8 @@ the spec).
    the manifest last.
 
 Expected files are `scripts/ezpowers.py`, `tests/test_harness_chain.py`,
-`tests/test_v5_workflow_surface.py`, `skills/harness-chain/SKILL.md`,
-`docs/reference/harness-chain-contract.md`, and the release surfaces.
+`tests/test_v5_workflow_surface.py`, the `harness-chain` skill and contract,
+and the release surfaces.
 
 No task authorises a change to the stored bounds of a report, another guard
 rule, another rubric, a limit, a receipt, a gate, the verdict, a Codex hook

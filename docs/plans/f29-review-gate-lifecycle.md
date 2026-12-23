@@ -1,5 +1,9 @@
 # F29 implementation plan
 
+> Retired on 2026-12-23 with the harness chain by
+> [ADR 0020](../decisions/0020-retire-the-harness-chain.md). Kept as the record of
+> its release.
+
 ## Goal and constraints
 
 Give a pending review challenge an owner and a defined end, tell the main

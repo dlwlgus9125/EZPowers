@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "wip_limit": 1,
-  "updated_at": "2026-12-14T11:44:28Z",
+  "updated_at": "2026-12-23T11:14:15Z",
   "features": [
     {
       "id": "F11",
@@ -20,7 +20,7 @@
         "tests/test_v5_workflow_surface.py",
         "scripts/runtime_smoke.py",
         "scripts/plugin_smoke.py",
-        "project-kit/v5.15.0/manifest.json"
+        "project-kit/v5.16.0/manifest.json"
       ]
     },
     {
@@ -40,13 +40,14 @@
         "docs/reference/wiki-contract.md",
         "tests/test_ezpowers_docs_wiki.py",
         "scripts/ezpowers.py",
-        "project-kit/v5.15.0/manifest.json"
+        "project-kit/v5.16.0/manifest.json"
       ]
     },
     {
       "id": "F13",
       "title": "Explicit project-specific verified harness chain",
-      "status": "complete",
+      "status": "retired",
+      "retired_by": "docs/decisions/0020-retire-the-harness-chain.md",
       "success_criteria": [
         "The explicit harness-chain skill asks project-level questions and applies configuration and host hooks only through a hash-bound preview with one approval",
         "Every feature preview validates staged spec and plan coverage, runs its acceptance oracle against an isolated current-workspace baseline, and requires a bound independent oracle audit",
@@ -58,23 +59,21 @@
         "The v5.7 project kit exposes thirteen project skills and eleven contracts while the plugin exposes those skills plus the plugin-only hud utility"
       ],
       "evidence": [
-        "docs/reference/harness-chain-contract.md",
         "docs/decisions/0003-explicit-asymmetric-harness-chain.md",
-        "skills/harness-chain/SKILL.md",
-        "tests/test_harness_chain.py",
         "scripts/ezpowers.py",
-        "project-kit/v5.15.0/manifest.json"
+        "project-kit/v5.16.0/manifest.json"
       ]
     },
     {
       "id": "F14",
       "title": "Workflow surface audit and host compatibility hardening",
       "status": "complete",
+      "amended_by": "docs/decisions/0020-retire-the-harness-chain.md",
       "success_criteria": [
         "The 2026-07-24 audit recorded the then-current ten-plugin and nine-project catalog; F16 supersedes only those inventory counts while its retirement and host-hardening findings remain enforced",
         "Plugin Codex metadata uses namespaced invocations while project-kit metadata uses local invocations, and actual Codex skills/list loads every retained skill enabled and error-free",
         "Retired pre-v5 harness and phase files are ignored and preserved rather than migrated or interpreted",
-        "Claude 2.1.217 and Codex 0.145.0 minimums fail before host-specific hook or chain writes, and the HUD enforces the Codex minimum before installation",
+        "Claude 2.1.217 and Codex 0.145.0 minimums fail before host-specific hook writes, and the HUD enforces the Codex minimum before installation",
         "Historical archive output, duplicate root decisions, superseded project-kit manifests, and the prior audit are removed from the live repository surface",
         "Repository tests, structural checks, runtime smoke, kit verification, and both host probes pass without weakening evidence or freshness rules"
       ],
@@ -85,20 +84,20 @@
         "scripts/codex-hud.py",
         "tests/test_codex_plugin_discovery.py",
         "tests/test_ezpowers_runtime.py",
-        "tests/test_harness_chain.py",
         "tests/test_codex_hud.py",
-        "project-kit/v5.15.0/manifest.json"
+        "project-kit/v5.16.0/manifest.json"
       ]
     },
     {
       "id": "F15",
       "title": "Plan Mode-aware deep-interview continuation",
       "status": "complete",
+      "amended_by": "docs/decisions/0019-one-message-start-and-seen-finish.md",
       "success_criteria": [
-        "Deep-interview keeps clarification in the conversation, writes no artifact during the interview, and dispatches no downstream workflow; its Plan Mode confirmation grants no implementation authority",
-        "When Plan Mode is already active, the final confirmation makes continuation explicit and resumes the same host-native planning process without another command or permission question",
-        "The confirmed request remains the source of truth for clarified user intent, so planning carries its scope and success criteria forward without repeating settled product questions",
-        "Corrections, early exits, and stop requests preserve non-continuing behavior; F15's original ordinary-mode stop rule is superseded by the explicit proceed choice documented in the current skill and PROGRESS.md",
+        "Deep-interview keeps clarification in the conversation, writes no artifact before the answer, and dispatches no downstream workflow; an answer in Plan Mode grants no implementation authority",
+        "When Plan Mode is already active, the answer continues the same host-native planning process without another command or permission question",
+        "The answered message remains the source of truth for user intent, so planning carries its outcome and decisions forward without repeating settled product questions",
+        "A request for only a plan, a mockup, or a summary stops there",
         "Plugin and project metadata, canonical guidance, current project-kit hashes, and dual-host plugin manifests preserve the same transition contract"
       ],
       "evidence": [
@@ -107,7 +106,7 @@
         "tests/test_codex_plugin_discovery.py",
         "scripts/plugin_smoke.py",
         "docs/reference/codex-plugin-discovery.md",
-        "project-kit/v5.15.0/manifest.json",
+        "project-kit/v5.16.0/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -139,7 +138,7 @@
         "scripts/plugin_smoke.py",
         "tests/test_v5_workflow_surface.py",
         "tests/test_ezpowers_runtime.py",
-        "project-kit/v5.15.0/manifest.json"
+        "project-kit/v5.16.0/manifest.json"
       ]
     },
     {
@@ -162,7 +161,7 @@
         "docs/reference/engineering-practices-contract.md",
         "tests/test_v5_workflow_surface.py",
         "scripts/plugin_smoke.py",
-        "project-kit/v5.15.0/manifest.json",
+        "project-kit/v5.16.0/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -171,13 +170,14 @@
       "id": "F18",
       "title": "Decision-ready deep-interview blind-spot pass",
       "status": "complete",
+      "amended_by": "docs/decisions/0019-one-message-start-and-seen-finish.md",
       "success_criteria": [
-        "Deep-interview checks stated gaps and always performs a separate internal blind-spot pass before each question and before stopping",
+        "Deep-interview settles stated gaps and blind spots silently before it sends its one message",
         "Blind-spot candidates come from context-specific reasoning lenses and become questions only when grounded enough to be plausible and consequential enough to change the request",
-        "Evidence-backed framing challenges can recommend an alternative or tradeoff, while settled requests receive no ritual blind-spot question and the final clarified request stays concise",
-        "Clarification retains the session-only, one-question, no-artifact, and no-workflow boundaries; the final choice determines host work, planning-only continuation, correction, or summary-only completion",
+        "Evidence-backed framing challenges can recommend an alternative or tradeoff, while settled requests receive no ritual question and the message stays concise",
+        "Clarification dispatches no workflow; the answer determines host work, planning-only continuation, or a plan- or summary-only result",
         "Plugin and project metadata, canonical guidance, current project-kit hashes, and dual-host plugin manifests expose the same behavior",
-        "Contract tests enforce the two-pass and prompt-size boundaries, live advisory validation requires a consequential blind-spot question, and independent forward tests cover irreversible, general-purpose, and already-settled requests"
+        "Contract tests enforce the one-message and prompt-size boundaries, and the live advisory probe requires a marked recommendation and a consequential blind spot"
       ],
       "evidence": [
         "skills/deep-interview/SKILL.md",
@@ -186,7 +186,7 @@
         "tests/test_codex_plugin_discovery.py",
         "scripts/plugin_smoke.py",
         "docs/reference/codex-plugin-discovery.md",
-        "project-kit/v5.15.0/manifest.json",
+        "project-kit/v5.16.0/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -211,7 +211,7 @@
         "tests/test_v5_workflow_surface.py",
         "tests/test_codex_plugin_discovery.py",
         "scripts/plugin_smoke.py",
-        "project-kit/v5.15.0/manifest.json",
+        "project-kit/v5.16.0/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -239,7 +239,7 @@
         "tests/test_ezpowers_runtime.py",
         "tests/test_codex_plugin_discovery.py",
         "scripts/plugin_smoke.py",
-        "project-kit/v5.15.0/manifest.json",
+        "project-kit/v5.16.0/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -248,12 +248,13 @@
       "id": "F21",
       "title": "Maintainable DESIGN.md frontend contract",
       "status": "complete",
+      "amended_by": "docs/decisions/0020-retire-the-harness-chain.md",
       "success_criteria": [
         "Frontend design keeps the broad docs/ux/frontend-design.md contract and adds a normative DESIGN.md per independent visual brand, with the nearest declared frontend-root mapping winning without merging",
         "A pinned offline profile selectively adopts Google design.md alpha tokens, sections, references, lint, diff, and review semantics without adding export, code generation, runtime network access, or an automatic upstream migration",
         "The self-contained design-md tool validates deterministic frontmatter, token references, values, sections, contrast, project-safe mappings, and regressions; an exact locally installed official CLI is only an optional no-install cross-check",
         "Managed documentation preview, apply, lint, adoption, backup, and profile migration retain explicit ownership, while a ready graph installs the profile and tools and registers the exact ezpowers.design check",
-        "New UI specs carry strict design_context, plans and execution retain mapped checks, and harness-chain approvals freeze the broad artifact plus every applicable DESIGN.md so changes require reapproval",
+        "New UI specs carry strict design_context, and plans and execution retain mapped checks",
         "The current EZPowers guide maps its existing CSS tokens without a visual redesign, and v5.7.0 plugin metadata, contracts, skills, tests, and the project-kit manifest expose the same maintainable workflow"
       ],
       "evidence": [
@@ -269,8 +270,7 @@
         "tests/test_design_md.py",
         "tests/test_ezpowers_docs_wiki.py",
         "tests/test_ezpowers_runtime.py",
-        "tests/test_harness_chain.py",
-        "project-kit/v5.15.0/manifest.json",
+        "project-kit/v5.16.0/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -279,26 +279,24 @@
       "id": "F22",
       "title": "Portable architecture artifact lifecycle",
       "status": "complete",
+      "amended_by": "docs/decisions/0020-retire-the-harness-chain.md",
       "success_criteria": [
         "Setup discovers and preserves existing canonical architecture documents, creates no duplicate, and hands a missing evidence-required artifact to design-architecture instead of synthesizing plausible prose",
         "A new primary artifact defaults to conventional root ARCHITECTURE.md and uses tool-neutral Markdown with applicable C4/arc42 concerns, real code mappings, decisions, verification strategy, risks, and explicit maintenance triggers",
         "Design-architecture owns semantic creation and structural updates before spec, while specs state architecture impact and behavior-preserving work avoids documentation churn",
         "Documentation preview/apply/lint retains ownership, link, and managed-byte integrity without claiming semantic freshness or adding a second architecture manifest, checker, review state, or CI patcher",
-        "A selected harness-chain design_architecture stage requires and freezes one or more architecture artifacts; missing files fail preview and post-approval changes require reapproval",
         "The v5.7.0 dual-host distribution, current EZPowers architecture, ADR, contracts, skills, runtime, and tests expose the same lifecycle without changing skill, contract, or tool counts"
       ],
       "evidence": [
         "docs/reference/architecture.md",
         "docs/reference/documentation-contract.md",
         "docs/reference/design-architecture-contract.md",
-        "docs/reference/harness-chain-contract.md",
         "docs/decisions/0006-architecture-artifact-lifecycle.md",
         "skills/setup/SKILL.md",
         "skills/design-architecture/SKILL.md",
         "scripts/ezpowers.py",
         "tests/test_ezpowers_docs_wiki.py",
-        "tests/test_harness_chain.py",
-        "project-kit/v5.15.0/manifest.json",
+        "project-kit/v5.16.0/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -307,12 +305,12 @@
       "id": "F23",
       "title": "Evidence-gated assurance graph and safe parallel verification",
       "status": "complete",
+      "amended_by": "docs/decisions/0020-retire-the-harness-chain.md",
       "success_criteria": [
         "Schema-v1 plans and configs remain readable, are not rewritten, and execute checks serially in declaration order",
         "Plan-v2 validation rejects missing, duplicate, unknown, self-referential, and cyclic dependencies and derives a deterministic typed assurance graph, hash, and topological waves",
         "Only explicitly safe non-conflicting check occurrences overlap within the worker cap; resource locks, same-check locks, unsafe barriers, task waves, and the required-check phase remain enforceable",
         "Plan-v2 evidence and certificates bind the current graph and retain exact command, log, workspace, tamper, timeout, spawn-failure, and cleanup semantics",
-        "Ordinary and staged-chain flows share normalization, new approvals freeze the graph hash, and refreshed nonterminal legacy approvals require reapproval",
         "Three matched fixture and repository runs preserve equivalent outcomes and improve median wall time by at least 30 percent",
         "The paper evaluation, ADR, architecture, contracts, guide, manifests, runtime smoke, repository checks, and actual Claude and Codex discovery expose the same bounded behavior"
       ],
@@ -324,13 +322,11 @@
         "docs/reference/architecture.md",
         "docs/reference/plan-contract.md",
         "docs/reference/verification-contract.md",
-        "docs/reference/harness-chain-contract.md",
         "scripts/ezpowers.py",
         "scripts/benchmark_parallel_verification.py",
         "tests/test_assurance_graph.py",
-        "tests/test_harness_chain.py",
         "tests/test_repo_check.py",
-        "project-kit/v5.15.0/manifest.json",
+        "project-kit/v5.16.0/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -339,13 +335,13 @@
       "id": "F24",
       "title": "Planning-artifact project profile",
       "status": "complete",
+      "amended_by": "docs/decisions/0020-retire-the-harness-chain.md",
       "success_criteria": [
         "Existing software config and plan v1/v2 behavior, graph hashes, code-review gates, check order, evidence, and public validation results remain compatible",
-        "Setup explicitly selects or migrates a project-level software or planning profile, preserves it on refresh, and invalidates stale completion and active-chain approval on change",
+        "Setup explicitly selects or migrates a project-level software or planning profile, preserves it on refresh, and invalidates stale completion on change",
         "Planning config and plan v3 fail closed and model byte-hashed inputs, logical multi-file deliverables, exact criterion coverage, and direct or inspected review sources without a format whitelist",
         "Planning verification binds every declared input and output byte hash, including Git-ignored files, while project-owned exact checks reject missing or mutated deliverables",
         "Planning trace, evidence, certificates, approvals, freshness, and assurance nodes bind the profile, artifacts, commands, and inspection logs without weakening tamper rules",
-        "The explicit planning harness chain freezes binary inputs and certifies only after every logical deliverable receives a bound artifact-review PASS plus conditional QA",
         "A failed artifact review requires byte changes in every failed logical deliverable and a fresh all-scope PASS before review can repeat",
         "The v5.8 contracts, skills, guide, manifests, product state, project kit, and Claude and Codex discovery surfaces expose the same profile behavior without new validators, executors, or catalog entries",
         "Five interleaved baseline and candidate runs preserve equivalent software outputs within five percent median regression while both scheduler benchmarks retain at least thirty percent improvement"
@@ -357,12 +353,10 @@
         "docs/reference/architecture.md",
         "docs/reference/plan-contract.md",
         "docs/reference/verification-contract.md",
-        "docs/reference/harness-chain-contract.md",
         "scripts/ezpowers.py",
         "scripts/benchmark_software_profile.py",
         "tests/test_planning_profile.py",
-        "tests/test_harness_chain.py",
-        "project-kit/v5.15.0/manifest.json",
+        "project-kit/v5.16.0/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -395,7 +389,7 @@
         "tests/test_v5_workflow_surface.py",
         "tests/test_ezpowers_runtime.py",
         "tests/test_codex_plugin_discovery.py",
-        "project-kit/v5.15.0/manifest.json",
+        "project-kit/v5.16.0/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -404,13 +398,13 @@
       "id": "F26",
       "title": "Content-bound check reuse",
       "status": "complete",
+      "amended_by": "docs/decisions/0020-retire-the-harness-chain.md",
       "success_criteria": [
         "A project whose checks declare no reuse keeps its validation, trace, evidence, certificate, and state shapes, its execution counts, and its verdicts",
         "The optional reuse declaration is validated fail-closed, is rejected on schema-1 checks, and joins the check contract and assurance-graph hash only when present",
         "A declared check is carried only from a really executed PASS of the same contract, selected content, and installed kit in a stable run; changed content, a changed contract, an ineligible selection, an earlier failure, an invalid source record, or --no-reuse executes it",
         "A declared check executes at most once per verification run while undeclared repeated checks keep executing once per occurrence",
         "Freshness and certification accept valid reuse records, reject altered or incomplete ones without rehashing inputs, and the certificate lists every carried occurrence with its source run",
-        "A harness chain carries only within its approved run, never in the baseline, rejects a reuse-declared oracle check that omits its oracle file, and keeps gate, rework, and limit behavior",
         "The planning profile binds the declared artifact inventory into the reuse key, including Git-ignored deliverables",
         "On an installed fixture, re-verification after a change that affects only some checks is at least 50 percent faster by three-run median than a forced full run with equal outcomes",
         "Contracts, skills, product documents, the Korean guide, the 5.10.0 manifests, and both host discovery surfaces describe the same behavior"
@@ -421,13 +415,12 @@
         "docs/plans/f26-check-reuse.md",
         "scripts/ezpowers.py",
         "tests/test_check_reuse.py",
-        "tests/test_harness_chain.py",
         "tests/test_planning_profile.py",
         "tests/test_v5_workflow_surface.py",
         "scripts/benchmark_check_reuse.py",
         "scripts/runtime_smoke.py",
         "docs/reference/verification-contract.md",
-        "project-kit/v5.15.0/manifest.json",
+        "project-kit/v5.16.0/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -435,7 +428,8 @@
     {
       "id": "F27",
       "title": "Current-host chain adapter alignment and verification guidance",
-      "status": "complete",
+      "status": "retired",
+      "retired_by": "docs/decisions/0020-retire-the-harness-chain.md",
       "success_criteria": [
         "The chain handshake takes the permission mode from the first hook event of the session that reports one, and a running chain whose session has not reported a mode is not moved to NEEDS_REAPPROVAL",
         "Claude Code is accepted as unattended-capable in auto, dontAsk, or bypassPermissions while the Codex accepted modes are unchanged",
@@ -453,12 +447,10 @@
         "docs/specs/f27-host-flow-alignment.md",
         "docs/plans/f27-host-flow-alignment.md",
         "scripts/ezpowers.py",
-        "tests/test_harness_chain.py",
         "tests/test_v5_workflow_surface.py",
-        "docs/reference/harness-chain-contract.md",
         "docs/reference/verification-contract.md",
         "docs/reference/codex-plugin-discovery.md",
-        "project-kit/v5.15.0/manifest.json",
+        "project-kit/v5.16.0/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -484,7 +476,7 @@
         "docs/reference/verification-contract.md",
         "docs/reference/setup-contract.md",
         "docs/reference/codex-plugin-discovery.md",
-        "project-kit/v5.15.0/manifest.json",
+        "project-kit/v5.16.0/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -492,7 +484,8 @@
     {
       "id": "F29",
       "title": "Review gate lifecycle",
-      "status": "complete",
+      "status": "retired",
+      "retired_by": "docs/decisions/0020-retire-the-harness-chain.md",
       "success_criteria": [
         "After a rejected review receipt the Stop reason, the run status next action, and the chain gate begin answer state the rejection, a one-line ASCII reason, and the next step, and none of them asks for another reviewer while one is bound",
         "An oracle audit cannot begin while a run is PENDING_LOOP or RUNNING, can begin directly after an emergency stop, and a rejected oracle-audit receipt never counts against a run",
@@ -509,11 +502,8 @@
         "docs/specs/f29-review-gate-lifecycle.md",
         "docs/plans/f29-review-gate-lifecycle.md",
         "scripts/ezpowers.py",
-        "tests/test_harness_chain.py",
         "tests/test_v5_workflow_surface.py",
-        "docs/reference/harness-chain-contract.md",
-        "skills/harness-chain/SKILL.md",
-        "project-kit/v5.15.0/manifest.json",
+        "project-kit/v5.16.0/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -521,7 +511,8 @@
     {
       "id": "F30",
       "title": "Hooks during verification",
-      "status": "complete",
+      "status": "retired",
+      "retired_by": "docs/decisions/0020-retire-the-harness-chain.md",
       "success_criteria": [
         "A bound reviewer's report that arrives while a real verify runs its check becomes a receipt once that verify has ended, with no review failure and no abandon",
         "While the check still runs no verdict is taken: the report is stored on the challenge and no receipt or counter changes",
@@ -539,13 +530,10 @@
         "docs/specs/f30-hooks-during-verification.md",
         "docs/plans/f30-hooks-during-verification.md",
         "scripts/ezpowers.py",
-        "tests/test_harness_chain.py",
         "tests/test_v5_workflow_surface.py",
         "docs/reference/verification-contract.md",
         "docs/reference/setup-contract.md",
-        "docs/reference/harness-chain-contract.md",
-        "skills/harness-chain/SKILL.md",
-        "project-kit/v5.15.0/manifest.json",
+        "project-kit/v5.16.0/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -554,13 +542,13 @@
       "id": "F31",
       "title": "Session-scoped completion hook",
       "status": "complete",
+      "amended_by": "docs/decisions/0020-retire-the-harness-chain.md",
       "success_criteria": [
         "On Claude Code a Stop of a session whose freshness bindings equal its startup baseline is not blocked for a STALE or READY project and answers with a notice",
         "A session with no or a malformed baseline, a changed tracked or untracked file, Git HEAD, installed runtime, Git-ignored planning deliverable, or active plan is blocked, a FAIL status always blocks, and Codex blocks as before",
         "A baseline is stored only for a SessionStart with source startup, once per session id, as one file under the worktree's Git directory, and changes neither git status, the state file, the status, nor the workspace fingerprint",
         "A STALE or READY block reason ends with the verify and certify commands for the active plan",
         "The installer writes the owned Claude SessionStart entry, adds it on refresh where the owned Stop entry exists, and --disable-hooks removes only the owned completion handlers, also when they share a group with other handlers",
-        "A chain hook entry is never a completion entry, and chain config apply removes the owned completion entries of its host",
         "The verification and setup contracts, the architecture artifact, and ADR 0015 state the same rules"
       ],
       "evidence": [
@@ -569,7 +557,6 @@
         "docs/plans/f31-session-scoped-completion-hook.md",
         "scripts/ezpowers.py",
         "tests/test_ezpowers_runtime.py",
-        "tests/test_harness_chain.py",
         "tests/test_planning_profile.py",
         "tests/test_v5_workflow_surface.py",
         "docs/reference/verification-contract.md",
@@ -598,7 +585,7 @@
         "docs/reference/spec-contract.md",
         "docs/reference/plan-contract.md",
         "tests/test_v5_workflow_surface.py",
-        "project-kit/v5.15.0/manifest.json",
+        "project-kit/v5.16.0/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -606,7 +593,8 @@
     {
       "id": "F33",
       "title": "Chain run signals",
-      "status": "complete",
+      "status": "retired",
+      "retired_by": "docs/decisions/0020-retire-the-harness-chain.md",
       "success_criteria": [
         "A Claude Stop that continues a chain run ends its reason with the run's counters against the approved limits, and chain run status returns limits beside counters on both hosts",
         "The first Claude Stop after a run on that host ended FAILED answers with a one-time notice of the terminal reason that does not block; other terminal states and every Codex answer are unchanged",
@@ -620,10 +608,7 @@
         "docs/specs/f33-chain-run-signals.md",
         "docs/plans/f33-chain-run-signals.md",
         "scripts/ezpowers.py",
-        "skills/harness-chain/SKILL.md",
-        "tests/test_harness_chain.py",
         "tests/test_v5_workflow_surface.py",
-        "docs/reference/harness-chain-contract.md",
         "docs/reference/architecture.md",
         "docs/reference/codex-plugin-discovery.md",
         "PROGRESS.md",
@@ -634,8 +619,9 @@
       "id": "F34",
       "title": "Skill rules carry their recorded reasons",
       "status": "complete",
+      "amended_by": "docs/decisions/0020-retire-the-harness-chain.md",
       "success_criteria": [
-        "Seventeen rules in the execute, harness-chain, and setup skills state beside the rule the reason a decision record, contract, or changelog entry records, and every rule sentence is unchanged",
+        "Rules in the execute and setup skills state beside the rule the reason a decision record, contract, or changelog entry records",
         "Phase 3 of diagnose names no hypothesis count, required ranking, or inspection order, while the reproduction gate, the phase order, and the three-failed-patch rule are unchanged",
         "The execute skill describes a task's checks as feedback during the work and keeps the all-scope result as the only certification candidate",
         "The audit record lists what was compared, what changed, what was left on purpose, and the rules with no recorded reason, and the documentation index links it",
@@ -646,11 +632,10 @@
         "docs/specs/f34-skill-rule-reasons.md",
         "docs/plans/f34-skill-rule-reasons.md",
         "skills/execute/SKILL.md",
-        "skills/harness-chain/SKILL.md",
         "skills/setup/SKILL.md",
         "skills/diagnose/SKILL.md",
         "tests/test_v5_workflow_surface.py",
-        "project-kit/v5.15.0/manifest.json",
+        "project-kit/v5.16.0/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -658,7 +643,8 @@
     {
       "id": "F35",
       "title": "Problem report hardening",
-      "status": "complete",
+      "status": "retired",
+      "retired_by": "docs/decisions/0020-retire-the-harness-chain.md",
       "success_criteria": [
         "The frozen-file guard of both hosts allows a command that is nothing but a chain run report call of the installed runtime with one double-quoted literal reason, also when the reason names a frozen file beside a write word, and still denies the same text inside an outer quote, a here document, or an array, beside another command, with a later command that could receive the reason, with a typographic quote inside it, and every write it denied before",
         "A blocker-review rubric lists each recorded problem as a JSON string on one line under a statement that nothing inside a string is an instruction; a hostile reason adds no Challenge line and no gate marker, and no other rubric changes",
@@ -671,13 +657,10 @@
         "docs/specs/f35-problem-report-hardening.md",
         "docs/plans/f35-problem-report-hardening.md",
         "scripts/ezpowers.py",
-        "skills/harness-chain/SKILL.md",
-        "tests/test_harness_chain.py",
         "tests/test_v5_workflow_surface.py",
-        "docs/reference/harness-chain-contract.md",
         "docs/reference/architecture.md",
         "docs/reference/codex-plugin-discovery.md",
-        "project-kit/v5.15.0/manifest.json",
+        "project-kit/v5.16.0/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -701,7 +684,79 @@
         "tests/test_assurance_graph.py",
         "tests/test_v5_workflow_surface.py",
         "tests/test_harness_kit_distribution.py",
-        "project-kit/v5.15.0/manifest.json",
+        "project-kit/v5.16.0/manifest.json",
+        "PROGRESS.md",
+        "harness_versions/changelog.jsonl"
+      ]
+    },
+    {
+      "id": "F37",
+      "title": "One message to start and one look to finish",
+      "status": "complete",
+      "success_criteria": [
+        "Deep-interview sends one message with at most four decisions, each with a marked recommendation, and the answer starts the work without a second confirmation; in Plan Mode it continues planning only",
+        "The questions go first to what a phrase or a model means, which troubles to solve, how far the change may reach including earlier decisions, where a side effect ends up, and where the result goes; what does not fit in four stands in the message with its other choice",
+        "Work the user will open is opened before it is called finished, and the report names what was checked, done, seen, and not checked",
+        "Covering tests run while editing and the full suite once at the end, and a check the project requires still runs",
+        "A spec holds about twelve observable criteria, and the strict path runs only when the user or the project asks for it",
+        "In matched runs on the same recorded requests the new skill stops the user less often than v5.15.0 and brings up at least as many of the recorded decisions"
+      ],
+      "evidence": [
+        "docs/decisions/0019-one-message-start-and-seen-finish.md",
+        "skills/deep-interview/SKILL.md",
+        "skills/explain-with-evidence/SKILL.md",
+        "skills/execute/SKILL.md",
+        "skills/spec/SKILL.md",
+        "skills/prepare-execute/SKILL.md",
+        "docs/reference/spec-contract.md",
+        "tests/test_v5_workflow_surface.py",
+        "PROGRESS.md",
+        "harness_versions/changelog.jsonl"
+      ]
+    },
+    {
+      "id": "F38",
+      "title": "Session close that learns",
+      "status": "complete",
+      "success_criteria": [
+        "Wrap-up is plugin-only and may be matched from its description on both hosts; the project kit, runtime, and manifest hashes contain none of its files",
+        "It closes only what the session opened, keeps at most three corrections in the host's own memory, and shows them instead when no writable memory exists",
+        "A correction that had to be repeated is saved like the others and is the first offer when a review is due",
+        "At most once a week it makes at most one offer from the measured numbers and changes nothing before a yes",
+        "The weekly script reads only local session logs, makes no network request, skips and counts damaged records, and its state file never holds conversation text or command lines"
+      ],
+      "evidence": [
+        "docs/decisions/0019-one-message-start-and-seen-finish.md",
+        "skills/wrap-up/SKILL.md",
+        "scripts/session-review.py",
+        "tests/test_session_review.py",
+        "tests/test_codex_plugin_discovery.py",
+        "PRIVACY.md",
+        "PROGRESS.md",
+        "harness_versions/changelog.jsonl"
+      ]
+    },
+    {
+      "id": "F39",
+      "title": "Harness chain retirement",
+      "status": "complete",
+      "success_criteria": [
+        "The plugin exposes fifteen skills and the project kit installs twelve skills, ten contracts, and three tools, without the harness-chain skill, contract, hooks, or commands",
+        "Validation and trace output of plans that never used a chain stays byte-identical, and so does the assurance-graph hash",
+        "Refreshing a project that had a chain removes only handlers that are still what the chain wrote, removes the retired files and the folders they leave empty, closes an unfinished run, and names what it changed",
+        "Refreshing a project that never had a chain does not depend on the shape of its host files, and a host file that cannot be written leaves a complete kit",
+        "Evidence that carries a chain binding never certifies and never reports fresh, and a new all-scope verification replaces it",
+        "A session that started before the refresh gets an empty answer from its old hook, and every other chain command fails with one sentence that names the replacement",
+        "The 5.16.0 plugin, marketplace, Codex, and single project-kit manifests agree and no older kit manifest remains"
+      ],
+      "evidence": [
+        "docs/decisions/0020-retire-the-harness-chain.md",
+        "docs/reference/architecture.md",
+        "docs/reference/setup-contract.md",
+        "docs/reference/verification-contract.md",
+        "scripts/ezpowers.py",
+        "tests/test_chain_retirement.py",
+        "tests/test_ezpowers_runtime.py",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]

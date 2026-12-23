@@ -15,13 +15,13 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
             return " ".join((REPO_ROOT / path).read_text(encoding="utf-8").split()).lower()
 
         verification = text("docs/reference/verification-contract.md")
-        for phrase in ("sessionstart", "startup", "ezpowers-sessions/", "git directory", "status of `fail`", "run verify --plan", "run certify --plan", "--disable-hooks", "chain command is never an owned completion command"):
+        for phrase in ("sessionstart", "startup", "ezpowers-sessions/", "git directory", "status of `fail`", "run verify --plan", "run certify --plan", "--disable-hooks"):
             self.assertIn(phrase, verification)
         setup = text("docs/reference/setup-contract.md")
-        for phrase in ("--disable-hooks", "chain command is never an owned completion command", "sessionstart"):
+        for phrase in ("--disable-hooks", "sessionstart"):
             self.assertIn(phrase, setup)
         architecture = text("docs/reference/architecture.md")
-        for phrase in ("sessionstart", "starts fresh", "git directory", "invalid status is blocked", "block reason ends with the runtime commands", "remove the owned completion entries", "chain hook entry is never a completion entry"):
+        for phrase in ("sessionstart", "starts fresh", "git directory", "invalid status is blocked", "block reason ends with the runtime commands", "remove the owned completion entries"):
             self.assertIn(phrase, architecture)
         decision = text("docs/decisions/0015-session-scoped-completion-hook.md")
         for phrase in ("startup", "ezpowers-sessions/", "`fail`", "--disable-hooks", "chain hook entry is never a completion entry"):
@@ -42,7 +42,7 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
             "hud",
             "teach",
             "wiki",
-            "harness-chain",
+            "wrap-up",
             "improve-codebase-architecture",
         }
         actual = {path.name for path in (REPO_ROOT / "skills").iterdir() if path.is_dir()}
@@ -51,7 +51,7 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
             self.assertTrue((REPO_ROOT / "skills" / name / "SKILL.md").is_file())
             self.assertTrue((REPO_ROOT / "skills" / name / "agents" / "openai.yaml").is_file())
             self.assertEqual(
-                name not in {"hud", "teach"},
+                name not in {"hud", "teach", "wrap-up"},
                 (
                     REPO_ROOT
                     / "skills"
@@ -61,51 +61,68 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
                 ).is_file(),
             )
 
-    def test_deep_interview_contract_finds_consequential_blind_spots_without_bloat(self) -> None:
+    def test_deep_interview_sends_one_message_and_the_answer_starts_the_work(self) -> None:
         skill = (REPO_ROOT / "skills" / "deep-interview" / "SKILL.md").read_text(encoding="utf-8")
         normalized_skill = " ".join(skill.split())
+        sections = [
+            skill.index(heading)
+            for heading in (
+                "## Look before asking",
+                "## Send one message",
+                "## After the answer",
+                "## Work at the size of the job",
+                "## Finish with what you saw",
+            )
+        ]
+        self.assertEqual(sections, sorted(sections))
         for phrase in (
-            "current conversation",
-            "decision-ready request",
-            "stated ambiguity",
-            "Explicit-gap pass",
-            "Blind-spot pass",
-            "Before every question and before stopping",
-            "Try to falsify",
-            "alternative frames",
-            "omitted people, systems, or dependencies",
-            "failure, misuse, or compatibility",
-            "hard-to-reverse consequences",
-            "reasoning lenses, not a questionnaire",
-            "bare possibility",
-            "internal blind-spot pass is mandatory",
-            "external blind-spot question is not",
-            "Rank explicit gaps and eligible blind spots together",
-            "exactly one question",
-            "recommended answer or alternative",
-            "numerical ambiguity or risk score",
-            "Do not expose the candidate list",
-            "Clarified request",
-            "explicit confirmation",
-            "native structured question surface",
-            "plain-text question",
-            "Do not create or update",
-            "Confirm and continue planning",
-            "Confirm and proceed",
-            "Confirm and finish with summary",
-            "do not add a second continuation question",
-            "source of truth for clarified user intent",
-            "immediately resume the host's native planning process",
-            "Do not repeat settled product questions",
-            "native final plan",
-            "Plan Mode is no longer active",
+            # what is asked, and what is not
+            "Facts are yours to find; only preferences, priorities, and permission are the user's",
+            "what could make a finished result wrong for this user: a reversed decision, "
+            "people or systems touched, a step hard to undo",
+            "at most four questions. Each of these that the request leaves open stands here or, "
+            "when four are taken, in part 3 with its choices, however clear your recommendation is",
+            "**Meaning** - a phrase has two readings with different results, or points to a model",
+            "**Trouble** - the request is a complaint or a feeling: the causes you found, "
+            "and what else the user saw or heard",
+            "**Reach** - one place or all, and what may change: look and controls; numbers and rules; "
+            "who decides what; features cut or merged; earlier decisions, by name",
+            "Ask even when a file or your own caution sets a limit",
+            "**Side effect** - the change also moves something they will feel (difficulty, time, cost): "
+            "back to the original, as now, or let it move",
+            "**Landing** - where it goes and who gets it: a copy to try, the real or the published one",
+            "Your own design forks come last",
+            "Let the user pick several where answers combine",
+            "include today's way, mark your recommendation",
+            "at most six lines, each \"this (or that)\": how you read a word, "
+            "what else you settled that they could want otherwise, what stays as it is",
+            "show two or three small sketches",
+            # how it is asked
+            "Leave out parts 4 and 5 and start in the same turn when: "
+            "- nothing is left for the user to decide; or "
+            "- the user is leaving and wants the result later",
+            "keep their earlier decisions, and name a stopping point",
+            "what stays undone because it needs permission",
+            "put every question in one dialog and parts 1-3 in the text before it",
+            "Do not switch modes to obtain a question tool",
+            # what the answer allows
+            "The answer starts the work; do not ask for another confirmation",
+            "A question back, an objection, or \"wait\" is not an answer: respond, and do not start",
+            "For a question the reply skips, take your recommendation",
+            "puts a document, a plan, or a mockup before the build, show it once and wait before building on it",
+            "In Plan Mode an answer continues planning only and never authorizes implementation",
+            "If the caller has fixed its own confirmation choices, use those",
+            "hard to undo, leaves this machine, costs money, or touches real data, even when the goal is approved",
+            "Silence and preselection are not an answer",
+            "Leave anything that needs permission undone",
+            # how the work goes and ends
+            "only when the user or the project asks for it",
+            "run the full suite once at the end",
+            "A check the project requires for completion still runs",
+            "Passing tests do not finish work the user will open",
+            "**Not checked:** what you could not verify, and why",
         ):
             self.assertIn(phrase, normalized_skill)
-        self.assertIn(
-            "Do not assume that any companion skill, workflow, runtime, "
-            "contract, or project artifact exists",
-            normalized_skill,
-        )
         for plugin_specific_handoff in (
             "`design-architecture`",
             "`spec`",
@@ -119,11 +136,12 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
             "deep-interview should strengthen reasoning by restructuring, not prompt bloat",
         )
         for phrase in (
+            "exactly one question",
+            "one question at a time",
+            "Confirm and proceed",
             "stress-test mode",
             "docs/interviews",
             "references/context-format.md",
-            "## Stress-test",
-            "Write the decision brief",
         ):
             self.assertNotIn(phrase, normalized_skill)
         self.assertFalse(
@@ -144,17 +162,16 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
                 / "agents"
                 / metadata_name
             ).read_text(encoding="utf-8")
-            self.assertIn("one question at a time", metadata)
+            self.assertIn("in one message", metadata)
             self.assertIn("consequential blind spots", metadata)
-            self.assertIn("continue planning", metadata)
-            self.assertIn("Plan Mode", metadata)
-            self.assertIn("If I choose to proceed", metadata)
-            self.assertIn("ordinary mode", metadata)
-            self.assertIn("proceed, correct, or finish with the summary", metadata)
+            self.assertIn("each with a recommendation", metadata)
+            self.assertIn("My answer starts the work in ordinary mode", metadata)
+            self.assertIn("continues planning in Plan Mode", metadata)
+            self.assertNotIn("one question at a time", metadata)
             self.assertNotIn("stress-test", metadata)
 
         manifest = json.loads(
-            (REPO_ROOT / "project-kit" / "v5.15.0" / "manifest.json").read_text(
+            (REPO_ROOT / "project-kit" / "v5.16.0" / "manifest.json").read_text(
                 encoding="utf-8"
             )
         )
@@ -178,7 +195,7 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
         self.assertFalse((REPO_ROOT / "harness-kit").exists())
         self.assertFalse((REPO_ROOT / "phases").exists())
         self.assertFalse((REPO_ROOT / ".harness").exists())
-        self.assertTrue((REPO_ROOT / "project-kit" / "v5.15.0" / "manifest.json").is_file())
+        self.assertTrue((REPO_ROOT / "project-kit" / "v5.16.0" / "manifest.json").is_file())
         self.assertTrue((REPO_ROOT / ".ezpowers" / "config.json").is_file())
         self.assertTrue((REPO_ROOT / ".ezpowers" / "state.json").is_file())
 
@@ -203,9 +220,6 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
         spec = (
             REPO_ROOT / "docs" / "reference" / "spec-contract.md"
         ).read_text(encoding="utf-8")
-        chain = (
-            REPO_ROOT / "docs" / "reference" / "harness-chain-contract.md"
-        ).read_text(encoding="utf-8")
         decision = (
             REPO_ROOT
             / "docs"
@@ -218,53 +232,58 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
         self.assertIn("leave the graph `incomplete`", documentation)
         self.assertIn("`Maintenance` section", architecture)
         self.assertIn("`Architecture impact` statement", spec)
-        self.assertIn("role `architecture`", chain)
         self.assertIn("Do not add a second architecture manifest", decision)
         self.assertFalse((REPO_ROOT / "architecture-check.json").exists())
         self.assertFalse((REPO_ROOT / "scripts" / "architecture-check.py").exists())
 
-    def test_harness_chain_is_explicit_asymmetric_and_project_installed(
-        self,
-    ) -> None:
-        skill = (
-            REPO_ROOT / "skills" / "harness-chain" / "SKILL.md"
-        ).read_text(encoding="utf-8")
-        metadata = (
-            REPO_ROOT
-            / "skills"
-            / "harness-chain"
-            / "agents"
-            / "openai.yaml"
-        ).read_text(encoding="utf-8")
-        contract = (
-            REPO_ROOT / "docs" / "reference" / "harness-chain-contract.md"
-        ).read_text(encoding="utf-8")
-        manifest = json.loads(
-            (
-                REPO_ROOT
-                / "project-kit"
-                / "v5.15.0"
-                / "manifest.json"
-            ).read_text(encoding="utf-8")
-        )
+    def test_retired_harness_chain_is_stated_in_every_authority(self) -> None:
+        def text(*parts: str) -> str:
+            return " ".join(
+                REPO_ROOT.joinpath(*parts).read_text(encoding="utf-8").split()
+            )
 
-        self.assertIn("disable-model-invocation: true", skill)
-        self.assertIn("allow_implicit_invocation: false", metadata)
-        self.assertIn("one native Codex goal", contract)
-        self.assertIn("sole continuation loop", contract)
-        self.assertIn("NEEDS_REAPPROVAL", contract)
-        self.assertIn("bound independent", contract)
-        self.assertEqual(13, len(manifest["skills"]))
-        self.assertEqual(11, len(manifest["contracts"]))
-        self.assertEqual(3, len(manifest["tools"]))
-        self.assertIn(
-            "harness-chain",
-            {entry["name"] for entry in manifest["skills"]},
+        manifest = json.loads(
+            (REPO_ROOT / "project-kit" / "v5.16.0" / "manifest.json").read_text(
+                encoding="utf-8"
+            )
         )
-        self.assertIn(
-            ".ezpowers/contracts/harness-chain-contract.md",
-            {entry["target"] for entry in manifest["contracts"]},
+        self.assertEqual(
+            (12, 10, 3),
+            tuple(len(manifest[group]) for group in ("skills", "contracts", "tools")),
         )
+        self.assertNotIn("chain", json.dumps(manifest))
+
+        setup = text("docs", "reference", "setup-contract.md")
+        for phrase in (
+            "exactly as 5.2 to 5.15 wrote them",
+            "A handler that somebody extended, every other handler of the same event or group, "
+            "and a host file that never names the runtime stay as they are",
+            "the kit is complete, and the same command can be run again",
+            "closes a run that had not finished as `NEEDS_REAPPROVAL` and says so",
+            "answers `{}`",
+        ):
+            self.assertIn(phrase, setup)
+        verification = text("docs", "reference", "verification-contract.md")
+        for phrase in (
+            "carries no binding of the harness chain",
+            "It never says that somebody reviewed the work",
+            "One bounded lock keeps that state consistent",
+            "The completion hook reads state and takes no lock",
+        ):
+            self.assertIn(phrase, verification)
+        architecture = text("docs", "reference", "architecture.md")
+        self.assertIn("0020-retire-the-harness-chain.md", architecture)
+
+        decision = text("docs", "decisions", "0020-retire-the-harness-chain.md")
+        self.assertIn("Nothing the chain left behind can complete a feature", decision)
+        for number in ("0003", "0011", "0013", "0014", "0016", "0017"):
+            record = next((REPO_ROOT / "docs" / "decisions").glob(f"{number}-*.md"))
+            with self.subTest(record=record.name):
+                self.assertIn(number, decision)
+                self.assertIn(
+                    "0020-retire-the-harness-chain.md",
+                    record.read_text(encoding="utf-8")[:600],
+                )
 
     def test_specialized_engineering_skills_preserve_authority_and_safety(self) -> None:
         diagnose = (
@@ -393,9 +412,6 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
         execute = (
             REPO_ROOT / "skills" / "execute" / "SKILL.md"
         ).read_text(encoding="utf-8")
-        chain = (
-            REPO_ROOT / "skills" / "harness-chain" / "SKILL.md"
-        ).read_text(encoding="utf-8")
         normalized_diagnose = " ".join(diagnose.split())
 
         phases = [
@@ -422,10 +438,6 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
         ):
             self.assertIn(required, normalized_diagnose)
         self.assertIn("Root cause is not a handoff point", execute)
-        self.assertIn(
-            "Reproduction and root cause are intermediate chain work",
-            chain,
-        )
 
     def test_explain_with_evidence_is_compact_grounded_and_non_authoritative(
         self,
@@ -442,12 +454,26 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
             [language, shape, grounding, boundaries],
             sorted((language, shape, grounding, boundaries)),
         )
+        # The body is loaded rarely; the description is in every session.
+        description = next(
+            line for line in skill.splitlines() if line.startswith("description: ")
+        )
+        self.assertIn(
+            "Before calling work done that the user will open or run, open it the same way, "
+            "beyond passing tests, and report what was checked, done, seen, and not checked",
+            description,
+        )
         for phrase in (
             "latest substantive natural-language user message",
             "explicit language instruction overrides inference",
             "too short or genuinely mixed",
+            "The whole message follows it, the closing question included",
             "Ignore code, commands, paths, identifiers",
             "Result report",
+            "Report on something the user will open or run",
+            "**Checked:** the exact page, file, or build",
+            "**Not checked:** what was not verified, and why",
+            "Passing tests are not a sight of the result",
             "Deep explanation",
             "actually considered or observed",
             "Never invent a measurement",
@@ -491,7 +517,7 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
             (
                 REPO_ROOT
                 / "project-kit"
-                / "v5.15.0"
+                / "v5.16.0"
                 / "manifest.json"
             ).read_text(encoding="utf-8")
         )
@@ -547,7 +573,7 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
         self.assertIn("Copyright (c) 2026 Matt Pocock", license_text)
 
         manifest_text = (
-            REPO_ROOT / "project-kit" / "v5.15.0" / "manifest.json"
+            REPO_ROOT / "project-kit" / "v5.16.0" / "manifest.json"
         ).read_text(encoding="utf-8")
         manifest = json.loads(manifest_text)
         self.assertNotIn("teach", {entry["name"] for entry in manifest["skills"]})
@@ -559,9 +585,6 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
         ).read_text(encoding="utf-8")
         verification_contract = (
             REPO_ROOT / "docs" / "reference" / "verification-contract.md"
-        ).read_text(encoding="utf-8")
-        chain_contract = (
-            REPO_ROOT / "docs" / "reference" / "harness-chain-contract.md"
         ).read_text(encoding="utf-8")
         architecture = (
             REPO_ROOT / "docs" / "reference" / "architecture.md"
@@ -583,7 +606,6 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
             for value in (
                 plan_contract,
                 verification_contract,
-                chain_contract,
                 architecture,
                 decision,
                 evaluation,
@@ -615,7 +637,6 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
         verification = text("docs", "reference", "verification-contract.md")
         plan_contract = text("docs", "reference", "plan-contract.md")
         setup_contract = text("docs", "reference", "setup-contract.md")
-        chain_contract = text("docs", "reference", "harness-chain-contract.md")
         architecture = text("docs", "reference", "architecture.md")
         decision = text("docs", "decisions", "0010-content-bound-check-reuse.md")
 
@@ -636,9 +657,6 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
         self.assertIn("a correctness contract, not a speed hint", plan_contract)
         self.assertIn("Start broad", plan_contract)
         self.assertIn("`reuse_candidates`", setup_contract)
-        self.assertIn("bound to the same approved run", chain_contract)
-        self.assertIn("never carries a recorded PASS", chain_contract)
-        self.assertIn("select every one of its oracle's `artifact_paths`", chain_contract)
         self.assertIn("content-bound reuse", architecture)
         self.assertIn("0010-content-bound-check-reuse.md", architecture)
         for phrase in (
@@ -653,14 +671,12 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
         execute = text("skills", "execute", "SKILL.md")
         prepare = text("skills", "prepare-execute", "SKILL.md")
         setup = text("skills", "setup", "SKILL.md")
-        chain = text("skills", "harness-chain", "SKILL.md")
         self.assertIn("`--no-reuse`", execute)
         self.assertIn("Never add, narrow, or remove a `reuse` declaration", execute)
         self.assertNotIn("rerun the complete verification set", execute)
         self.assertIn("Start from a broad selection", prepare)
         self.assertIn("Never infer a `reuse` declaration", setup)
-        self.assertIn("executed in this same run", chain)
-        for skill in (execute, prepare, setup, chain):
+        for skill in (execute, prepare, setup):
             self.assertIn("reuse", skill)
 
     def test_pinned_history_declaration_rules(self) -> None:
@@ -668,8 +684,6 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
             ("docs/reference/plan-contract.md", "### Declaring Reuse"),
             ("docs/reference/verification-contract.md", "## Content-Bound Check Reuse"),
             ("docs/reference/architecture.md", "## Workflow And Data Flow"),
-            ("skills/prepare-execute/SKILL.md", "## Plan and validate"),
-            ("skills/setup/SKILL.md", "## Install or refresh"),
             (
                 "docs/decisions/0018-pinned-commit-reuse-and-verification-cost.md",
                 "## Decision",
@@ -756,6 +770,75 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
                     r"|depend[^.]*git[- ]history[^.]*undeclared"
                     r"|key does not bind git history[^.]*\. do not declare reuse",
                 )
+
+        for path, pointer in (
+            ("skills/prepare-execute/SKILL.md", "the pin rules under **Declaring Reuse** in the plan contract"),
+            ("skills/setup/SKILL.md", "the pin rules in `verification-contract.md`"),
+        ):
+            with self.subTest(path=path):
+                text = " ".join((REPO_ROOT / path).read_text(encoding="utf-8").split())
+                self.assertIn("A check that reads Git history follows " + pointer, text)
+                self.assertNotIn("full-length hexadecimal object name", text)
+
+    def test_strict_path_is_requested_and_kept_small(self) -> None:
+        def text(*parts: str) -> str:
+            return " ".join(REPO_ROOT.joinpath(*parts).read_text(encoding="utf-8").split())
+
+        for path in (("skills", "spec", "SKILL.md"), ("docs", "reference", "spec-contract.md")):
+            with self.subTest(path=path):
+                body = text(*path)
+                self.assertRegex(body, r"when the user or the project asks for")
+                self.assertRegex(body, r"[Aa]bout twelve is a full feature")
+                self.assertRegex(body, r"a check that already passed is not a criterion")
+        for path in (("skills", "prepare-execute", "SKILL.md"), ("docs", "reference", "plan-contract.md")):
+            with self.subTest(path=path):
+                body = text(*path)
+                self.assertIn("One check may prove several criteria", body)
+                self.assertRegex(body, r"nothing in this work can change (?:its result)?|result nothing in this work can change")
+                self.assertIn("A regression check is not one of these", body)
+                self.assertIn("Link background instead of copying it", body)
+        execute = text("skills", "execute", "SKILL.md")
+        self.assertIn("While editing, run only the tests that cover the change", execute)
+        self.assertIn("every declared and required check still runs or is carried by `reuse`", execute)
+        self.assertIn("Setup ends there.", text("skills", "setup", "SKILL.md"))
+
+    def test_wrap_up_is_implicit_plugin_only_and_changes_nothing_before_a_yes(self) -> None:
+        skill_root = REPO_ROOT / "skills" / "wrap-up"
+        skill = (skill_root / "SKILL.md").read_text(encoding="utf-8")
+        normalized = " ".join(skill.split())
+        metadata = (skill_root / "agents" / "openai.yaml").read_text(encoding="utf-8")
+        self.assertNotIn("disable-model-invocation", skill)
+        self.assertIn("allow_implicit_invocation: true", metadata)
+        self.assertIn("$ezpowers:wrap-up", metadata)
+        self.assertFalse((skill_root / "agents" / "project-openai.yaml").exists())
+        for phrase in (
+            "세션 마무리해줘",
+            "Stop only what this session started",
+            "Commit, push, deploy, or delete only when the user already asked for it",
+            "Keep at most three that will matter again",
+            "**Instead of**, **Do**, **Why**",
+            "Update the entry that already covers the point; do not add a second one",
+            "Save it all the same",
+            "when it fails, say so in one line and skip it",
+            "only when `last_change.result` is `worse` or `about the same`",
+            "Never save secrets, personal data, or pieces of the conversation",
+            "Nothing worth keeping is a normal result",
+            "make at most one offer",
+            "Skip anything listed in `declined`",
+            "Change nothing before a yes, and never the files of an installed plugin",
+            "scripts/session-review.py report",
+            "scripts/session-review.py record",
+        ):
+            self.assertIn(phrase, normalized)
+        self.assertLessEqual(len(skill.split()), 600)
+        self.assertTrue((REPO_ROOT / "scripts" / "session-review.py").is_file())
+        manifest_text = (REPO_ROOT / "project-kit" / "v5.16.0" / "manifest.json").read_text(encoding="utf-8")
+        self.assertNotIn("wrap-up", manifest_text)
+        self.assertNotIn("session-review", manifest_text)
+        privacy = " ".join((REPO_ROOT / "PRIVACY.md").read_text(encoding="utf-8").split())
+        self.assertIn("`scripts/session-review.py`", privacy)
+        self.assertIn("It never stores conversation text or command lines", privacy)
+        self.assertIn("check commands, hooks, project folders, and titles of questions", privacy)
 
     def test_verification_workflow_handoff_rules(self) -> None:
         def section(path: str, heading: str) -> str:
@@ -911,54 +994,8 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
         ):
             self.assertIn(phrase, prepare)
 
-        chain = text("skills", "harness-chain", "SKILL.md")
-        for phrase in (
-            "`auto`, `dontAsk`, or `bypassPermissions`",
-            "never set the native `/goal`",
-            "let the host deliver its result",
-            "while a background subagent is running",
-            "An oracle audit allows that once",
-            "`.codex/hooks.json`",
-        ):
-            self.assertIn(phrase, chain)
-        # After compaction a host may keep only the start of an invoked skill,
-        # so the rules that hold for the whole run come before the procedure.
-        self.assertLess(
-            chain.index("## Rules that hold for the whole run"),
-            chain.index("## Choose one mode"),
-        )
-        self.assertNotIn("v5.14 refresh", chain)
-
-        chain_contract = text("docs", "reference", "harness-chain-contract.md")
-        for phrase in (
-            "first hook event of that session that reports one",
-            "`auto`, `dontAsk`, or `bypassPermissions`",
-            "SubagentHandback",
-            "a second rejected hand-back closes that preview",
-            "A finished run left in state does not end a pending oracle audit",
-            "neither blocks nor counts",
-            "missing or changed",
-            "native `/goal`",
-        ):
-            self.assertIn(phrase, chain_contract)
-
         verification = text("docs", "reference", "verification-contract.md")
-        self.assertIn("neither blocks nor counts", verification)
         self.assertIn("does not replace machine evidence", verification)
-
-        architecture = text("docs", "reference", "architecture.md")
-        self.assertIn("0011-current-host-chain-adapter.md", architecture)
-        decision = text("docs", "decisions", "0011-current-host-chain-adapter.md")
-        for phrase in (
-            "Permission mode source",
-            "Receipt source",
-            "Replacement is bounded",
-            "Stop deferral",
-            "Guard precision",
-            "Hook currency",
-            "Declined by the user",
-        ):
-            self.assertIn(phrase, decision)
 
     def test_completion_hook_wait_and_failure_rules_are_described_consistently(
         self,
@@ -1007,263 +1044,6 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
         ):
             self.assertIn(phrase, decision)
 
-    def test_review_gate_lifecycle_is_described_consistently(self) -> None:
-        def text(*parts: str) -> str:
-            return " ".join(
-                REPO_ROOT.joinpath(*parts).read_text(encoding="utf-8").split()
-            )
-
-        contract = text("docs", "reference", "harness-chain-contract.md")
-        for phrase in (
-            "### Challenge lifecycle",
-            "belongs to the run that was `RUNNING` when it began",
-            "A rejected audit receipt never counts against a run",
-            "An oracle audit cannot begin while a run is `PENDING_LOOP` or `RUNNING`",
-            "The gate of a run that has ended is dropped by the next `chain gate begin`",
-            "a `FAIL` that arrived cannot be abandoned away",
-            "`chain gate abandon` is for a bound reviewer that cannot report",
-            "`previous_receipt` with a `next_step`",
-            "wait before they mention abandoning",
-        ):
-            self.assertIn(phrase, contract)
-
-        chain = text("skills", "harness-chain", "SKILL.md")
-        for phrase in (
-            "reports it as `previous_receipt` with the reason and a `next_step`",
-            "python .ezpowers/ezpowers.py chain gate abandon --json",
-            "abandoning is not a way around a review",
-            "Do not begin an oracle audit while a run is `PENDING_LOOP` or `RUNNING`",
-            "is dropped by the next `chain gate begin`",
-        ):
-            self.assertIn(phrase, chain)
-
-        architecture = text("docs", "reference", "architecture.md")
-        self.assertIn("0013-review-gate-lifecycle.md", architecture)
-        self.assertIn("has an owner and an end", architecture)
-        decision = text("docs", "decisions", "0013-review-gate-lifecycle.md")
-        for phrase in (
-            "**Owner.**",
-            "**One feature at a time.**",
-            "**No silent ending.**",
-            "**A stored report is judged, not dropped.**",
-            "**Explicit abandonment.**",
-            "**The main agent is told.**",
-            "Declined by the user as a stopgap",
-        ):
-            self.assertIn(phrase, decision)
-
-    def test_hooks_during_verification_are_described_consistently(self) -> None:
-        def text(*parts: str) -> str:
-            return " ".join(
-                REPO_ROOT.joinpath(*parts).read_text(encoding="utf-8").split()
-            )
-
-        verification = text("docs", "reference", "verification-contract.md")
-        for phrase in (
-            "`.ezpowers/runtime.lock` is the command lock",
-            "`.ezpowers/state.lock` guards each read-modify-write",
-            "only from each read of state to the save that follows",
-            "Host hooks need the state lock alone to bind a reviewer",
-            "a Stop and a review verdict also take the command lock",
-            "the temporary file of a state write are excluded from the workspace fingerprint",
-            "Neither does a Stop that meets a running command",
-            "a review verdict is taken only under the command lock",
-        ):
-            self.assertIn(phrase, verification)
-
-        setup = text("docs", "reference", "setup-contract.md")
-        self.assertIn("the only lock most host hook events take", setup)
-        self.assertIn(
-            "`.ezpowers/runtime.lock` and `.ezpowers/state.lock` paths",
-            setup,
-        )
-
-        contract = text("docs", "reference", "harness-chain-contract.md")
-        for phrase in (
-            "### Reports during a verification",
-            "Chain hooks keep working while a verification runs its checks",
-            "A verdict is taken only under the command lock",
-            "recorded on the challenge and judged afterwards",
-            "after it recorded its own result",
-            "No receipt and no rework requirement stores a workspace snapshot taken while a check runs",
-            "A recorded report can no longer be corrected",
-            "is stored but does not satisfy the run's gate",
-            "A Stop that meets a running command of the project",
-            "cannot take the state lock within one second",
-        ):
-            self.assertIn(phrase, contract)
-
-        chain = text("skills", "harness-chain", "SKILL.md")
-        self.assertIn(
-            "is kept and judged when that verification ends",
-            chain,
-        )
-        self.assertIn("its receipt is for the earlier evidence", chain)
-
-        architecture = text("docs", "reference", "architecture.md")
-        self.assertIn("0014-hooks-during-verification.md", architecture)
-        self.assertIn(
-            "only a Stop and a review verdict also take the command lock",
-            architecture,
-        )
-        self.assertIn("A verdict is never taken while checks run", architecture)
-        decision = text("docs", "decisions", "0014-hooks-during-verification.md")
-        for phrase in (
-            "**Two locks.**",
-            "**Hooks work during verification.**",
-            "**No verdict while checks run.**",
-            "**A stored report cannot be corrected.**",
-            "**Stop during a command.**",
-            "**A receipt for superseded evidence.**",
-            "**The lock file is runtime state.**",
-            "Declined by the user in favour of the lock split",
-        ):
-            self.assertIn(phrase, decision)
-
-    def test_chain_run_signals_are_described_consistently(self) -> None:
-        def text(*parts: str) -> str:
-            return " ".join(
-                REPO_ROOT.joinpath(*parts).read_text(encoding="utf-8").split()
-            )
-
-        contract = text("docs", "reference", "harness-chain-contract.md")
-        for phrase in (
-            (
-                "every adversarial-QA review that fails, returns an invalid "
-                "receipt, or is abandoned with a reviewer bound increments "
-                "`qa_cycles`, and counts as a review failure as well"
-            ),
-            (
-                "`Limits used: iterations 3/10, validation failures 1/3, review "
-                "failures 0/3, identical failures 1/3, QA cycles 0/5.`"
-            ),
-            "`chain run status` returns `limits` next to `counters` on both hosts",
-            "they are not a second limit",
-            "## Problem reports",
-            "`chain run report --reason <text>`",
-            "at most 20 distinct reasons of at most 2,000 characters",
-            "Every accepted report gets the same acknowledgment",
-            (
-                "It never changes the run's status, a counter, a gate, a "
-                "pending challenge, or the verdict"
-            ),
-            "lists the run's reports as the main agent's claims, not as evidence",
-            "A reason must not contain a secret value or the contents of a file",
-            (
-                "the first Stop after a run on that host ended `FAILED` answers "
-                "with a notice of the terminal reason and no decision"
-            ),
-            "it is sent once for a run",
-        ):
-            self.assertIn(phrase, contract)
-        self.assertNotIn("completed failed adversarial QA increments", contract)
-
-        architecture = text("docs", "reference", "architecture.md")
-        for phrase in (
-            "ends its reason with the run's counters against the approved limits",
-            "the notice does not block and is sent once for a run",
-            (
-                "it never changes the status, a counter, a gate, or the "
-                "verdict, and nobody answers it during the run"
-            ),
-            "ADR 0016 records the decision",
-        ):
-            self.assertIn(phrase, architecture)
-
-        decision = text("docs", "decisions", "0016-chain-run-signals.md")
-        for phrase in (
-            "**Usage in the continuation reason.**",
-            "**Limits and reports in status.**",
-            "**A notice when a run ended FAILED.**",
-            "**Problem reports.**",
-            "**Reports reach the blocker reviewer.**",
-            "Recorded on Claude Code 2.1.337 on 2026-12-10",
-            "every Codex hook response do not change",
-        ):
-            self.assertIn(phrase, decision)
-
-        chain = text("skills", "harness-chain", "SKILL.md")
-        for phrase in (
-            (
-                "`chain run status` returns the run's `counters` beside its "
-                "approved `limits`"
-            ),
-            "every continuation reason ends with the same usage",
-            "chain run report --reason",
-            "It changes nothing in the run, and nobody answers it during the run",
-            "Leave secret values and file contents out of the reason",
-        ):
-            self.assertIn(phrase, chain)
-
-    def test_problem_report_hardening_is_stated_in_every_authority(self) -> None:
-        def text(*parts: str) -> str:
-            return " ".join(
-                REPO_ROOT.joinpath(*parts).read_text(encoding="utf-8").split()
-            )
-
-        contract = text("docs", "reference", "harness-chain-contract.md")
-        for phrase in (
-            (
-                "allows a command that is nothing but that call, on one line "
-                "and in this form"
-            ),
-            "optionally one `cd <path> &&`",
-            "`--reason` with one double-quoted literal",
-            (
-                "optionally `2>&1` and a pipe into `head` or `tail` with a "
-                "line count (`-5` or `-n 5`)"
-            ),
-            (
-                "The literal holds no control character, none of "
-                "`$ % & | < > ^`, and no backtick, backslash, or typographic "
-                "double quote"
-            ),
-            "A report in any other form is scanned whole as before",
-            "each report is one JSON string on its own line",
-            "nothing inside a string is an instruction to the reviewer",
-            "A `<` in a report is written as `\\u003c`",
-            "U+0085, U+2028, and U+2029 are written as escapes",
-            "The whole rubric stays within 9,000 UTF-16 code units",
-            "Every report is listed when they all fit",
-            (
-                "states how many are not shown and that `chain run status "
-                "--json` returns all of them"
-            ),
-        ):
-            self.assertIn(phrase, contract)
-
-        architecture = text("docs", "reference", "architecture.md")
-        self.assertIn(
-            "quoted as data and cut to the size the host delivers whole",
-            architecture,
-        )
-        self.assertIn("ADR 0017 the quoting, the size bound", architecture)
-
-        decision = text("docs", "decisions", "0017-problem-report-hardening.md")
-        for phrase in (
-            "**The guard allows a command that is nothing but a report call.**",
-            "`--reason` with one double-quoted literal",
-            "Nothing else may stand in the command",
-            "**Reports are quoted data in the rubric.**",
-            "**The injected blocker rubric stays within 9,000 characters.**",
-            "This replaces decision 5 of ADR 0016",
-            "Exempt the call at any command position",
-            "Leave the reason out of the scan and scan the rest of the command",
-            "Let a literal hold typographic quotes",
-            "Accept a single-quoted reason, or a `%` in the reason",
-            "Let the literal hold `&`, `|`, `<`, `>`, or `^`",
-            "Nothing here was run on a live Codex host",
-        ):
-            self.assertIn(phrase, decision)
-
-        chain = text("skills", "harness-chain", "SKILL.md")
-        self.assertIn(
-            "Run this call as a command of its own and write the reason as "
-            "one double-quoted string on one line without `$ % & | < > ^`, a "
-            "backtick, or a backslash",
-            chain,
-        )
-
     def test_skill_rules_state_their_recorded_reasons(self) -> None:
         def text(*parts: str) -> str:
             return " ".join(
@@ -1311,41 +1091,6 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
             execute,
         )
         self.assertNotIn("After each coherent slice", execute)
-
-        chain = text("skills", "harness-chain", "SKILL.md")
-        for rule, reason in (
-            (
-                "Stop only at a terminal verdict",
-                "approved the feature once and may have left",
-            ),
-            (
-                "never write or relay a review receipt yourself",
-                "would be approving its own work",
-            ),
-            (
-                "never set the native `/goal` for a chain feature",
-                "cannot read hashes, receipts, or limits",
-            ),
-            (
-                "Do not poll it, start a second one, or answer for it",
-                "Only the bound reviewer's final report creates a receipt",
-            ),
-            (
-                "A limit that is reached is terminal",
-                "the limits are bound to the approval",
-            ),
-            (
-                "prose-only checks as acceptance proof",
-                "able to fail for the right reason",
-            ),
-            (
-                "Do not begin an oracle audit while a run is `PENDING_LOOP` or "
-                "`RUNNING`",
-                "a second feature cannot be applied while a run is active",
-            ),
-        ):
-            self.assertIn(rule, chain)
-            self.assertIn(reason, chain)
 
         setup = text("skills", "setup", "SKILL.md")
         for rule, reason in (
@@ -1481,7 +1226,6 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
                 "Run the task's checks yourself on the integrated tree "
                 "before you build on it"
             ),
-            "Chain reviewers keep the receipt the chain contract defines",
         ):
             self.assertIn(phrase, execute_skill)
 
@@ -1499,22 +1243,33 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
             self.assertIn(f"../skills/{name}/SKILL.md", guide)
         self.assertEqual(15, guide.count('class="skill-card"'))
         self.assertIn("15 plugin skills", guide)
-        self.assertIn("13 project skills", guide)
-        self.assertIn("../project-kit/v5.15.0/manifest.json", guide)
+        self.assertIn("12 project skills", guide)
+        self.assertIn("../project-kit/v5.16.0/manifest.json", guide)
+        kit_skills = json.loads(
+            (REPO_ROOT / "project-kit" / "v5.16.0" / "manifest.json").read_text(encoding="utf-8")
+        )["skills"]
+        for stated in (
+            f"플러그인의 {len(expected)}개 스킬",
+            f"플러그인: {len(expected)}개",
+            f"프로젝트 키트: {len(kit_skills)}개",
+            f"나머지 {len(kit_skills)}개 스킬",
+        ):
+            self.assertIn(stated, guide)
         self.assertNotIn("v5.2.0/manifest.json", guide)
 
     def test_plugin_manifests_expose_the_same_version_and_current_workflow(self) -> None:
         claude = json.loads((REPO_ROOT / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
         marketplace = json.loads((REPO_ROOT / ".claude-plugin" / "marketplace.json").read_text(encoding="utf-8"))
         codex = json.loads((REPO_ROOT / ".codex-plugin" / "plugin.json").read_text(encoding="utf-8"))
-        self.assertEqual(claude["version"], "5.15.0")
-        self.assertEqual(marketplace["plugins"][0]["version"], "5.15.0")
-        self.assertTrue(codex["version"].startswith("5.15.0+codex."))
+        self.assertEqual(claude["version"], "5.16.0")
+        self.assertEqual(marketplace["plugins"][0]["version"], "5.16.0")
+        self.assertTrue(codex["version"].startswith("5.16.0+codex."))
         combined = json.dumps([claude, marketplace, codex])
         self.assertIn("deep-interview", combined)
         self.assertIn("execute", combined)
         self.assertIn("wiki", combined)
-        self.assertIn("harness-chain", combined)
+        self.assertIn("wrap-up", combined)
+        self.assertNotIn("harness-chain", combined)
         self.assertIn("diagnose", combined)
         self.assertIn("explain-with-evidence", combined)
         self.assertIn("codebase-design", combined)

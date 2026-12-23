@@ -1,6 +1,7 @@
 # ADR 0017: Problem reports as quoted, bounded data the guard can tell from a command
 
-- Status: accepted
+- Status: superseded by [ADR 0020](0020-retire-the-harness-chain.md), which
+  retires the harness chain
 - Date: 2026-12-10
 - Decision owners: EZPowers maintainers
 - Related: `docs/reference/architecture.md`,

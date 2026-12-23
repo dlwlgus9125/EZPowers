@@ -1,5 +1,9 @@
 # F30: Hooks during verification
 
+> Retired on 2026-12-23 with the harness chain by
+> [ADR 0020](../decisions/0020-retire-the-harness-chain.md). Kept as the record of
+> its release.
+
 ## Outcome
 
 A reviewer may report while the main agent verifies. Its report is not lost:

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Cross-platform structural gate for the EZPowers v5.15 repository surface."""
+"""Cross-platform structural gate for the EZPowers v5.16 repository surface."""
 
 from __future__ import annotations
 
@@ -29,16 +29,15 @@ PLUGIN_SKILLS = frozenset(
         "spec",
         "teach",
         "wiki",
-        "harness-chain",
+        "wrap-up",
     }
 )
-PROJECT_SKILLS = PLUGIN_SKILLS - {"hud", "teach"}
+PROJECT_SKILLS = PLUGIN_SKILLS - {"hud", "teach", "wrap-up"}
 RETAINED_SKILLS = PLUGIN_SKILLS
 EXPLICIT_ONLY_SKILLS = frozenset(
     {
         "design-architecture",
         "execute",
-        "harness-chain",
         "hud",
         "improve-codebase-architecture",
         "prepare-execute",
@@ -72,6 +71,7 @@ REMOVED_SKILLS = frozenset(
         "deploy",
         "grill-with-docs",
         "handoff",
+        "harness-chain",
         "maintain",
         "reset-setup",
         "review",
@@ -117,6 +117,7 @@ OBSOLETE_REFERENCES = (
     "conventions.md",
     "dispatch-protocol.md",
     "domain-language.md",
+    "harness-chain-contract.md",
     "harness-execution-contract.md",
     "harness-kit-contract.md",
     "model-routing-contract.md",
@@ -127,7 +128,7 @@ OBSOLETE_REFERENCES = (
     "testing-methodology.md",
 )
 
-PROJECT_KIT_MANIFEST = pathlib.Path("project-kit/v5.15.0/manifest.json")
+PROJECT_KIT_MANIFEST = pathlib.Path("project-kit/v5.16.0/manifest.json")
 PROJECT_KIT_VERIFIER = pathlib.Path("scripts/verify-harness-kit.py")
 
 MARKDOWN_LINK_RE = re.compile(r"!?\[[^\]]*\]\(([^)]+)\)")

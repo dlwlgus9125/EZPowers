@@ -12,7 +12,7 @@ import unittest
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[1]
 VERIFIER_PATH = REPO_ROOT / "scripts" / "verify-harness-kit.py"
-MANIFEST_PATH = REPO_ROOT / "project-kit" / "v5.15.0" / "manifest.json"
+MANIFEST_PATH = REPO_ROOT / "project-kit" / "v5.16.0" / "manifest.json"
 
 
 def load_verifier():
@@ -31,13 +31,13 @@ def write_runtime_manifest(root: pathlib.Path, source_bytes: bytes) -> pathlib.P
     source = root / "scripts" / "ezpowers.py"
     source.parent.mkdir(parents=True)
     source.write_bytes(source_bytes)
-    manifest_path = root / "project-kit" / "v5.15.0" / "manifest.json"
+    manifest_path = root / "project-kit" / "v5.16.0" / "manifest.json"
     manifest_path.parent.mkdir(parents=True)
     manifest_path.write_text(
         json.dumps(
             {
                 "schema_version": 1,
-                "version": "5.15.0",
+                "version": "5.16.0",
                 "no_synthesis": True,
                 "runtime": {
                     "source": "scripts/ezpowers.py",
@@ -103,7 +103,7 @@ class HarnessKitDistributionTests(unittest.TestCase):
         )
         manifest_bytes = MANIFEST_PATH.read_bytes()
         manifest = json.loads(manifest_bytes)
-        self.assertEqual(manifest["version"], "5.15.0")
+        self.assertEqual(manifest["version"], "5.16.0")
 
         with tempfile.TemporaryDirectory() as temp_dir:
             root = pathlib.Path(temp_dir)

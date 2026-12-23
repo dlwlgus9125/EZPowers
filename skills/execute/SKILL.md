@@ -59,12 +59,17 @@ plan validation; do not hide the divergence with a final documentation edit.
 
 When the host delegates a task to a worker or subagent, treat its completion
 report as a claim. Run the task's checks yourself on the integrated tree
-before you build on it. Chain reviewers keep the receipt the chain contract
-defines.
+before you build on it.
 
 A task's real checks are feedback while you work; run them when a slice is
-ready to be checked. The result is not completion evidence; only an all-scope
-`verify --all` result can become the certification candidate. Plan-v2
+ready to be checked. While editing, run only the tests that cover the change,
+and run the full suite once, as `verify --all` after implementation and review
+are complete; run it again only when something it binds has changed. A
+reviewer reads the change and its evidence and does not repeat the author's
+suite. This is economy in feedback, never a way to skip a check: every
+declared and required check still runs or is carried by `reuse`. The feedback
+result is not completion evidence; only an all-scope `verify --all` result can
+become the certification candidate. Plan-v2
 verification may overlap only checks whose own contract is explicitly safe and
 lock-compatible; do not add a safety declaration merely to accelerate the
 current run, because it is a safety contract, not a speed hint.
@@ -135,8 +140,11 @@ evidence rather than conversation memory. Task entries marked `FRESH_PASS` may
 guide where implementation resumes, but they never substitute for all-scope
 completion. Reuse any PASS only when the runtime says it is fresh.
 
-Report changed paths, host-native execution/review choices actually used,
-every command and exit result, which declared checks executed and which were
-carried, evidence path and hashes, certification status,
-and remaining limitations. Do not claim completion unless certification is a
-fresh PASS.
+Open the report with what the user will notice: what was checked (the exact
+page, file, or build, with its path and time), what was done to it, what was
+seen (with the capture or log path), and what was not checked and why. Then
+give the record: changed paths, host-native execution and review choices
+actually used, commands and exit results, which declared checks executed and
+which were carried, evidence path and hashes, certification status, and
+remaining limitations. Do not claim completion unless certification is a fresh
+PASS.

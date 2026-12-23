@@ -1,0 +1,6 @@
+interface:
+  display_name: "Wrap Up"
+  short_description: "Close the session, keep corrections, offer one change"
+  default_prompt: "Use $ezpowers:wrap-up to end this session: close what it opened, write down what is left, keep my corrections, and offer at most one measured improvement."
+policy:
+  allow_implicit_invocation: true

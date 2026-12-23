@@ -1,6 +1,7 @@
 # ADR 0013: Review gate lifecycle
 
-- Status: accepted
+- Status: superseded by [ADR 0020](0020-retire-the-harness-chain.md), which
+  retires the harness chain
 - Date: 2026-11-19
 - Decision owners: EZPowers maintainers
 - Related: `docs/reference/architecture.md`,

@@ -9,7 +9,9 @@ disable-model-invocation: true
 Convert settled decisions into a feature acceptance contract. This is narrower
 than general specification writing: `deep-interview` can clarify ambiguous
 intent inside the current conversation; an explicitly invoked `spec` records
-what this project must prove before a feature is complete.
+what this project must prove before a feature is complete. Use this strict
+path when the user or the project asks for a certified feature contract.
+Ordinary work does not need it.
 
 ## Load and inspect
 
@@ -33,6 +35,14 @@ decision.
 
 Create one feature spec under `docs/specs/`. Keep purpose, scope, settled
 requirements, exclusions, risks, and design references in readable Markdown.
+Link decisions, architecture, and earlier specs instead of copying them.
+
+Write a criterion only for a result someone can observe in the product or for
+a failure that would matter. About twelve is a full feature; when more are
+needed, split it into features that each reach a usable end. A commit that was
+used, a document that was updated, or a check that already passed is not a
+criterion.
+
 Include `Architecture impact: none` with evidence or name the settled canonical
 architecture paths and decision IDs. Return to `design-architecture` if that
 impact is not settled; do not defer a boundary decision to implementation.
