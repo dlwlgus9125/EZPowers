@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="EZPowers v5.16.2 플러그인의 15개 스킬과 software/planning 프로필을 언제, 어떤 순서로 사용하는지 설명하는 한국어 가이드">
+  <meta name="description" content="EZPowers v5.16.3 플러그인의 15개 스킬과 software/planning 프로필을 언제, 어떤 순서로 사용하는지 설명하는 한국어 가이드">
   <meta name="color-scheme" content="light dark">
   <title>EZPowers Skill Atlas — 스킬 사용 가이드</title>
   <script>
@@ -2530,7 +2530,7 @@
           실제 동작 기준:
           <a href="../AGENTS.md">AGENTS.md</a>,
           <a href="reference/codex-plugin-discovery.md">호스트 호출 계약</a>,
-          <a href="../project-kit/v5.16.1/manifest.json">v5.16 매니페스트</a>
+          <a href="../project-kit/v5.16.3/manifest.json">v5.16 매니페스트</a>
         </p>
       </div>
     </aside>
@@ -2556,7 +2556,7 @@
 
       <section class="section hero" id="overview" aria-labelledby="hero-title">
         <div class="hero-topline">
-          <span class="hero-edition">Verified workflow · plugin v5.16.2</span>
+          <span class="hero-edition">Verified workflow · plugin v5.16.3</span>
           <div class="control-group">
             <button class="icon-button" type="button" data-theme-toggle aria-label="어두운 테마로 전환">
               <svg class="theme-moon" viewBox="0 0 24 24" aria-hidden="true">
@@ -2574,7 +2574,8 @@
         <h1 id="hero-title">어떤 스킬을,<br>언제 써야 할까?</h1>
         <p class="hero-lede">
           보통은 평소처럼 요청하면 됩니다. 결과를 바꿀 결정이 남아 있을 때만
-          한 메시지로 묻고, 답하면 바로 시작하고, 끝나면 사용자보다 먼저 써 본 뒤
+          한 메시지로 묻고, 답하면 바로 시작합니다. 화면이 바뀌는 일은 그림을 먼저
+          보여 드리고 승인하신 대로만 만들며, 끝나면 사용자보다 먼저 써 본 뒤
           알려 줍니다. 나머지 스킬은 필요한 상황에서만 골라 씁니다.
         </p>
 
@@ -2771,7 +2772,7 @@
                 <span class="node-index">01</span>
                 <span class="node-copy">
                   <strong>작업</strong>
-                  <span>호스트가 구현 · 바뀐 부분의 테스트</span>
+                  <span>화면은 그림부터 승인 · 호스트가 구현 · 바뀐 부분의 테스트</span>
                 </span>
               </div>
               <div class="flow-node">
@@ -2800,6 +2801,7 @@
           </div>
           <figcaption class="flow-caption">
             텍스트 요약: 결과를 바꿀 결정이 남아 있으면 한 메시지로 묻고, 답이 오면 바로 작업합니다.
+            화면이 바뀌는 일은 그림을 먼저 보여 드리고 승인하신 뒤에 만듭니다.
             끝나면 사용자의 기기와 같은 종류에서 먼저 써 본 뒤 네 줄로 보고합니다. UI 결정과 기술 경계는 비어 있을 때만 정하고,
             spec → prepare-execute → execute는 인증 기록을 요구할 때만 거칩니다.
           </figcaption>
@@ -3023,11 +3025,12 @@
               <p class="skill-purpose">
                 이해한 내용, 끝난 모습, 대신 정한 것, 사용자가 정할 것을 한 메시지로 보냅니다.
                 질문은 네 개까지이고 모두 추천이 붙으며, 답이 오면 재확인 없이 시작합니다.
+                화면이 바뀌는 일만 그림을 먼저 보여 드리고 승인을 받습니다.
               </p>
               <dl class="fact-list">
                 <div class="fact"><dt>언제</dt><dd>답에 따라 결과가 달라지는 결정이 남았거나, 전에 정한 것을 뒤집게 될 때</dd></div>
                 <div class="fact"><dt>결과</dt><dd>한 번의 답으로 정리된 요청과 곧바로 이어지는 작업</dd></div>
-                <div class="fact"><dt>안 함</dt><dd>저장소를 보면 알 수 있는 질문, 두 번째 확인, 기존 산출물 리뷰</dd></div>
+                <div class="fact"><dt>안 함</dt><dd>저장소를 보면 알 수 있는 질문, 화면 그림 말고 두 번째 확인, 기존 산출물 리뷰</dd></div>
               </dl>
               <div class="command-stack">
                 <div class="command-label"><span>Plugin invocation</span><span class="scope-note">요청 문장과 함께</span></div>
@@ -3050,9 +3053,12 @@
                   <li>정할 것이 없으면 이해한 내용만 알리고 같은 턴에 시작합니다.</li>
                   <li>“추천대로”처럼 짧은 답이면 충분합니다. 미응답, 미리 선택된 값, “잠깐”이나 되묻는 말은 답이 아니므로 시작하지 않습니다.</li>
                   <li>되돌리기 어렵거나, 밖으로 나가거나, 비용이 들거나, 실제 데이터를 건드리는 행동은 직전에 다시 묻습니다.</li>
-                  <li>끝낼 때는 쓰시던 것을 바꾸기 전에, 같은 종류의 기기에서 바뀐 곳마다 써 보고 나옵니다. 거기서 안 되는 것은 오래된 문제라도 먼저 고칩니다.</li>
+                  <li>화면에 무엇을 넣거나 옮기거나 뺄 때는, 쓰시는 기기마다 지금 화면 위에 실제 자료로 그려 먼저 보여 드리고, 승인하실 때까지 고칩니다. 단추 자리와 여는 곳은 두세 안을 나란히 놓습니다.</li>
+                  <li>보여 드리기 전에 이 대화를 모르는 새 검토자가 하신 말씀, 보내신 그림, 고르신 답, 앞선 결정과 대조합니다. 남은 차이는 이유가 좋아도 하나도 빼지 않고 맨 앞에 적습니다. Codex에서는 평소 부탁에 새 검토자가 열리지 않을 수 있고, 그때는 대조하지 못했다고 맨 앞에 적습니다.</li>
+                  <li>이미 승인하신 그림대로 만들 때, 고장 난 것을 되돌릴 때, 직접 말씀하신 글자나 색만 바꿀 때는 새 그림 없이 진행합니다. 기다리지 말라고 하시면 그림은 건너뛰고 완성된 화면만 대조해, 달라진 점을 보고 맨 앞에 적습니다.</li>
+                  <li>끝낼 때는 쓰시던 것을 바꾸기 전에, 쓰시는 기기마다 실제 자료로 바뀐 곳을 모두 써 보고 나옵니다. 완성된 화면도 승인하신 그림과 한 번 더 대조합니다. 거기서 안 되는 것은 오래된 문제라도 먼저 고칩니다.</li>
                   <li>기기를 다룰 도구가 명령으로 안 잡히면 설치 폴더를 찾아보고, 없으면 에뮬레이터나 시험용 사본을 만들어 진행합니다.</li>
-                  <li>검증을 줄여 달라고 하면 되풀이하는 검사만 줄이고, 처음 써 보는 일은 남깁니다.</li>
+                  <li>검증을 줄여 달라고 하면 되풀이하는 검사만 줄이고, 그림, 대조, 처음 써 보는 일은 남깁니다.</li>
                   <li>Plan Mode에서는 답이 와도 계획만 이어 가며 구현 승인으로 넓히지 않습니다.</li>
                 </ul>
               </div>
@@ -3098,7 +3104,7 @@
                   <li>사용자가 열어 볼 결과는 확인한 대상 · 한 조작 · 본 것 · 확인 못 한 것의 네 줄로 보고합니다.</li>
                   <li>테스트 통과는 결과를 본 것이 아닙니다. 여러 곳 중 한 곳만 보거나, 휴대폰 대신 좁은 브라우저 창을 본 것도 마찬가지입니다.</li>
                   <li>써 볼 방법을 끝내 만들지 못했으면 아직 아무도 써 보지 못했다고 맨 앞에 적습니다.</li>
-                  <li>Claude Code에서는 먼저 써 본다는 규칙을 대화가 시작될 때마다 보여 줍니다. 이 스킬을 부르지 않은 평소 부탁에도 닿게 하려는 것입니다. Codex에서는 <code>ezpowers-first-use</code> 플러그인을 하나 더 설치하고 한 번 허용하면 같은 글이 나옵니다.</li>
+                  <li>Claude Code에서는 화면을 먼저 보여 드린다는 규칙과 먼저 써 본다는 규칙을 대화가 시작될 때마다 보여 줍니다. 이 스킬을 부르지 않은 평소 부탁에도 닿게 하려는 것입니다. Codex에서는 <code>ezpowers-first-use</code> 플러그인을 하나 더 설치하고 한 번 허용하면 같은 글이 나옵니다.</li>
                   <li>기각안·반박·순위 뒤집기·발견 순서는 실제로 있었고 설명에 도움이 될 때만 포함합니다.</li>
                   <li><code>PASS</code>, <code>BLOCKED</code>, <code>CERTIFIED</code> 같은 상태와 고정 형식은 그대로 보존합니다.</li>
                 </ul>
@@ -3692,7 +3698,7 @@
             <ol class="recipe-path">
               <li><span class="recipe-dot">1</span><span class="recipe-copy"><strong>frontend-design</strong><span>방향·IA·상태·토큰·접근성·QA</span></span></li>
               <li><span class="recipe-dot">2</span><span class="recipe-copy"><strong>design-architecture?</strong><span>API·상태 흐름·검증 경계가 미정일 때만</span></span></li>
-              <li><span class="recipe-dot">3</span><span class="recipe-copy"><strong>구현과 화면 확인</strong><span>실제 화면을 열어 확인, 인증이 필요하면 시각 기준까지 spec으로</span></span></li>
+              <li><span class="recipe-dot">3</span><span class="recipe-copy"><strong>그림 승인 뒤 구현</strong><span>달라진 점부터 보여 드리고 승인하신 대로만, 끝나면 실제 화면에서 확인</span></span></li>
             </ol>
           </article>
 
@@ -3788,7 +3794,7 @@
           <details>
             <summary>deep-interview가 끝나면 spec 파일을 자동으로 만들어 주나요?</summary>
             <div class="faq-answer">
-              <p>아니요. 답이 오면 같은 호스트가 곧바로 요청을 수행하고 확인합니다. 두 번째 확인은 없습니다.
+              <p>아니요. 답이 오면 같은 호스트가 곧바로 요청을 수행하고 확인합니다. 두 번째 확인은 화면 그림을 보여 드릴 때뿐입니다.
                 며칠이 걸리거나 여러 에이전트가 나눌 일이면 이해한 요청을 한 장으로 남깁니다.
                 계획이나 정리만 요청했다면 거기서 멈추고, Plan Mode에서는 계획만 이어 갑니다.</p>
             </div>
@@ -3858,7 +3864,7 @@
         <div>
           <strong>EZPowers Skill Atlas</strong>
           <p>
-            v5.16.1 프로젝트 키트와 v5.16.2 플러그인의 실제 저장소 스킬·계약을 기준으로 작성했습니다.
+            v5.16.3 프로젝트 키트와 플러그인의 실제 저장소 스킬·계약을 기준으로 작성했습니다.
             동작이 바뀌면 <code>skills/*/SKILL.md</code>, 호출 계약, 프로젝트 매니페스트와 함께 이 문서를 갱신하세요.
             시각 토큰과 재사용 컴포넌트 규칙은 루트 <code>DESIGN.md</code>를 먼저 갱신한 뒤 이 구현에 반영하세요.
           </p>

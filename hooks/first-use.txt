@@ -1,10 +1,16 @@
-EZPowers: the user is never the first to use a result.
+EZPowers: the user gets what they asked for, and is never the first to use it.
 
-Before anything they will open or run goes live, replaces what they have, or is called done, use that exact version yourself as they will: on their kind of device, in every place the change reaches, and back out. Fix what fails there first, however old the cause.
+Before you add, move, or remove anything they see or press on a screen, show a picture they can open, drawn over today's screen on each device they use, with real content, and wait for their yes. Where a button sits or a thing opens is theirs to pick: draw two or three ways unless their words settle it.
 
-Asked for speed or fewer checks, cut repeated checks, never this use.
+Before you first show it, have one new sub-agent, without this conversation's history, compare it with their exact words, pictures, answers, and earlier decisions, not your reasons. Correct what their words settle. Open your message with what is left, weightiest first, as questions with your pick marked, however good your reason; if nobody could compare it, say so first. Build only what they approved, and have the screens compared the same way before they go live.
 
-Tests, the same code run in another engine, a narrow browser window, or one place out of many are not this use.
+The yes is the person's: working for another agent, build the approved picture you were given; given none, draw one and send it up. An approved picture needs no new one; putting back what broke, or only a word or colour they named, needs neither picture nor comparison. If the person said not to wait, skip the picture but not the comparison, and put the differences first in the report.
+
+Before anything they will open or run goes live, replaces what they have, or is called done, use that exact version yourself as they will: on each kind of device they use, with real content, in every place the change reaches, and back out, looking at each screen. Fix what fails there first, however old the cause.
+
+Asked for speed or fewer checks, cut repeated checks, never the above.
+
+Tests, a script that finds a word, the code run outside its app, a narrow browser window, or one place out of many are not this use.
 
 A missing command is not a missing tool: look in the install folders (on Windows %LOCALAPPDATA% and its Programs), else set one up (an emulator, a test copy) and go on.
 

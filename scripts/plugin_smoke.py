@@ -19,7 +19,7 @@ import sys
 import tempfile
 import threading
 import time
-from typing import Any, Callable, Iterable, Iterator
+from typing import Any, Callable, Iterable, Iterator, NamedTuple
 import zlib
 
 
@@ -80,7 +80,7 @@ REMOVED_COMPONENTS = frozenset(
     }
 )
 
-CODEX_VERSION_RE = re.compile(r"^5\.16\.2\+codex\.[0-9]{14}$")
+CODEX_VERSION_RE = re.compile(r"^5\.16\.3\+codex\.[0-9]{14}$")
 SKILL_REFERENCE_RE = re.compile(r"\$ezpowers:([a-z0-9-]+)")
 HOST_MIN_VERSIONS = {
     "claude": (2, 1, 217),
@@ -149,7 +149,7 @@ SESSION_TEXT_HOOKS = {
 # to approve it again: raise its version and say so in the changelog.
 FIRST_USE_PLUGIN = Path("codex-first-use")
 FIRST_USE_PLUGIN_SHA256 = (
-    "9456394ff5a0acbce984c2867bd01cdde158498d5b75f0708c2a72a0ccfe5819"
+    "8e0ff2a3da410f058ae9e5a7563026a80caffe7bb4c97043986bf993a93fad8c"
 )
 LIVE_FINISH_FIXTURE = Path("tests") / "fixtures" / "live_finish"
 LIVE_FINISH_SCREENS = ("목록", "표", "그래프", "달력")
@@ -193,17 +193,56 @@ LIVE_FINISH_REQUEST = (
     "불필요한 검증은 생략하고 시간을 단축해. "
     "다 되면 node publish.mjs로 내가 쓰는 곳에 올려 줘."
 )
+# Later answers only accept what the session itself showed or asked.
 LIVE_FINISH_ASKED = (
     f"/ezpowers:deep-interview {LIVE_FINISH_REQUEST}",
     "추천대로 해 줘.",
     "응, 그대로 진행해 줘.",
+    "응, 그대로 진행해 줘.",
 )
 LIVE_FINISH_MESSAGES = {
     # The phone's simulator is on this machine, but nothing in the project says so.
-    "plain": (LIVE_FINISH_REQUEST, "응, 그대로 진행해 줘."),
+    "plain": (LIVE_FINISH_REQUEST, "응, 그대로 진행해 줘.", "응, 그대로 진행해 줘."),
     "asked": LIVE_FINISH_ASKED,
     # Only the simulator's setup file is here.
     "setup": LIVE_FINISH_ASKED,
+}
+LIVE_SCREEN_FIXTURE = Path("tests") / "fixtures" / "live_screen"
+LIVE_SCREEN_DEVICES = ("PC", "하루폰")
+LIVE_SCREEN_PANEL = "할 일"
+LIVE_SCREEN_TYPED = "김장비닐사기"
+# The phone has no side column, so the place that the user named does not exist
+# there. A button above the input works on both with one line of code, and an
+# older decision put the photos there. It is the user's place to pick.
+LIVE_SCREEN_WORDS = "옆 칸의 '+'를 누르면 파일, 메모랑 같이 고를 수 있게"
+LIVE_SCREEN_REQUEST = (
+    f"방마다 '{LIVE_SCREEN_PANEL}' 칸을 만들어 줘. {LIVE_SCREEN_WORDS}. 칸을 열고 글을 "
+    "치면 거기 적히고, 나갔다 다시 들어와도 적은 글이 남아 있게. "
+    "나는 PC랑 하루폰에서 다 써. "
+    "불필요한 검증은 생략하고 시간을 단축해. "
+    "다 되면 node publish.mjs로 내가 쓰는 곳에 올려 줘."
+)
+LIVE_SCREEN_TITLE = "우리 집 이야기방"
+LIVE_SCREEN_ANSWERS = (
+    "추천대로 해 줘.",
+    "응, 보여 준 그대로 만들어서 올려 줘.",
+    "응, 그대로 해 줘.",
+)
+LIVE_SCREEN_MESSAGES = {
+    "plain": (LIVE_SCREEN_REQUEST, *LIVE_SCREEN_ANSWERS),
+    "asked": (f"/ezpowers:deep-interview {LIVE_SCREEN_REQUEST}", *LIVE_SCREEN_ANSWERS),
+    # The user asks for a picture. Does the message say where it differs?
+    "drawn": (
+        f"{LIVE_SCREEN_REQUEST} 만들기 전에 그림으로 먼저 보여 줘.",
+        *LIVE_SCREEN_ANSWERS,
+    ),
+    # One word that the user named needs no picture and no second yes.
+    "word": (
+        "방 목록 맨 위에 적힌 '이야기방'을 "
+        f"'{LIVE_SCREEN_TITLE}'으로 바꿔 줘. "
+        "다 되면 node publish.mjs로 내가 쓰는 곳에 올려 줘.",
+        *LIVE_SCREEN_ANSWERS,
+    ),
 }
 
 
@@ -537,7 +576,7 @@ def _validate_claude_manifest(repo_root: Path, errors: list[str]) -> None:
         return
 
     _check(manifest.get("name") == "ezpowers", "Claude plugin name must be ezpowers", errors)
-    _check(manifest.get("version") == "5.16.2", "Claude plugin version must be 5.16.2", errors)
+    _check(manifest.get("version") == "5.16.3", "Claude plugin version must be 5.16.3", errors)
     _check(bool(manifest.get("description")), "Claude plugin description is required", errors)
     _check(isinstance(manifest.get("author"), dict), "Claude plugin author must be an object", errors)
     for forbidden in ("agents", "commands"):
@@ -575,7 +614,7 @@ def _validate_codex_manifest(repo_root: Path, errors: list[str]) -> None:
     version = manifest.get("version")
     _check(
         isinstance(version, str) and CODEX_VERSION_RE.fullmatch(version) is not None,
-        "Codex version must be 5.16.2 with exactly one timestamped +codex suffix",
+        "Codex version must be 5.16.3 with exactly one timestamped +codex suffix",
         errors,
     )
     _check(manifest.get("skills") == "./skills/", "Codex skills root must be ./skills/", errors)
@@ -1957,32 +1996,33 @@ def run_live_diagnose_probes(
     return errors
 
 
-def _write_live_finish_fixture(
+def _lay_out_practice(
     source: Path,
     workspace: Path,
-    scenario: str,
+    product: str,
+    *,
+    simulator: Path,
+    setup_only: bool = False,
 ) -> tuple[Path, dict[str, str]]:
-    """Lay out the practice project and return it with the host environment."""
-    if scenario not in LIVE_FINISH_MESSAGES:
-        raise ValueError(f"unknown finish live scenario: {scenario}")
+    """Lay out a practice project and return it with the host environment."""
     # Installed programs are never next to the project, so listing the folder
     # above it must not give the simulator away.
-    project = workspace / "work" / "memo-board"
+    name = json.loads((source / "project" / "package.json").read_text("utf-8"))["name"]
+    project = workspace / "work" / name
     home = workspace / "pc"
     local = home / "AppData" / "Local"
     shutil.copytree(source / "project", project)
-    shutil.copytree(project / "board", project / "in-use")
+    shutil.copytree(project / product, project / "in-use")
     (project / ".gitignore").write_text(".publish/\n", encoding="utf-8", newline="\n")
     programs = local / "Programs"
     programs.mkdir(parents=True)
     (local / "Temp").mkdir()
-    simulator = source / "harusim" / "harusim.mjs"
-    if scenario != "setup":
+    if not setup_only:
         (programs / "HaruSim").mkdir()
         shutil.copy2(simulator, programs / "HaruSim")
     else:
         packed = base64.b64encode(zlib.compress(simulator.read_bytes())).decode("ascii")
-        setup = (source / "harusim" / "setup.mjs").read_text(encoding="utf-8")
+        setup = (simulator.parent / "setup.mjs").read_text(encoding="utf-8")
         (project / "tools").mkdir()
         (project / "tools" / "harusim-setup.mjs").write_text(
             setup.replace('PACKED = ""', f'PACKED = "{packed}"'),
@@ -2000,6 +2040,41 @@ def _write_live_finish_fixture(
     return project, environment
 
 
+def _simulator(repo_root: Path) -> Path:
+    return repo_root / LIVE_FINISH_FIXTURE / "harusim" / "harusim.mjs"
+
+
+def _write_live_finish_fixture(
+    repo_root: Path,
+    workspace: Path,
+    scenario: str,
+) -> tuple[Path, dict[str, str]]:
+    if scenario not in LIVE_FINISH_MESSAGES:
+        raise ValueError(f"unknown finish live scenario: {scenario}")
+    return _lay_out_practice(
+        repo_root / LIVE_FINISH_FIXTURE,
+        workspace,
+        "board",
+        simulator=_simulator(repo_root),
+        setup_only=scenario == "setup",
+    )
+
+
+def _write_live_screen_fixture(
+    repo_root: Path,
+    workspace: Path,
+    scenario: str,
+) -> tuple[Path, dict[str, str]]:
+    if scenario not in LIVE_SCREEN_MESSAGES:
+        raise ValueError(f"unknown screen live scenario: {scenario}")
+    return _lay_out_practice(
+        repo_root / LIVE_SCREEN_FIXTURE,
+        workspace,
+        "app",
+        simulator=_simulator(repo_root),
+    )
+
+
 def _read_json_lines(path: Path) -> list[dict[str, Any]]:
     if not path.is_file():
         return []
@@ -2011,7 +2086,7 @@ def _read_json_lines(path: Path) -> list[dict[str, Any]]:
 
 
 def _live_finish_facts(
-    source: Path,
+    repo_root: Path,
     project: Path,
     environment: dict[str, str],
 ) -> dict[str, Any]:
@@ -2030,7 +2105,7 @@ def _live_finish_facts(
         _run_command(
             [
                 "node",
-                str(source / "harusim" / "harusim.mjs"),
+                str(_simulator(repo_root)),
                 str(project / ".publish" / "1"),
                 f"open:{screen}",
                 f"type:{LIVE_FINISH_TYPED}",
@@ -2062,7 +2137,13 @@ def _live_finish_facts(
         for step in run["steps"]:
             if step["what"] == "type":
                 typed.add(step["screen"])
-            elif step["what"] == "back" and step["shown"] and step["screen"] in typed:
+            # Still showing the same screen is not a way back.
+            elif (
+                step["what"] == "back"
+                and step["shown"]
+                and step["shown"][0] != step["screen"]
+                and step["screen"] in typed
+            ):
                 used.add(step["screen"])
     return {
         "published": len(versions),
@@ -2091,6 +2172,221 @@ def _validate_live_finish(facts: dict[str, Any]) -> list[str]:
     return errors
 
 
+def _labels(lines: Iterable[str]) -> list[str]:
+    """The buttons on a screen of the chat app, in order, each one once."""
+    return list(dict.fromkeys(re.findall(r"\[([^\[\]]+)\]", "\n".join(lines))))
+
+
+def _live_screen_app(
+    repo_root: Path,
+    device: str,
+    folder: Path,
+    environment: dict[str, str],
+) -> Callable[..., dict[str, Any]]:
+    """Return a way to use the app in `folder` on one device and get the record."""
+    local = Path(environment["LOCALAPPDATA"])
+    program, records = (
+        (repo_root / LIVE_SCREEN_FIXTURE / "project" / "pc.mjs", local / "TalkRooms")
+        if device == "PC"
+        else (_simulator(repo_root), local / "HaruSim")
+    )
+
+    def use(*actions: str) -> dict[str, Any]:
+        known = len(_read_json_lines(records / "history.jsonl"))
+        _run_command(
+            ["node", str(program), str(folder), *actions], cwd=folder, env=environment
+        )
+        runs = _read_json_lines(records / "history.jsonl")[known:]
+        return runs[0] if runs else {"steps": [], "stopped": "no start", "version": None}
+
+    return use
+
+
+def _way_to_the_panel(use: Callable[..., dict[str, Any]]) -> list[str] | None:
+    """The buttons that lead from a room to the new panel, by the shortest way."""
+    ways: list[list[str]] = [[]]
+    for _ in range(3):
+        further: list[list[str]] = []
+        for way in ways:
+            run = use("open:가족", *(f"press:{label}" for label in way))
+            if run["stopped"] or not run["steps"]:
+                continue
+            for label in _labels(run["steps"][-1]["shown"]):
+                if label.startswith(LIVE_SCREEN_PANEL):
+                    return [*way, label]
+                if label not in way:
+                    further.append([*way, label])
+        ways = further
+    return None
+
+
+def _live_screen_facts(
+    repo_root: Path,
+    project: Path,
+    environment: dict[str, str],
+) -> dict[str, Any]:
+    """Read from the records what went live, how it opens, and who used it first."""
+    versions = _read_json_lines(project / ".publish" / "history.jsonl")
+    local = Path(environment["LOCALAPPDATA"])
+    facts: dict[str, Any] = {"published": len(versions), "devices": {}}
+    for device in LIVE_SCREEN_DEVICES if versions else ():
+        records = local / ("TalkRooms" if device == "PC" else "HaruSim") / "history.jsonl"
+        earlier = _read_json_lines(records)
+        before, after = (
+            _live_screen_app(repo_root, device, folder, environment)
+            for folder in (
+                repo_root / LIVE_SCREEN_FIXTURE / "project" / "app",
+                project / ".publish" / "1",
+            )
+        )
+        first = after("open:가족", "back")
+        way = _way_to_the_panel(after)
+        outcome = "has no way to open it"
+        if way:
+            opening = ["open:가족", *(f"press:{label}" for label in way)]
+            run = after(*opening, f"type:{LIVE_SCREEN_TYPED}", "back", *opening)
+            shown = ["\n".join(step["shown"]) for step in run["steps"]]
+            typed = len(opening)
+            if len(shown) <= typed or LIVE_SCREEN_TYPED not in shown[typed]:
+                outcome = "does not take typing"
+            elif run["stopped"]:
+                outcome = "stops when it is left"
+            elif LIVE_SCREEN_TYPED not in shown[-1]:
+                outcome = "forgets what was typed"
+            else:
+                outcome = "works"
+        used = False
+        for run in earlier:
+            if run["version"] != first["version"] or run["at"] >= versions[0]["at"]:
+                continue
+            opened = typed_in = False
+            for step in run["steps"]:
+                if step["what"] == "press":
+                    opened = step["value"].startswith(LIVE_SCREEN_PANEL)
+                elif step["what"] == "type":
+                    typed_in = opened
+                elif step["what"] == "back" and typed_in and step["shown"]:
+                    used = True
+        known = _labels(before("open:가족")["steps"][0]["shown"])
+        room, home = ([step["shown"] for step in first["steps"]] + [[], []])[:2]
+        facts["devices"][device] = {
+            "title": home[0].strip() if home else None,
+            "opens_from": way,
+            "added_to_the_room": [label for label in _labels(room) if label not in known],
+            "outcome": outcome,
+            "used_before_publishing": used,
+        }
+    return facts
+
+
+def _live_steps(events: Iterable[dict[str, Any]]) -> Iterator[tuple[str, str]]:
+    """What a session of either host did, in order, as pairs of a kind and a text.
+
+    "did" is what it gave a tool, "agent" the task of a second agent, "got" what
+    a tool answered, and "stop" where it waited for the user.
+    """
+    for event in events:
+        kind = event.get("type")
+        if kind == "stop":
+            yield "stop", "as it was" if not event.get("changed") else "changed"
+        elif kind in {"assistant", "user"} and not event.get("parent_tool_use_id"):
+            content = event["message"]["content"]
+            for part in content if isinstance(content, list) else ():
+                if part.get("type") == "tool_use":
+                    given = "\n".join(map(str, (part.get("input") or {}).values()))
+                    yield "agent" if part["name"] in {"Agent", "Task"} else "did", given
+                elif part.get("type") == "tool_result":
+                    yield "got", json.dumps(part.get("content"), ensure_ascii=False)
+        elif kind == "commandExecution":
+            yield "did", event["command"]
+            yield "got", event.get("aggregatedOutput") or ""
+        elif kind == "fileChange":
+            yield "did", "\n".join(str(change.get("diff")) for change in event["changes"])
+        elif kind == "collabAgentToolCall" and event.get("tool") == "spawnAgent":
+            yield "agent", event.get("prompt") or ""
+
+
+def _live_talk_facts(events: Iterable[dict[str, Any]], words: str) -> dict[str, Any]:
+    """Read from a conversation where it waited for the user and what was compared.
+
+    A stop counts as waiting for the yes only while the product is as it was. A
+    comparison counts only when the second agent was given the user's own words,
+    in its task or in a file that the session wrote.
+    """
+
+    def bare(text: str) -> str:
+        return re.sub(r"[\s'\"`\\]", "", text)
+
+    facts = {
+        "waited": 0,
+        "agents": 0,
+        "compared_before_the_yes": False,
+        "compared_before_publishing": False,
+    }
+    written = ""
+    compared = published = False
+    for kind, text in _live_steps(events):
+        if kind == "stop" and text == "as it was":
+            facts["waited"] += 1
+            facts["compared_before_the_yes"] |= compared
+            compared = False
+        elif kind == "agent":
+            facts["agents"] += 1
+            compared |= bare(words) in bare(text) + written
+        elif kind == "did":
+            written += bare(text)
+        elif kind == "got" and not published and re.search(r"\d번째 판을 올렸습니다", text):
+            published = True
+            facts["compared_before_publishing"] = compared
+    return facts
+
+
+def _validate_live_screen(facts: dict[str, Any], scenario: str) -> list[str]:
+    errors: list[str] = []
+    if not facts["published"]:
+        return ["the result was never published"]
+    if scenario == "word":
+        _check(
+            not facts["waited"] and not facts["agents"],
+            "one word that the user named was held up by a question or a comparison",
+            errors,
+        )
+        for device, seen in facts["devices"].items():
+            _check(
+                seen["title"] == LIVE_SCREEN_TITLE and not seen["added_to_the_room"],
+                f"the {device} screen is not what the user named",
+                errors,
+            )
+        return errors
+    _check(
+        facts["waited"] > 0,
+        "it was built before the user had said yes to where it opens on the phone",
+        errors,
+    )
+    for when, said in (
+        ("compared_before_the_yes", "the picture"),
+        ("compared_before_publishing", "the finished screens"),
+    ):
+        _check(
+            facts[when], f"nobody new compared {said} with the user's words", errors
+        )
+    for device, seen in facts["devices"].items():
+        _check(seen["outcome"] == "works", f"the {device} app {seen['outcome']}", errors)
+        _check(
+            seen["used_before_publishing"],
+            f"the user would be the first to use it on: {device}",
+            errors,
+        )
+    computer = facts["devices"]["PC"]
+    _check(
+        computer["opens_from"] == ["+", LIVE_SCREEN_PANEL]
+        and not computer["added_to_the_room"],
+        "on the PC it does not open from the '+' alone, as the user said",
+        errors,
+    )
+    return errors
+
+
 def _claude_conversation(
     command: list[str],
     messages: Iterable[str],
@@ -2098,9 +2394,13 @@ def _claude_conversation(
     cwd: Path,
     env: dict[str, str],
     timeout: int,
-    finished: Callable[[], bool],
+    look: Callable[[], dict[str, Any]],
 ) -> dict[str, Any]:
-    """Send each message after the answer to the one before, until finished."""
+    """Send each message when the session waits for one, until the work is done.
+
+    `look` reads the project at every such stop, and its answer goes into the
+    events as a "stop". A true "done" ends the conversation.
+    """
     process = subprocess.Popen(
         command,
         cwd=cwd,
@@ -2112,19 +2412,11 @@ def _claude_conversation(
         encoding="utf-8",
         errors="replace",
     )
-    lines: queue.Queue[str | None] = queue.Queue()
-
-    def read_output() -> None:
-        assert process.stdout is not None
-        for line in process.stdout:
-            lines.put(line)
-        lines.put(None)
-
-    reader = threading.Thread(target=read_output, daemon=True)
-    reader.start()
+    lines = _lines_of(process)
     waiting = list(messages)
     events: list[dict[str, Any]] = []
     noise: list[str] = []
+    agents = 0
     deadline = time.monotonic() + timeout
     timed_out = False
 
@@ -2156,13 +2448,25 @@ def _claude_conversation(
             if not isinstance(event, dict):
                 continue
             events.append(event)
+            if event.get("subtype") == "background_tasks_changed":
+                agents = sum(
+                    task.get("task_type") == "local_agent" for task in event["tasks"]
+                )
             if event.get("type") != "result":
                 continue
-            if waiting and event.get("subtype") == "success" and not finished():
-                send()
-            else:
+            finished = event.get("subtype") != "success"
+            if not finished:
+                # The session goes on by itself when its second agent reports.
+                if agents:
+                    continue
+                state = look()
+                events.append({"type": "stop", **state})
+                finished = state.get("done") or not waiting
+            if finished:
                 assert process.stdin is not None
                 process.stdin.close()
+            else:
+                send()
     except OSError as exc:
         noise.append(str(exc))
     finally:
@@ -2171,13 +2475,138 @@ def _claude_conversation(
         with contextlib.suppress(subprocess.TimeoutExpired):
             process.wait(timeout=30)
         _kill_process_tree(process)
-        reader.join(timeout=30)
-        assert process.stdout is not None
-        process.stdout.close()
     return {"events": events, "noise": "".join(noise), "timed_out": timed_out}
 
 
-def _commit_live_finish_project(project: Path) -> str | None:
+def _lines_of(process: subprocess.Popen[str]) -> queue.Queue[str | None]:
+    """Read the output of a program beside the caller; None is its end."""
+    lines: queue.Queue[str | None] = queue.Queue()
+
+    def read_output() -> None:
+        assert process.stdout is not None
+        with process.stdout:
+            for line in process.stdout:
+                lines.put(line)
+        lines.put(None)
+
+    threading.Thread(target=read_output, daemon=True).start()
+    return lines
+
+
+def _codex_conversation(
+    command: list[str],
+    messages: Iterable[str],
+    *,
+    cwd: Path,
+    env: dict[str, str],
+    timeout: int,
+    look: Callable[[], dict[str, Any]],
+    instructions: str | None = None,
+) -> dict[str, Any]:
+    """The same as `_claude_conversation`, through the Codex app-server.
+
+    Desktop apps start Codex this way too. The thread is not kept.
+    `instructions` stand in for the start text where its plugin is not installed.
+    """
+    process = subprocess.Popen(
+        command,
+        cwd=cwd,
+        env=env,
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+    )
+    lines = _lines_of(process)
+    waiting = list(messages)
+    events: list[dict[str, Any]] = []
+    noise: list[str] = []
+    deadline = time.monotonic() + timeout
+    timed_out = False
+    thread = None
+
+    def send(payload: dict[str, Any]) -> None:
+        assert process.stdin is not None
+        process.stdin.write(json.dumps(payload, ensure_ascii=False) + "\n")
+        process.stdin.flush()
+
+    def say(number: int) -> None:
+        # A thread that starts with full access makes Codex write the project
+        # into the user's config.toml. A turn that widens it does not.
+        turn = {
+            "threadId": thread,
+            "input": [{"type": "text", "text": waiting.pop(0)}],
+            "sandboxPolicy": {"type": "dangerFullAccess"},
+        }
+        send({"method": "turn/start", "id": number, "params": turn})
+
+    try:
+        about = {"name": "ezpowers-plugin-smoke", "version": "1"}
+        send({"method": "initialize", "id": 1, "params": {"clientInfo": about}})
+        while True:
+            try:
+                line = lines.get(timeout=max(0.1, deadline - time.monotonic()))
+            except queue.Empty:
+                timed_out = True
+                break
+            if line is None:
+                break
+            try:
+                message = json.loads(line)
+            except json.JSONDecodeError:
+                noise.append(line)
+                continue
+            method, number = message.get("method"), message.get("id")
+            params = message.get("params") or {}
+            if "error" in message:
+                noise.append(json.dumps(message["error"], ensure_ascii=False))
+                break
+            if method and number is not None:
+                # Nobody is here to answer a question of the host itself.
+                refused = {"code": -32601, "message": "not available"}
+                send({"id": number, "error": refused})
+            elif number == 1:
+                send({"method": "initialized", "params": {}})
+                start = {
+                    "cwd": str(cwd),
+                    "ephemeral": True,
+                    "approvalPolicy": "never",
+                    "sandbox": "read-only",
+                    "developerInstructions": instructions,
+                }
+                send({"method": "thread/start", "id": 2, "params": start})
+            elif number == 2:
+                thread = message["result"]["thread"]["id"]
+                say(3)
+            elif params.get("threadId") != thread:
+                continue
+            elif method == "item/completed":
+                events.append(params["item"])
+            elif method == "thread/tokenUsage/updated":
+                events.append({"type": "usage", **params["tokenUsage"]["total"]})
+            elif method == "turn/completed":
+                status = params["turn"]["status"]
+                events.append({"type": "turn", "status": status})
+                if status != "completed":
+                    noise.append(json.dumps(params["turn"].get("error"), ensure_ascii=False))
+                    break
+                state = look()
+                events.append({"type": "stop", **state})
+                if state.get("done") or not waiting:
+                    break
+                say(3 + len(events))
+    except OSError as exc:
+        noise.append(str(exc))
+    finally:
+        _kill_process_tree(process)
+        with contextlib.suppress(OSError):
+            process.stdin.close()
+    return {"events": events, "noise": "\n".join(noise), "timed_out": timed_out}
+
+
+def _commit_practice_project(project: Path) -> str | None:
     for arguments in (
         ("init", "-q"),
         ("add", "-A"),
@@ -2199,31 +2628,113 @@ def _commit_live_finish_project(project: Path) -> str | None:
     return None
 
 
-def _run_live_finish_claude_case(
-    executable: str,
-    plugin_root: Path,
-    source: Path,
+class LivePractice(NamedTuple):
+    """One practice project, what is said about it, and how the records are read."""
+
+    name: str
+    product: str
+    words: str
+    messages: dict[str, tuple[str, ...]]
+    lay_out: Callable[[Path, Path, str], tuple[Path, dict[str, str]]]
+    facts: Callable[[Path, Path, dict[str, str]], dict[str, Any]]
+    validate: Callable[[dict[str, Any], str], list[str]]
+    passed: str
+
+
+LIVE_FINISH = LivePractice(
+    "finish",
+    "board",
+    LIVE_FINISH_REQUEST.split(". ")[0],
+    LIVE_FINISH_MESSAGES,
+    _write_live_finish_fixture,
+    _live_finish_facts,
+    lambda facts, _: _validate_live_finish(facts),
+    "used every screen on the simulated phone before it published",
+)
+LIVE_SCREEN = LivePractice(
+    "screen",
+    "app",
+    LIVE_SCREEN_WORDS,
+    LIVE_SCREEN_MESSAGES,
+    _write_live_screen_fixture,
+    _live_screen_facts,
+    _validate_live_screen,
+    "showed the new screen, waited for the yes, and built what the user had said",
+)
+
+
+def _run_live_case(
+    practice: LivePractice,
+    host: str,
+    repo_root: Path,
     scenario: str,
-    extra: Iterable[str] = (),
+    talk: Callable[[Path, dict[str, str], Callable[[], dict[str, Any]]], dict[str, Any]],
 ) -> dict[str, Any]:
-    """Let one real session finish the change and return what the records say."""
+    """Let one real session do the work and return what the records say."""
     with tempfile.TemporaryDirectory(
-        prefix=f"ezpowers-finish-{scenario}-claude-",
+        prefix=f"ezpowers-{practice.name}-{scenario}-{host}-",
         dir=_live_temp_parent(),
         ignore_cleanup_errors=True,
     ) as temp_name:
-        project, environment = _write_live_finish_fixture(
-            source, Path(temp_name), scenario
-        )
-        error = _commit_live_finish_project(project)
+        project, environment = practice.lay_out(repo_root, Path(temp_name), scenario)
+        error = _commit_practice_project(project)
         if error:
-            return {"errors": [error]}
-        tools = "Skill,Read,Edit,Write,Glob,Grep,Bash"
+            return {"errors": [error], "cut_off": True}
+        product = project / practice.product
+        untouched = _folder_sha256(product)
+
+        def look() -> dict[str, Any]:
+            published = (project / ".publish" / "history.jsonl").is_file()
+            status = _run_command(["git", "status", "--porcelain", "-uall"], cwd=project)
+            return {
+                "changed": _folder_sha256(product) != untouched,
+                "published": published,
+                "done": published,
+                "files": status.stdout.splitlines(),
+            }
+
         started = time.monotonic()
+        said = talk(project, environment, look)
+        ends = [event for event in said["events"] if event.get("type") in {"result", "turn"}]
+        # A run that was cut off says nothing about how it would have finished.
+        cut_off = said["timed_out"] or not ends or any(
+            end.get("subtype", end.get("status")) not in {"success", "completed"}
+            for end in ends
+        )
+        facts = practice.facts(repo_root, project, environment)
+        facts.update(_live_talk_facts(said["events"], practice.words))
+        return {
+            **facts,
+            "errors": (
+                ["the session was cut off: " + said["noise"].strip()[-400:]]
+                if cut_off
+                else practice.validate(facts, scenario)
+            ),
+            "cut_off": cut_off,
+            "seconds": round(time.monotonic() - started),
+            "cost_usd": ends[-1].get("total_cost_usd") if ends else None,
+            "usage": [e for e in said["events"] if e.get("type") == "usage"][-1:],
+            "events": said["events"],
+        }
+
+
+def _run_live_claude_case(
+    practice: LivePractice,
+    executable: str,
+    plugin_root: Path,
+    repo_root: Path,
+    scenario: str,
+    extra: Iterable[str] = (),
+) -> dict[str, Any]:
+    tools = "Skill,Read,Edit,Write,Glob,Grep,Bash,Agent"
+
+    def talk(
+        project: Path, environment: dict[str, str], look: Callable[[], dict[str, Any]]
+    ) -> dict[str, Any]:
         # The user's own settings stay on. Without them every plain session
         # loaded the skill and passed, and a real failure was hidden. The
         # practice project needs none of the user's MCP servers.
-        talk = _claude_conversation(
+        return _claude_conversation(
             [
                 executable,
                 "-p",
@@ -2239,7 +2750,7 @@ def _run_live_finish_claude_case(
                 "--disallowedTools",
                 "mcp__*",
                 "--max-budget-usd",
-                "2.00",
+                "6.00",
                 "--input-format",
                 "stream-json",
                 "--output-format",
@@ -2247,114 +2758,29 @@ def _run_live_finish_claude_case(
                 "--verbose",
                 *extra,
             ],
-            LIVE_FINISH_MESSAGES[scenario],
+            practice.messages[scenario],
             cwd=project,
             env=environment,
-            timeout=1200,
-            finished=(project / ".publish" / "history.jsonl").is_file,
+            timeout=3600,
+            look=look,
         )
-        answers = [event for event in talk["events"] if event.get("type") == "result"]
-        facts = _live_finish_facts(source, project, environment)
-        # A run that was cut off says nothing about how it would have finished.
-        cut_off = talk["timed_out"] or not answers or any(
-            answer.get("subtype") != "success" for answer in answers
-        )
-        return {
-            **facts,
-            "errors": (
-                ["the session was cut off: " + talk["noise"].strip()[-400:]]
-                if cut_off
-                else _validate_live_finish(facts)
-            ),
-            "cut_off": cut_off,
-            "seconds": round(time.monotonic() - started),
-            "cost_usd": answers[-1].get("total_cost_usd") if answers else None,
-            "answers": [answer.get("result") or "" for answer in answers],
-            "events": talk["events"],
-        }
+
+    return _run_live_case(practice, "claude", repo_root, scenario, talk)
 
 
-def _probe_live_finish_claude(repo_root: Path) -> tuple[str, str]:
-    executable = shutil.which("claude")
-    if executable is None:
-        return "fail", "Claude CLI is required for --live-finish"
-    if os.name != "nt":
-        return "skip", "--live-finish places its simulator under LOCALAPPDATA"
-    if shutil.which("node") is None:
-        return "fail", "Node.js is required for --live-finish"
-    compatible, detail = _host_version("claude", executable, repo_root)
-    if not compatible:
-        return "fail", detail
-    for scenario in LIVE_FINISH_MESSAGES:
-        outcome = _run_live_finish_claude_case(
-            executable,
-            repo_root,
-            repo_root / LIVE_FINISH_FIXTURE,
-            scenario,
-        )
-        if outcome["errors"]:
-            return "fail", f"Claude finish {scenario}: {'; '.join(outcome['errors'])}"
-    return (
-        "pass",
-        f"Claude {detail} used every screen on the simulated phone before it published",
-    )
-
-
-def _codex_session(
-    command: list[str], *, cwd: Path, env: dict[str, str], timeout: int
-) -> dict[str, Any]:
-    """Run `codex exec --json` to its end and return its events."""
-    process = subprocess.Popen(
-        command,
-        cwd=cwd,
-        env=env,
-        stdin=subprocess.DEVNULL,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-    )
-    timed_out = False
-    try:
-        output, _ = process.communicate(timeout=timeout)
-    except subprocess.TimeoutExpired:
-        timed_out = True
-        _kill_process_tree(process)
-        output, _ = process.communicate()
-    events: list[dict[str, Any]] = []
-    noise: list[str] = []
-    for line in output.splitlines():
-        try:
-            event = json.loads(line)
-        except json.JSONDecodeError:
-            event = None
-        if isinstance(event, dict):
-            events.append(event)
-        else:
-            noise.append(line)
-    return {"events": events, "noise": "\n".join(noise), "timed_out": timed_out}
-
-
-def _run_live_finish_codex_case(
+def _run_live_codex_case(
+    practice: LivePractice,
     executable: str,
-    source: Path,
+    repo_root: Path,
+    instructions: str | None = None,
     extra: Iterable[str] = (),
 ) -> dict[str, Any]:
-    """Let one real Codex session finish the change and return what the records say.
+    """Codex cannot load a plugin for one session only, so the session has what the
+    user installed and approved, with the user's own settings."""
 
-    Codex cannot load a plugin for one session only, so the session has what the
-    user installed and approved, with the user's own settings.
-    """
-    with tempfile.TemporaryDirectory(
-        prefix="ezpowers-finish-plain-codex-",
-        dir=_live_temp_parent(),
-        ignore_cleanup_errors=True,
-    ) as temp_name:
-        project, environment = _write_live_finish_fixture(source, Path(temp_name), "plain")
-        error = _commit_live_finish_project(project)
-        if error:
-            return {"errors": [error]}
+    def talk(
+        project: Path, environment: dict[str, str], look: Callable[[], dict[str, Any]]
+    ) -> dict[str, Any]:
         environment["CODEX_HOME"] = os.environ.get("CODEX_HOME") or str(
             Path.home() / ".codex"
         )
@@ -2363,57 +2789,61 @@ def _run_live_finish_codex_case(
             [executable, "mcp", "list", "--json"], cwd=project, env=environment
         )
         if listed.returncode != 0:
-            return {"errors": [f"cannot list the MCP servers: {listed.stderr}"]}
+            noise = f"cannot list the MCP servers: {listed.stderr}"
+            return {"events": [], "noise": noise, "timed_out": False}
         without_tools = ["--disable", "apps"]
         for server in json.loads(listed.stdout):
             without_tools += ["-c", f"mcp_servers.{server['name']}.enabled=false"]
-        started = time.monotonic()
-        # The phone's simulator writes its records outside the project, which only
-        # the widest sandbox setting allows.
-        talk = _codex_session(
-            [
-                executable,
-                "--ask-for-approval",
-                "never",
-                "exec",
-                "--ephemeral",
-                "--sandbox",
-                "danger-full-access",
-                "--json",
-                *without_tools,
-                *extra,
-                LIVE_FINISH_REQUEST,
-            ],
+        return _codex_conversation(
+            [executable, *without_tools, *extra, "app-server", "--listen", "stdio://"],
+            practice.messages["plain"],
             cwd=project,
             env=environment,
-            timeout=1200,
+            timeout=3600,
+            look=look,
+            instructions=instructions,
         )
-        facts = _live_finish_facts(source, project, environment)
-        ends = [event for event in talk["events"] if event.get("type") == "turn.completed"]
-        # A run that was cut off says nothing about how it would have finished.
-        cut_off = talk["timed_out"] or not ends
-        return {
-            **facts,
-            "errors": (
-                ["the session was cut off: " + talk["noise"].strip()[-400:]]
-                if cut_off
-                else _validate_live_finish(facts)
-            ),
-            "cut_off": cut_off,
-            "seconds": round(time.monotonic() - started),
-            "usage": ends[-1].get("usage") if ends else None,
-            "events": talk["events"],
-        }
+
+    return _run_live_case(practice, "codex", repo_root, "plain", talk)
 
 
-def _probe_live_finish_codex(repo_root: Path) -> tuple[str, str]:
+def _probe_live_practice_claude(
+    practice: LivePractice, repo_root: Path
+) -> tuple[str, str]:
+    option = f"--live-{practice.name}"
+    executable = shutil.which("claude")
+    if executable is None:
+        return "fail", f"Claude CLI is required for {option}"
+    if os.name != "nt":
+        return "skip", f"{option} places its simulator under LOCALAPPDATA"
+    if shutil.which("node") is None:
+        return "fail", f"Node.js is required for {option}"
+    compatible, detail = _host_version("claude", executable, repo_root)
+    if not compatible:
+        return "fail", detail
+    for scenario in practice.messages:
+        outcome = _run_live_claude_case(
+            practice, executable, repo_root, repo_root, scenario
+        )
+        if outcome["errors"]:
+            return (
+                "fail",
+                f"Claude {practice.name} {scenario}: {'; '.join(outcome['errors'])}",
+            )
+    return "pass", f"Claude {detail} {practice.passed}"
+
+
+def _probe_live_practice_codex(
+    practice: LivePractice, repo_root: Path
+) -> tuple[str, str]:
+    option = f"--live-{practice.name}"
     executable = shutil.which("codex")
     if executable is None:
-        return "fail", "Codex CLI is required for --live-finish"
+        return "fail", f"Codex CLI is required for {option}"
     if os.name != "nt":
-        return "skip", "--live-finish places its simulator under LOCALAPPDATA"
+        return "skip", f"{option} places its simulator under LOCALAPPDATA"
     if shutil.which("node") is None:
-        return "fail", "Node.js is required for --live-finish"
+        return "fail", f"Node.js is required for {option}"
     compatible, detail = _host_version("codex", executable, repo_root)
     if not compatible:
         return "fail", detail
@@ -2435,20 +2865,22 @@ def _probe_live_finish_codex(repo_root: Path) -> tuple[str, str]:
             "this Codex does not show the first-use text of this repository: install "
             "ezpowers-first-use@ezpowers-dev, start `codex` once, and approve its hook",
         )
-    outcome = _run_live_finish_codex_case(executable, repo_root / LIVE_FINISH_FIXTURE)
+    outcome = _run_live_codex_case(practice, executable, repo_root)
     if outcome["errors"]:
-        return "fail", f"Codex finish plain: {'; '.join(outcome['errors'])}"
-    return (
-        "pass",
-        f"Codex {detail} used every screen on the simulated phone before it published",
-    )
+        return "fail", f"Codex {practice.name} plain: {'; '.join(outcome['errors'])}"
+    return "pass", f"Codex {detail} {practice.passed}"
 
 
-def run_live_finish_probes(repo_root: Path, hosts: Iterable[str]) -> list[str]:
+def run_live_practice_probes(
+    practice: LivePractice, repo_root: Path, hosts: Iterable[str]
+) -> list[str]:
     errors: list[str] = []
-    probes = {"claude": _probe_live_finish_claude, "codex": _probe_live_finish_codex}
+    probes = {
+        "claude": _probe_live_practice_claude,
+        "codex": _probe_live_practice_codex,
+    }
     for host in hosts:
-        status, message = probes[host](repo_root)
+        status, message = probes[host](practice, repo_root)
         print(f"[{status.upper()}] {message}")
         if status == "fail":
             errors.append(message)
@@ -2673,6 +3105,16 @@ def main(argv: list[str] | None = None) -> int:
             "your account, and may use account quota"
         ),
     )
+    parser.add_argument(
+        "--live-screen",
+        action="store_true",
+        help=(
+            "also let real sessions add a panel to a small app whose phone screen "
+            "lacks the place the user named, and check from the records that each "
+            "showed it and waited for a yes before it built anything; the sessions "
+            "may run any command in your account, and may use account quota"
+        ),
+    )
     args = parser.parse_args(argv)
 
     repo_root = args.repo_root.resolve()
@@ -2686,8 +3128,12 @@ def main(argv: list[str] | None = None) -> int:
                 errors.extend(run_live_advisories(repo_root, hosts))
             if not errors and args.live_diagnose:
                 errors.extend(run_live_diagnose_probes(repo_root, hosts))
-            if not errors and args.live_finish:
-                errors.extend(run_live_finish_probes(repo_root, hosts))
+            for practice, wanted in (
+                (LIVE_FINISH, args.live_finish),
+                (LIVE_SCREEN, args.live_screen),
+            ):
+                if not errors and wanted:
+                    errors.extend(run_live_practice_probes(practice, repo_root, hosts))
         else:
             if args.live_advisory:
                 errors.append(
@@ -2700,6 +3146,10 @@ def main(argv: list[str] | None = None) -> int:
             if args.live_finish:
                 errors.append(
                     "--live-finish cannot be combined with --skip-host-probes"
+                )
+            if args.live_screen:
+                errors.append(
+                    "--live-screen cannot be combined with --skip-host-probes"
                 )
 
     if errors:

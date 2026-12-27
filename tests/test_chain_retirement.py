@@ -349,7 +349,7 @@ class ChainRetirementTests(unittest.TestCase):
             try:
                 refused = project.install("--refresh")
                 self.assertEqual(2, refused.returncode, refused.stdout + refused.stderr)
-                self.assertIn("the project kit is at 5.16.1, but cannot write", refused.stderr)
+                self.assertIn("the project kit is at 5.16.3, but cannot write", refused.stderr)
                 self.assertIn("run the same command again", refused.stderr)
                 self.assertNotIn("Traceback", refused.stderr)
                 self.assertEqual(before, path.read_bytes())

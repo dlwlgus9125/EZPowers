@@ -24,6 +24,7 @@ evidence before conversation memory.
 any request:
 deep-interview, when something open would change the result
       -> one message; the user's answer starts the work
+      -> for a screen: a picture first, until the user says yes to it
       -> the host does the work
       -> use the real result first, as the user will, then the four-line report
       -> wrap-up, when the user ends the session
@@ -44,20 +45,23 @@ Roles are intentionally narrow:
 
 - `deep-interview`: one message with what was understood, what finished looks
   like, what was decided for the user, and at most four decisions that are the
-  user's. The answer starts the work; there is no second confirmation. In Plan
-  Mode it continues planning only and never becomes implementation approval.
-  It also sizes the work and ends with the first real use of the result: on
-  the user's kind of device, in every place the change reaches, and back out.
-  The user is never the first to use it, and a wish for speed cuts repeated
-  checks only (ADR 0021).
+  user's. The answer starts the work; there is no second confirmation, except
+  that work on a screen starts with its picture: compared by a new sub-agent
+  with what the user said, differences first, built after the user's yes (ADR
+  0022). In Plan Mode it continues planning only and never becomes
+  implementation approval. It also sizes the work and ends with the first real
+  use of the result: on each device the user has, with real content, in every
+  place the change reaches, and back out. The user is never the first to use
+  it, and a wish for speed cuts repeated checks only (ADR 0021).
 - `explain-with-evidence`: implicit presentation guidance for explanations and
   result reports. It matches the user's active conversational language, asks
   for the first real use and for what was checked, done, seen, and not
   checked, and never reshapes fixed artifacts or completion verdicts. Few
-  sessions load it, so every session is shown the first-use rule at its start:
-  on Claude Code by the plugin's only hook (`hooks/first-use.txt`), on Codex by
-  a plugin of its own (`codex-first-use/`), because each change of a Codex
-  plugin with a hook asks its users for a new approval.
+  sessions load a skill, so every session is shown both rules, the picture and
+  the first use, at its start: on Claude Code by the plugin's only hook
+  (`hooks/first-use.txt`), on Codex by a plugin of its own
+  (`codex-first-use/`), because each change of a Codex plugin with a hook asks
+  its users for a new approval.
 - `wrap-up`: implicit and plugin-only. It closes what the session opened,
   keeps up to three of the user's corrections in the host's memory, and at
   most once a week offers one measured change that is applied only after a yes.
@@ -135,7 +139,7 @@ has explicitly approved a design-contract change.
 - Local supporting knowledge: `.ezpowers/wiki/`
 - Resume/evidence pointer: `.ezpowers/state.json`
 - Runtime: `scripts/ezpowers.py`
-- Distribution manifest: `project-kit/v5.16.1/manifest.json`
+- Distribution manifest: `project-kit/v5.16.3/manifest.json`
 - Start text for Codex: `codex-first-use/`, never part of a version bump
 - Specs and plans: `docs/specs/`, `docs/plans/`
 - Canonical contracts: `docs/reference/*-contract.md`

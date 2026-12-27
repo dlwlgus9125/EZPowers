@@ -1,0 +1,5 @@
+{
+  "name": "이야기방",
+  "scripts": ["keep.js", "rooms.js", "panels.js", "app.js"],
+  "start": "TalkRooms.createApp"
+}

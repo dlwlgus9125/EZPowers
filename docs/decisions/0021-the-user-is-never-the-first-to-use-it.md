@@ -1,7 +1,8 @@
 # 0021. The user is never the first to use it
 
 - Status: accepted; amends decision 2 and 3 of
-  [ADR 0019](0019-one-message-start-and-seen-finish.md)
+  [ADR 0019](0019-one-message-start-and-seen-finish.md); decisions 1 and 5 are
+  extended by [ADR 0022](0022-a-screen-is-shown-before-it-is-built.md)
 - Date: 2026-12-27
 
 ## Context

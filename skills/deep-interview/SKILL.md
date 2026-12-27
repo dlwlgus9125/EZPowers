@@ -61,7 +61,8 @@ Leave out parts 4 and 5 and start in the same turn when:
 
 ## After the answer
 
-The answer starts the work; do not ask for another confirmation.
+The answer starts the work; do not ask for another confirmation. Only a
+screen's picture, below, still needs its own yes.
 
 - A question back, an objection, or "wait" is not an answer: respond, and do
   not start. For a question the reply skips, take your recommendation.
@@ -70,13 +71,40 @@ The answer starts the work; do not ask for another confirmation.
 - Ask one more round only when an answer opened a new fork that changes the
   result. Raise later forks when they come up.
 - When the request puts a document, a plan, or a mockup before the build, show
-  it once and wait before building on it; when it asks for nothing more, stop
-  there. In Plan Mode an answer continues planning only and never authorizes
-  implementation.
+  it and wait for the yes; when it asks for nothing more, stop there. In Plan
+  Mode an answer continues planning only and never authorizes implementation.
 - If the caller has fixed its own confirmation choices, use those.
 - Ask immediately before an action that is hard to undo, leaves this machine,
   costs money, or touches real data, even when the goal is approved. Silence
   and preselection are not an answer.
+
+## Show a screen before you build it
+
+A picture comes before the build when the work adds, moves, or removes
+something the user sees or presses on a screen.
+
+1. **Draw it** over the screen they have today, with their real content, for
+   each device they use, in a form they can open where they are. A small change
+   needs a small picture; a sketch in a message is not one.
+2. **Leave the places to them.** Where a button sits, where a thing opens, how
+   one gets back: draw two or three ways side by side unless their words settle
+   it. The way they named comes first; no adviser picks.
+3. **Have it compared once** by a new sub-agent without this conversation's
+   history. Give it the picture and the user's side only: their words in full,
+   their pictures, the answers they picked, earlier decisions; not your
+   reasons. Ask what differs, what nobody asked for, and what their words leave
+   open; not whether it is clear.
+4. **Ask for the yes.** Correct what their words settle. Open the message with
+   all that is left, weightiest first, the first four as questions with your
+   pick marked, however good your reason; if nothing differs, or nobody could
+   compare, say so first. Correct and show again until the person, not an
+   adviser or agent, says yes; then build that and nothing else.
+
+An approved picture needs no new one; putting back what broke, or only a word or
+colour they named, needs neither picture nor comparison. Working for another
+agent, build the approved picture you were given; given none, draw one and send
+it up. Told not to wait, skip the picture but not the comparison, and put the
+differences first in the report.
 
 ## Work at the size of the job
 
@@ -97,14 +125,19 @@ While editing, run the tests for what changed; run the full suite once at the
 end. Do not rerun a check whose inputs did not change; cite its result. Do not
 make a reviewer repeat the author's suite. Before a check over ten minutes,
 say what it proves. A check the project requires for completion still runs.
-Asked for speed or fewer checks, cut these repeats, never the real use below.
+Asked for speed or fewer checks, cut these repeats, never the picture, the
+comparisons, or the real use.
 
 ## Finish with what you saw
 
 Passing tests do not finish work the user will open: the user is never the
-first to use it. Before it replaces what they have, use it as they will: on
-their device, in every place the change reaches (script many), and back out.
-Fix what fails there first, however old the cause.
+first to use it. Before they get it, use it as they will: on each device they
+use, with their real content, in every place the change reaches, and back out.
+Script many places, but look at each screen: finding a word is not looking. Fix
+what fails there first, however old the cause.
+
+Have the finished screens compared the same way, with the approved picture, and
+correct what differs before going live.
 
 A narrow browser window is not their phone; a picture or stand-in test is not a
 press. A missing command is not a missing tool: look in the install folders,
@@ -117,4 +150,4 @@ Report four lines:
 - **Did:** the action, and where.
 - **Saw:** the result, with the path of the capture or log.
 - **Not checked:** what you could not verify or set up, and why. If nobody
-  used it on their device, say so first; keep a way back.
+  could use it on their device, say so first; keep a way back.

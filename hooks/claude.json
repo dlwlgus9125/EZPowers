@@ -1,5 +1,5 @@
 {
-  "description": "Shows each session that the user is never the first to use a result. Reads only that text and blocks nothing.",
+  "description": "Shows each session two rules: show a new screen before you build it, and use the result before the user does. Reads only that text and blocks nothing.",
   "hooks": {
     "SessionStart": [
       {

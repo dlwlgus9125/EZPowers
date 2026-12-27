@@ -1,7 +1,11 @@
 # EZPowers Roadmap
 
-## Current: v5.16.1 core / v5.16.2 plugin
+## Current: v5.16.3
 
+- Show a screen before it is built: a picture over today's screen, places drawn
+  two or three ways, compared by a new sub-agent with what the user said,
+  differences first, and built only after the user's yes. See
+  [ADR 0022](../decisions/0022-a-screen-is-shown-before-it-is-built.md).
 - Use the result before the user does: on their kind of device, in every place
   the change reaches, and back out, even when speed was asked for. Plan that
   use in the strict path, and look for or set up the device's tool instead of

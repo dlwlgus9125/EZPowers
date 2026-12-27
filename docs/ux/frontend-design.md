@@ -219,11 +219,11 @@ Content freshness is bound to the canonical sources:
 - `skills/*/SKILL.md` for skill behavior;
 - `AGENTS.md` for the current route and responsibility boundary;
 - `docs/reference/codex-plugin-discovery.md` for host invocation;
-- `project-kit/v5.16.1/manifest.json` for plugin/project inventory.
+- `project-kit/v5.16.3/manifest.json` for plugin/project inventory.
 
 When those sources change, maintainers must review both this artifact and the
-HTML guide. The HTML presents the v5.16.1 project kit and v5.16.2 plugin catalog
-rather than claiming automatic synchronization.
+HTML guide. The HTML presents the v5.16.3 project kit and plugin catalog rather
+than claiming automatic synchronization.
 
 ## Unresolved questions
 

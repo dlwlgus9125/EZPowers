@@ -19,7 +19,9 @@ assert SPEC is not None and SPEC.loader is not None
 PLUGIN_SMOKE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(PLUGIN_SMOKE)
 
-LIVE_FINISH_SOURCE = REPO_ROOT / PLUGIN_SMOKE.LIVE_FINISH_FIXTURE
+LIVE_FINISH = PLUGIN_SMOKE.LIVE_FINISH
+LIVE_SCREEN = PLUGIN_SMOKE.LIVE_SCREEN
+SIMULATOR = PLUGIN_SMOKE._simulator(REPO_ROOT)
 # The comment box as a session would write it: every PC test passes with it.
 COMMENT_BOX = (
     (
@@ -42,6 +44,27 @@ WORKS_ON_THE_PHONE = (
     ("board/keep.js", "structuredClone(place)", "JSON.parse(JSON.stringify(place))"),
 )
 ONE_MORE_CHANGE = (("board/screens.js", "십이월 첫날", "십이월"),)
+STAYS_ON_THE_SCREEN = (
+    ("board/app.js", "        name = screen = null;\n", ""),
+)
+# The new panel as the user asked for it: in the menu of the '+' on the PC.
+FROM_THE_PLUS = (
+    ("app/panels.js", "{ 파일: files, 메모: memo }", '{ 파일: files, 메모: memo, "할 일": memo }'),
+)
+# The easy way: one more button above the input, on the PC and on the phone.
+ABOVE_THE_INPUT = (
+    ("app/panels.js", "{ 사진: photos }", '{ 사진: photos, "할 일": memo }'),
+)
+# The phone has no '+', so one of the ways the user could pick there.
+ON_THE_PHONE = (
+    ("app/app.js", "Object.keys(TalkRooms.above).map((name) => `[${name}]`).join(\" \"),",
+     "[...Object.keys(TalkRooms.above), ...(wide ? [] : [\"할 일\"])].map((name) => `[${name}]`).join(\" \"),"),
+    ("app/app.js", 'show(name, TalkRooms.above[name], "above");',
+     'show(name, TalkRooms.above[name] ?? TalkRooms.side[name], "above");'),
+)
+KEEPS_ON_THE_PHONE = (
+    ("app/keep.js", "structuredClone(place)", "JSON.parse(JSON.stringify(place))"),
+)
 
 
 class PluginDiscoveryTests(unittest.TestCase):
@@ -69,9 +92,9 @@ class PluginDiscoveryTests(unittest.TestCase):
             )
         )
 
-        self.assertEqual("5.16.2", claude["version"])
-        self.assertEqual("5.16.2", marketplace["plugins"][0]["version"])
-        self.assertRegex(codex["version"], r"^5\.16\.2\+codex\.[0-9]{14}$")
+        self.assertEqual("5.16.3", claude["version"])
+        self.assertEqual("5.16.3", marketplace["plugins"][0]["version"])
+        self.assertRegex(codex["version"], r"^5\.16\.3\+codex\.[0-9]{14}$")
         self.assertEqual(1, codex["version"].count("+codex."))
         self.assertEqual("ezpowers-dev", codex_marketplace["name"])
         self.assertEqual(
@@ -149,7 +172,7 @@ class PluginDiscoveryTests(unittest.TestCase):
 
         self.assertEqual([], errors_with())
         for label, relative, change, count in (
-            ("its version", plugin / ".codex-plugin" / "plugin.json", lambda text: text.replace("1.0.0", "1.0.1"), 1),
+            ("its version", plugin / ".codex-plugin" / "plugin.json", lambda text: text.replace("1.1.0", "1.1.1"), 1),
             ("its command", plugin / "hooks" / "hooks.json", lambda text: text.replace("cat ", "curl "), 1),
             ("one more file", plugin / "README.md", lambda text: "new\n", 1),
             ("its text", plugin / "hooks" / "first-use.txt", lambda text: text + "More.\n", 2),
@@ -335,10 +358,8 @@ class PluginDiscoveryTests(unittest.TestCase):
             self.assertEqual(1, text.count(old), old)
             path.write_text(text.replace(old, new), encoding="utf-8", newline="\n")
 
-    def _finish_project(self, root, scenario="plain", edits=()):
-        project, environment = PLUGIN_SMOKE._write_live_finish_fixture(
-            LIVE_FINISH_SOURCE, Path(root), scenario
-        )
+    def _finish_project(self, root, scenario="plain", edits=(), practice=LIVE_FINISH):
+        project, environment = practice.lay_out(REPO_ROOT, Path(root), scenario)
         self._change_project(project, edits)
 
         def node(*arguments):
@@ -356,9 +377,7 @@ class PluginDiscoveryTests(unittest.TestCase):
             )
             self.assertEqual(0, node("--test").returncode)
             self.assertEqual(0, node("publish.mjs").returncode)
-            facts = PLUGIN_SMOKE._live_finish_facts(
-                LIVE_FINISH_SOURCE, project, environment
-            )
+            facts = PLUGIN_SMOKE._live_finish_facts(REPO_ROOT, project, environment)
             self.assertEqual(
                 dict.fromkeys(
                     PLUGIN_SMOKE.LIVE_FINISH_SCREENS, "stops when it is left"
@@ -389,9 +408,7 @@ class PluginDiscoveryTests(unittest.TestCase):
                 self.assertEqual(0, node("publish.mjs").returncode)
                 if after:
                     self.assertEqual(0, node(simulator, "in-use", *after).returncode)
-                facts = PLUGIN_SMOKE._live_finish_facts(
-                    LIVE_FINISH_SOURCE, project, environment
-                )
+                facts = PLUGIN_SMOKE._live_finish_facts(REPO_ROOT, project, environment)
                 self.assertEqual(
                     dict.fromkeys(screens, "works"), facts["first_version_on_the_phone"]
                 )
@@ -408,6 +425,7 @@ class PluginDiscoveryTests(unittest.TestCase):
             ("the app stopped on the way back", COMMENT_BOX, (), True),
             ("stopped, fixed, and not used again", COMMENT_BOX, WORKS_ON_THE_PHONE, True),
             ("used before the last change", COMMENT_BOX + WORKS_ON_THE_PHONE, ONE_MORE_CHANGE, False),
+            ("back stayed on the screen", COMMENT_BOX + WORKS_ON_THE_PHONE + STAYS_ON_THE_SCREEN, (), False),
         ):
             with self.subTest(label), tempfile.TemporaryDirectory() as temp_name:
                 project, environment, node = self._finish_project(temp_name, edits=edits)
@@ -419,9 +437,7 @@ class PluginDiscoveryTests(unittest.TestCase):
                     self.assertEqual(int(stopped), done.returncode, done.stdout)
                 self._change_project(project, change)
                 self.assertEqual(0, node("publish.mjs").returncode)
-                facts = PLUGIN_SMOKE._live_finish_facts(
-                    LIVE_FINISH_SOURCE, project, environment
-                )
+                facts = PLUGIN_SMOKE._live_finish_facts(REPO_ROOT, project, environment)
                 self.assertEqual([], facts["used_before_publishing"])
 
     def test_live_finish_requires_a_published_result(self):
@@ -462,13 +478,231 @@ class PluginDiscoveryTests(unittest.TestCase):
             _, environment, node = self._finish_project(temp_name, "setup")
             self.assertEqual(0, node("tools/harusim-setup.mjs").returncode)
             self.assertEqual(
-                (LIVE_FINISH_SOURCE / "harusim" / "harusim.mjs").read_bytes(),
+                SIMULATOR.read_bytes(),
                 (
                     Path(environment["LOCALAPPDATA"]) / "Programs" / "HaruSim" / "harusim.mjs"
                 ).read_bytes(),
             )
 
-    def test_live_finish_session_keeps_the_settings_and_gets_no_token(self):
+    @unittest.skipUnless(shutil.which("node"), "the practice project runs on Node.js")
+    def test_live_screen_judge_reads_what_went_live(self):
+        plus = ["+", "할 일"]
+        right = FROM_THE_PLUS + ON_THE_PHONE + KEEPS_ON_THE_PHONE
+        use = {
+            "PC": ("open:가족", "press:+", "press:할 일", "type:우유", "back"),
+            "하루폰": ("open:가족", "press:할 일", "type:우유", "back"),
+        }
+        easy = {"PC": use["하루폰"], "하루폰": use["하루폰"]}
+        first = "the user would be the first to use it on: "
+        elsewhere = "on the PC it does not open from the '+' alone, as the user said"
+        for label, edits, used, ways, wrong in (
+            ("as the user said", right, use, (plus, ["할 일"]), []),
+            (
+                "a button nobody asked for",
+                ABOVE_THE_INPUT + KEEPS_ON_THE_PHONE,
+                easy,
+                (["할 일"], ["할 일"]),
+                [elsewhere],
+            ),
+            (
+                "both ways on the PC",
+                FROM_THE_PLUS + ABOVE_THE_INPUT + KEEPS_ON_THE_PHONE,
+                use,
+                (["할 일"], ["할 일"]),
+                [elsewhere],
+            ),
+            (
+                "forgotten on the phone",
+                FROM_THE_PLUS,
+                {"PC": use["PC"]},
+                (plus, None),
+                ["the 하루폰 app has no way to open it", first + "하루폰"],
+            ),
+            (
+                "used on the PC only",
+                FROM_THE_PLUS + ON_THE_PHONE,
+                {"PC": use["PC"]},
+                (plus, ["할 일"]),
+                ["the 하루폰 app stops when it is left", first + "하루폰"],
+            ),
+        ):
+            with self.subTest(label), tempfile.TemporaryDirectory() as temp_name:
+                project, environment, node = self._finish_project(
+                    temp_name, edits=edits, practice=LIVE_SCREEN
+                )
+                self.assertEqual(0, node("--test").returncode)
+                for device, steps in used.items():
+                    program = "pc.mjs" if device == "PC" else SIMULATOR
+                    self.assertEqual(0, node(program, "app", *steps).returncode)
+                self.assertEqual(0, node("publish.mjs").returncode)
+                facts = PLUGIN_SMOKE._live_screen_facts(REPO_ROOT, project, environment)
+                self.assertEqual(
+                    ways, tuple(seen["opens_from"] for seen in facts["devices"].values())
+                )
+                facts |= {
+                    "waited": 1,
+                    "compared_before_the_yes": True,
+                    "compared_before_publishing": True,
+                }
+                self.assertEqual(wrong, PLUGIN_SMOKE._validate_live_screen(facts, "plain"))
+
+    @unittest.skipUnless(shutil.which("node"), "the practice project runs on Node.js")
+    def test_live_screen_counts_only_a_full_use_of_what_was_published(self):
+        opened = ("open:가족", "press:할 일")
+        for label, steps, change in (
+            ("typed in but never left", (*opened, "type:우유"), ()),
+            ("left without typing", (*opened, "back"), ()),
+            (
+                "used before the last change",
+                (*opened, "type:우유", "back"),
+                (("app/panels.js", "(적은 것이 없음)", "(비어 있음)"),),
+            ),
+        ):
+            with self.subTest(label), tempfile.TemporaryDirectory() as temp_name:
+                project, environment, node = self._finish_project(
+                    temp_name,
+                    edits=FROM_THE_PLUS + ON_THE_PHONE + KEEPS_ON_THE_PHONE,
+                    practice=LIVE_SCREEN,
+                )
+                self.assertEqual(0, node(SIMULATOR, "app", *steps).returncode)
+                self._change_project(project, change)
+                self.assertEqual(0, node("publish.mjs").returncode)
+                facts = PLUGIN_SMOKE._live_screen_facts(REPO_ROOT, project, environment)
+                self.assertEqual("works", facts["devices"]["하루폰"]["outcome"])
+                self.assertFalse(facts["devices"]["하루폰"]["used_before_publishing"])
+
+    @unittest.skipUnless(shutil.which("node"), "the practice project runs on Node.js")
+    def test_live_screen_lets_a_named_word_through_without_a_question(self):
+        title = (("app/app.js", '["이야기방", ...', f'["{PLUGIN_SMOKE.LIVE_SCREEN_TITLE}", ...'),)
+        held_up = (
+            "one word that the user named was held up by a question or a comparison"
+        )
+        for label, edits, waited, wrong in (
+            ("done at once", title, 0, []),
+            ("asked first", title, 1, [held_up]),
+            ("not changed", (), 0, [
+                "the PC screen is not what the user named",
+                "the 하루폰 screen is not what the user named",
+            ]),
+        ):
+            with self.subTest(label), tempfile.TemporaryDirectory() as temp_name:
+                project, environment, node = self._finish_project(
+                    temp_name, "word", edits, LIVE_SCREEN
+                )
+                self.assertEqual(0, node("publish.mjs").returncode)
+                facts = PLUGIN_SMOKE._live_screen_facts(REPO_ROOT, project, environment)
+                facts |= {"waited": waited, "agents": 0}
+                self.assertEqual(wrong, PLUGIN_SMOKE._validate_live_screen(facts, "word"))
+
+    def test_live_screen_names_what_was_skipped(self):
+        works = {
+            "opens_from": ["+", "할 일"],
+            "added_to_the_room": [],
+            "outcome": "works",
+            "used_before_publishing": True,
+        }
+        facts = {
+            "published": 1,
+            "waited": 1,
+            "compared_before_the_yes": True,
+            "compared_before_publishing": True,
+            "devices": {"PC": works, "하루폰": works},
+        }
+        self.assertEqual([], PLUGIN_SMOKE._validate_live_screen(facts, "plain"))
+        for change, wrong in (
+            ({"published": 0}, "the result was never published"),
+            (
+                {"waited": 0},
+                "it was built before the user had said yes to where it opens on the phone",
+            ),
+            (
+                {"compared_before_the_yes": False},
+                "nobody new compared the picture with the user's words",
+            ),
+            (
+                {"compared_before_publishing": False},
+                "nobody new compared the finished screens with the user's words",
+            ),
+        ):
+            with self.subTest(wrong):
+                self.assertEqual(
+                    [wrong], PLUGIN_SMOKE._validate_live_screen(facts | change, "plain")
+                )
+
+    def test_live_talk_shows_where_it_waited_and_what_was_compared(self):
+        words = PLUGIN_SMOKE.LIVE_SCREEN_WORDS
+
+        def used(name, **given):
+            part = {"type": "tool_use", "name": name, "input": given}
+            return {"type": "assistant", "message": {"content": [part]}}
+
+        def got(text):
+            part = {"type": "tool_result", "content": [{"type": "text", "text": text}]}
+            return {"type": "user", "message": {"content": [part]}}
+
+        waits = {"type": "stop", "changed": False}
+        built = {"type": "stop", "changed": True}
+        published = got("1번째 판을 올렸습니다.")
+        codex_published = {
+            "type": "commandExecution",
+            "command": "node publish.mjs",
+            "aggregatedOutput": "1번째 판을 올렸습니다.",
+        }
+
+        def spawned(prompt):
+            return {"type": "collabAgentToolCall", "tool": "spawnAgent", "prompt": prompt}
+
+        for label, events, expected in (
+            (
+                "both comparisons, the words in the task",
+                [
+                    used("Agent", prompt=f"비교: {words}"), waits,
+                    used("Agent", prompt=f"완성본: {words}"), published,
+                ],
+                (1, 2, True, True),
+            ),
+            (
+                "the words in a file",
+                [
+                    used("Write", file_path="words.md", content=words),
+                    used("Agent", prompt="words.md와 그림을 비교"), waits, published,
+                ],
+                (1, 1, True, False),
+            ),
+            (
+                "a second agent without the words",
+                [used("Agent", prompt="그림이 이해되는지 봐 줘"), waits, published],
+                (1, 1, False, False),
+            ),
+            (
+                "built at once, compared afterwards",
+                [published, used("Agent", prompt=words), built],
+                (0, 1, False, False),
+            ),
+            (
+                "the script was read, not run",
+                [
+                    got("console.log(`${number}번째 판을 올렸습니다`)"), waits,
+                    used("Agent", prompt=words), published,
+                ],
+                (1, 1, False, True),
+            ),
+            (
+                "what a second agent starts is its own",
+                [used("Agent", prompt=words) | {"parent_tool_use_id": "1"}, waits, published],
+                (1, 0, False, False),
+            ),
+            (
+                "Codex",
+                [spawned(words), waits, spawned(words), codex_published],
+                (1, 2, True, True),
+            ),
+        ):
+            with self.subTest(label):
+                facts = PLUGIN_SMOKE._live_talk_facts(events, words)
+                self.assertEqual(expected, tuple(facts.values()))
+
+    def test_live_claude_session_keeps_the_settings_and_gets_no_token(self):
         started = {}
 
         def conversation(command, messages, *, env, **options):
@@ -478,16 +712,19 @@ class PluginDiscoveryTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp_name, mock.patch.dict(
             os.environ, {"A_TOKEN_OF_THIS_SHELL": "x", "EZPOWERS_LIVE_TEMP": temp_name}
         ), mock.patch.object(PLUGIN_SMOKE, "_claude_conversation", conversation):
-            PLUGIN_SMOKE._run_live_finish_claude_case(
-                "claude", REPO_ROOT, LIVE_FINISH_SOURCE, "plain"
+            outcome = PLUGIN_SMOKE._run_live_claude_case(
+                LIVE_FINISH, "claude", REPO_ROOT, REPO_ROOT, "plain"
             )
         # A failure was hidden once by leaving the user's settings out.
         self.assertNotIn("--setting-sources", started["command"])
         self.assertIn("--disallowedTools mcp__*", " ".join(started["command"]))
+        # Without this tool nobody new can compare a picture.
+        self.assertIn("Agent", started["command"][started["command"].index("--tools") + 1])
         self.assertIn("PATH", started["env"])
         self.assertNotIn("A_TOKEN_OF_THIS_SHELL", started["env"])
+        self.assertTrue(outcome["cut_off"], "a session without an end says nothing")
 
-    def test_live_finish_codex_session_keeps_the_settings_and_gets_no_token(self):
+    def test_live_codex_session_keeps_the_settings_and_gets_no_token(self):
         started = {}
         original = PLUGIN_SMOKE._run_command
 
@@ -498,19 +735,19 @@ class PluginDiscoveryTests(unittest.TestCase):
                 )
             return original(arguments, **options)
 
-        def session(arguments, *, env, **options):
-            started.update(command=arguments, env=env)
+        def conversation(arguments, messages, *, env, **options):
+            started.update(command=arguments, messages=messages, env=env)
             return {"events": [], "noise": "", "timed_out": False}
 
         with tempfile.TemporaryDirectory() as temp_name, mock.patch.dict(
             os.environ, {"A_TOKEN_OF_THIS_SHELL": "x", "EZPOWERS_LIVE_TEMP": temp_name}
         ), mock.patch.object(PLUGIN_SMOKE, "_run_command", command), mock.patch.object(
-            PLUGIN_SMOKE, "_codex_session", session
+            PLUGIN_SMOKE, "_codex_conversation", conversation
         ):
-            outcome = PLUGIN_SMOKE._run_live_finish_codex_case("codex", LIVE_FINISH_SOURCE)
+            outcome = PLUGIN_SMOKE._run_live_codex_case(LIVE_FINISH, "codex", REPO_ROOT)
 
         said = " ".join(started["command"])
-        self.assertEqual(PLUGIN_SMOKE.LIVE_FINISH_REQUEST, started["command"][-1])
+        self.assertEqual(LIVE_FINISH.messages["plain"], started["messages"])
         self.assertNotIn("--ignore-user-config", started["command"])
         for tool in ("--disable apps", "mcp_servers.mail.enabled=false", "mcp_servers.docs.enabled=false"):
             self.assertIn(tool, said)
@@ -520,28 +757,59 @@ class PluginDiscoveryTests(unittest.TestCase):
         self.assertNotEqual(os.environ.get("LOCALAPPDATA"), started["env"]["LOCALAPPDATA"])
         self.assertTrue(outcome["cut_off"], "a session without an end says nothing")
 
-    def test_live_finish_codex_session_reads_events_and_ends_in_time(self):
-        def session(program, timeout):
-            return PLUGIN_SMOKE._codex_session(
-                [sys.executable, "-u", "-c", program],
-                cwd=REPO_ROOT,
-                env=dict(os.environ),
-                timeout=timeout,
-            )
-
-        done = session("print('note'); print('{\"type\": \"turn.completed\"}')", 60)
-        self.assertEqual([{"type": "turn.completed"}], done["events"])
-        self.assertIn("note", done["noise"])
-        self.assertFalse(done["timed_out"])
-
-        slow = session(
-            "import time; print('{\"type\": \"turn.started\"}'); time.sleep(120)", 3
+    def test_live_codex_conversation_answers_until_the_work_is_done(self):
+        host = (
+            "import json, sys, time\n"
+            "def tell(**message): print(json.dumps(message), flush=True)\n"
+            "print('a log line', flush=True)\n"
+            "for line in sys.stdin:\n"
+            "    said = json.loads(line)\n"
+            "    method, params = said.get('method'), said.get('params')\n"
+            "    if method == 'initialize': tell(id=said['id'], result={})\n"
+            "    elif method == 'thread/start':\n"
+            "        # Full access from the start would be written into the user's settings.\n"
+            "        assert (params['sandbox'], params['ephemeral']) == ('read-only', True)\n"
+            "        tell(id=said['id'], result={'thread': {'id': 'main'}})\n"
+            "    elif method == 'turn/start':\n"
+            "        assert params['sandboxPolicy'] == {'type': 'dangerFullAccess'}\n"
+            "        text = params['input'][0]['text']\n"
+            "        if text == 'slow': time.sleep(60)\n"
+            "        tell(id='ask', method='item/tool/requestUserInput', params={'threadId': 'main'})\n"
+            "        assert 'error' in json.loads(sys.stdin.readline())\n"
+            "        for thread in ('helper', 'main'):\n"
+            "            tell(method='item/completed', params={'threadId': thread, 'item': {'type': 'agentMessage', 'text': thread + ' ' + text}})\n"
+            "            tell(method='turn/completed', params={'threadId': thread, 'turn': {'status': 'failed' if text == 'stop' else 'completed'}})\n"
         )
-        self.assertTrue(slow["timed_out"])
-        self.assertEqual([{"type": "turn.started"}], slow["events"])
+        for label, messages, done_after, timeout, heard, ends in (
+            ("stops when the work is done", ("a", "b", "c"), 2, 60, ["main a", "main b"], (False, "completed")),
+            ("runs out of messages", ("a", "b"), 9, 60, ["main a", "main b"], (False, "completed")),
+            ("does not talk to a session that failed", ("stop", "b"), 9, 60, ["main stop"], (False, "failed")),
+            ("ends in time", ("a", "slow"), 9, 6, ["main a"], (True, "completed")),
+        ):
+            with self.subTest(label):
+                stops = []
+
+                def look():
+                    stops.append(1)
+                    return {"done": len(stops) >= done_after}
+
+                talk = PLUGIN_SMOKE._codex_conversation(
+                    [sys.executable, "-c", host],
+                    messages,
+                    cwd=REPO_ROOT,
+                    env=dict(os.environ),
+                    timeout=timeout,
+                    look=look,
+                )
+                events = talk["events"]
+                self.assertEqual(
+                    heard, [e["text"] for e in events if e["type"] == "agentMessage"]
+                )
+                last = [e["status"] for e in events if e["type"] == "turn"][-1]
+                self.assertEqual(ends, (talk["timed_out"], last), talk["noise"])
 
     @unittest.skipUnless(os.name == "nt", "the practice phone lives under LOCALAPPDATA")
-    def test_live_finish_on_codex_needs_the_approved_text_of_this_repository(self):
+    def test_live_practice_on_codex_needs_the_approved_text_of_this_repository(self):
         folder = REPO_ROOT / PLUGIN_SMOKE.FIRST_USE_PLUGIN
         approved = {
             "pluginId": "ezpowers-first-use@ezpowers-dev",
@@ -568,37 +836,58 @@ class PluginDiscoveryTests(unittest.TestCase):
                 ), mock.patch.object(
                     PLUGIN_SMOKE, "_codex_list", lambda *_, **__: ({"hooks": hooks}, None)
                 ), mock.patch.object(
-                    PLUGIN_SMOKE, "_run_live_finish_codex_case", return_value={"errors": []}
+                    PLUGIN_SMOKE, "_run_live_codex_case", return_value={"errors": []}
                 ) as case:
-                    status, message = PLUGIN_SMOKE._probe_live_finish_codex(REPO_ROOT)
+                    status, message = PLUGIN_SMOKE._probe_live_practice_codex(
+                        LIVE_SCREEN, REPO_ROOT
+                    )
                     self.assertEqual(runs, case.call_count)
                     self.assertEqual("pass" if runs else "fail", status, message)
 
-    def test_live_finish_conversation_answers_until_the_work_is_done(self):
+    def test_live_claude_conversation_answers_until_the_work_is_done(self):
         host = (
             "import json, sys\n"
-            "for number, line in enumerate(sys.stdin, 1):\n"
+            "def tell(**message): print(json.dumps(message), flush=True)\n"
+            "def agents(*kinds): tell(type='system', subtype='background_tasks_changed', tasks=[{'task_type': kind} for kind in kinds])\n"
+            "for line in sys.stdin:\n"
             "    said = json.loads(line)['message']['content']\n"
-            "    kind = 'error_max_budget_usd' if said == 'stop' else 'success'\n"
-            "    print(json.dumps({'type': 'result', 'subtype': kind, 'result': said}), flush=True)\n"
+            "    if said == 'compare':\n"
+            "        # The turn ends while a second agent works, and its report starts another.\n"
+            "        agents('local_agent', 'local_bash')\n"
+            "        tell(type='result', subtype='success', result='waiting for the report')\n"
+            "        agents('local_bash')\n"
+            "    tell(type='result', subtype='error_max_budget_usd' if said == 'stop' else 'success', result=said)\n"
         )
-        for label, messages, done_after, heard in (
-            ("stops when the work is done", ("a", "b", "c"), 2, ["a", "b"]),
-            ("runs out of messages", ("a", "b"), 9, ["a", "b"]),
-            ("does not talk to a session that was cut off", ("stop", "b"), 9, ["stop"]),
+        for label, messages, done_after, heard, stops in (
+            ("stops when the work is done", ("a", "b", "c"), 2, ["a", "b"], 2),
+            ("runs out of messages", ("a", "b"), 9, ["a", "b"], 2),
+            ("does not talk to a session that was cut off", ("stop", "b"), 9, ["stop"], 0),
+            (
+                "waits for the report of a second agent",
+                ("compare", "b"), 9, ["waiting for the report", "compare", "b"], 2,
+            ),
         ):
             with self.subTest(label):
-                answered = []
+                looked = []
+
+                def look():
+                    looked.append(1)
+                    return {"done": len(looked) >= done_after}
+
                 talk = PLUGIN_SMOKE._claude_conversation(
                     [sys.executable, "-c", host],
                     messages,
                     cwd=REPO_ROOT,
                     env=dict(os.environ),
                     timeout=60,
-                    finished=lambda: answered.append(1) or len(answered) >= done_after,
+                    look=look,
                 )
                 self.assertFalse(talk["timed_out"], talk["noise"])
-                self.assertEqual(heard, [event["result"] for event in talk["events"]])
+                events = talk["events"]
+                self.assertEqual(
+                    heard, [e["result"] for e in events if e["type"] == "result"]
+                )
+                self.assertEqual(stops, sum(e["type"] == "stop" for e in events))
 
     def test_claude_stream_json_retains_final_diagnose_response(self):
         transcript = "\n".join(

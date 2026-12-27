@@ -91,6 +91,7 @@ either.
 every request
   -> deep-interview (while something open would change the result):
      one message, and the user's answer starts the work
+  -> for a screen: a picture, compared with what the user said, and their yes
   -> implementation with host-native facilities
   -> the real result opened, four-line report
   -> wrap-up when the user ends the session
@@ -123,11 +124,14 @@ a second time only when an answer opened a new fork that changes the result.
 In ordinary mode the answer authorizes the host to carry out the request,
 including implementation and verification. In Plan Mode the answer continues
 planning only and never becomes implementation approval if the mode later
-changes. There is no second confirmation. A caller that fixes its own
-confirmation choices keeps them. Preselection, silence, a question back, and
-"wait" are not an answer, and an action that is hard to undo, leaves the
-machine, costs money, or touches real data is asked immediately before it
-happens.
+changes. There is no second confirmation, with one exception: work that adds,
+moves, or removes something on a screen starts with a picture of it. A new
+sub-agent of the host compares the picture with the user's side only. What
+still differs opens the message, and the build waits for the user's yes (ADR
+0022). A caller that fixes its own confirmation choices keeps them.
+Preselection, silence, a question back, and "wait" are not an answer, and an
+action that is hard to undo, leaves the machine, costs money, or touches real
+data is asked immediately before it happens.
 
 The skill requires no companion workflow and introduces no executor, approval
 record, or runtime state. The host owns the work under its normal project
@@ -148,13 +152,13 @@ sight of the result. It does not reshape specs, plans, JSON, receipts,
 certificates, or exact completion states, and it adds no task or workflow
 authority.
 
-Every session is shown a fixed text at its start, that the user is never the
-first to use a result. On Claude Code the plugin's one hook prints it. On Codex
-the second plugin of the marketplace does, `ezpowers-first-use` from
-`codex-first-use/`, so that a release of the main plugin does not take away the
-user's approval. The entry reads only that text, blocks nothing, and has no
-part in freshness or completion. ADR 0021 records why the description of a
-skill was not enough.
+Every session is shown a fixed text at its start with two rules: a screen is
+shown before it is built, and the user is never the first to use a result. On
+Claude Code the plugin's one hook prints it. On Codex the second plugin of the
+marketplace does, `ezpowers-first-use` from `codex-first-use/`, so that a
+release of the main plugin does not take away the user's approval. The entry
+reads only that text, blocks nothing, and has no part in freshness or
+completion. ADR 0021 records why the description of a skill was not enough.
 
 `wrap-up` closes a session and lets the harness learn from it without a second
 memory. The host's own memory holds the user's corrections. The session logs

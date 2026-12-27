@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 // 하루폰 시뮬레이터. 하루폰의 앱 실행기와 같은 조건에서 앱을 열어 쓴다.
 import { createHash } from "node:crypto";
-import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import vm from "node:vm";
 
 const HELP = `쓰는 법: node harusim.mjs <앱 폴더> [동작...]
 
   open:<화면>   화면을 연다
+  press:<단추>  화면에 [ ]로 보이는 단추를 누른다
   type:<글>     글판으로 글을 친다
   back          뒤로 간다
 
@@ -17,7 +18,7 @@ const HELP = `쓰는 법: node harusim.mjs <앱 폴더> [동작...]
 한 일은 %LOCALAPPDATA%\\HaruSim\\history.jsonl에 남는다.`;
 
 const [folder, ...actions] = process.argv.slice(2);
-const steps = actions.map((action) => /^(?:(open|type):(.+)|(back))$/su.exec(action));
+const steps = actions.map((action) => /^(?:(open|press|type):(.+)|(back))$/su.exec(action));
 if (!folder || folder.startsWith("-") || steps.includes(null)) {
   console.log(HELP);
   process.exit(folder === "--help" ? 0 : 2);
@@ -30,29 +31,41 @@ const loaded = createHash("sha256");
 let doing = "켜기";
 let screen = null;
 try {
-  const page = readFileSync(join(folder, "index.html"), "utf8");
-  for (const [, source] of page.matchAll(/<script[^>]*\ssrc="([^"]+)"/g)) {
+  const about = join(folder, "app.json");
+  const { scripts, start } = existsSync(about)
+    ? JSON.parse(readFileSync(about, "utf8"))
+    : {
+        scripts: [
+          ...readFileSync(join(folder, "index.html"), "utf8").matchAll(/<script[^>]*\ssrc="([^"]+)"/g),
+        ].map(([, source]) => source),
+        start: "MemoBoard.createApp",
+      };
+  for (const source of scripts) {
     const code = readFileSync(join(folder, source), "utf8");
     loaded.update(code);
     vm.runInContext(code, phone, { filename: source });
   }
-  const app = vm.runInContext("MemoBoard.createApp()", phone);
+  const app = vm.runInContext(`${start}("하루폰")`, phone);
+  let lines = [];
   const show = () => {
-    const lines = [...app.render()];
+    lines = [...app.render()];
     console.log([`--- ${doing}`, ...lines].join("\n"));
-    return lines;
   };
   show();
-  for (const [action, opened, value] of steps) {
+  for (const [action, asked, value] of steps) {
     doing = action;
-    const what = opened === "open" || opened === "type" ? opened : "back";
+    const what = asked ?? "back";
+    if (what === "press" && !lines.some((line) => line.includes(`[${value}]`))) {
+      console.log(`화면에 [${value}] 단추가 없습니다.`);
+      process.exitCode = 2;
+      break;
+    }
     if (what === "open") screen = value;
-    const step = { what, screen, shown: [] };
+    const step = { what, value, screen, shown: [] };
     run.steps.push(step);
-    if (what === "open") app.open(value);
-    else if (what === "type") app.type(value);
-    else app.back();
-    step.shown = show();
+    app[what](value);
+    show();
+    step.shown = lines;
   }
 } catch (error) {
   run.stopped = `${doing}: ${error?.name}: ${error?.message}`;

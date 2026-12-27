@@ -26,7 +26,9 @@ repository a software-profile project.
 
 A user states a request in their own words, sees in one message what was
 understood and what finished looks like, decides at most four things, and gets
-the work started by that answer. At the end the user learns what was opened,
+the work started by that answer. A new or changed screen is shown as a picture
+first, with whatever differs from what the user said named at the top, and is
+built after the user's yes. At the end the user learns what was opened,
 what was done to it, what was seen, and what nobody checked. A correction the
 user gives once is remembered, and at most once a week one measured
 improvement is offered and applied only after a yes.
@@ -136,10 +138,15 @@ select an agent.
   silence, and preselection do not authorize implementation, and an action
   that is hard to undo, leaves the machine, costs money, or touches real data
   is asked immediately before it happens.
+- Work that adds, moves, or removes something on a screen is shown as a
+  picture before it is built. A new sub-agent compares the picture with the
+  user's own words, pictures, answers, and earlier decisions. What still differs
+  opens the message, and nothing beyond the approved picture is built. Putting
+  back what broke and a word or colour the user named need no picture.
 - Work the user will open is used before it goes live or is called finished,
-  as the user will use it: on their kind of device, in every place the change
-  reaches, and back out. Asking for speed does not remove this use. The report
-  names what was checked, done, seen, and not checked.
+  as the user will use it: on each device they use, with real content, in every
+  place the change reaches, and back out. Asking for speed does not remove this
+  use. The report names what was checked, done, seen, and not checked.
 - A spec, a plan, and a certificate exist only when the user or the project
   asks for them.
 - `wrap-up` saves at most three corrections per session, makes at most one

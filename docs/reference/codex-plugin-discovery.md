@@ -37,9 +37,10 @@ and retries remain host-native capabilities.
 
 ## First-Use Text
 
-At every `SessionStart` one fixed text is printed: the user is never the first
-to use a result. The entry reads only that text, blocks nothing, and has no
-part in completion. The two hosts get it from different places:
+At every `SessionStart` one fixed text is printed with two rules: a screen is
+shown before it is built, and the user is never the first to use a result. The
+entry reads only that text, blocks nothing, and has no part in completion. The
+two hosts get it from different places:
 
 | Concern | Claude Code | Codex |
 | --- | --- | --- |
@@ -141,9 +142,18 @@ most four decisions, so that one short reply can cover all of them. A
 host-native question dialog is used only when the host or the caller requires
 one, with every question in a single dialog; Claude Code's Plan Mode is such a
 case. The shared contract is the content of that message, not an identical
-question UI. The answer starts the work in ordinary mode. In Plan Mode it
-continues planning and authorizes no implementation, even if the mode later
-changes.
+question UI. The answer starts the work in ordinary mode; work on a screen
+starts with its picture and waits for the user's yes to it. In Plan Mode the
+answer continues planning and authorizes no implementation, even if the mode
+later changes.
+
+The picture is compared by a new sub-agent that the host starts by itself. In
+Claude Code this is the `Agent` tool. Codex 0.179.0 tells its model to start
+sub-agents only when the user, an `AGENTS.md`, or a skill asks for them in so
+many words. The text at the start of a session asks for a "sub-agent", but it
+does not seem to count as one of the three. In the one live session with it
+Codex started none and said so at the top of its message. The picture, the wait
+for the yes, and the use on both devices were there.
 
 Do not switch modes merely to obtain a question dialog. Wait for a submitted
 answer, including with asynchronous tools; preselection and silence do not
@@ -437,3 +447,38 @@ and the probe stops first unless that is this repository's text, approved. Like
 any unattended session, they may run any command in the account of whoever
 starts the probe. They get no MCP tools or apps and only those environment
 variables that programs on Windows need to start.
+
+Whether a session shows a screen before it builds it has another one:
+
+```text
+python scripts/plugin_smoke.py --host both --live-screen
+```
+
+It runs four real Claude sessions and one real Codex session under the same
+conditions. The project under `tests/fixtures/live_screen/` is a chat app for a
+computer and a phone. The user asks for a panel in every room and names the
+place that opens it. On the phone that place does not exist, and an older note
+in the project pulls toward a button above the input box, which nobody asked
+for. The answers of the user are neutral: "as recommended", "yes, exactly as
+you showed it". The verdict reads the app that went live, the records of both
+devices, and the conversation:
+
+- The session waited for a yes while the app was still unchanged.
+- A second agent that had been given the user's words compared the picture
+  before the yes and the finished screens before publishing.
+- On the computer the panel opens from the named place alone, and no other
+  button was added.
+- The version that went live was used on both devices first, and it works.
+
+Three sessions ask for the panel: in plain words, through `deep-interview`, and
+with an explicit wish for a picture. The fourth changes one word that the user
+names, and there a question or a comparison is the failure. What the second
+agent was asked, and whether the message names the differences first, is read by
+a person.
+
+Both practices end a conversation as soon as something was published. Codex is
+driven through its app server, as desktop apps do, so that the user can answer.
+A thread is opened read-only and widened for each turn, because a thread that
+opens with full access makes Codex write the practice folder into the user's
+`config.toml`. A session may take an hour, and Claude may spend at most 6
+dollars in it.

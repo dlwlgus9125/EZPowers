@@ -7,9 +7,22 @@ per-release evidence is in `harness_versions/changelog.jsonl`.
 
 ## Now
 
-v5.16.2 is the plugin on `main`, with the project kit of v5.16.1. Installed
-projects keep their version until someone runs `install --refresh` there. What
-the two changed:
+v5.16.3 is the plugin and the project kit in this tree. Installed projects keep
+their version until someone runs `install --refresh` there. What it changed:
+
+- **F41, a screen is shown before it is built.** Results kept coming back with
+  things nobody had asked for: in 9 of 31 recorded conversations of December
+  the result differed from the request, most often because a screen was built
+  without a picture or because nobody said where a picture differed. Work that
+  adds, moves, or removes something on a screen now starts with a picture over
+  today's screen. A new sub-agent compares it with what the user said, what
+  still differs opens the message, and only what the user approved is built.
+  The finished screens are compared once more
+  ([ADR 0022](docs/decisions/0022-a-screen-is-shown-before-it-is-built.md)).
+- **`ezpowers-first-use` 1.1.0** shows Codex sessions the same text. 1.0.0 was
+  never released.
+
+v5.16.1 and v5.16.2 before it:
 
 - **F40, the first real use is never left to the user.** Three results were
   called done and stopped working in the user's hands. The skills now ask for
@@ -23,7 +36,7 @@ the two changed:
   shows the rule to every Claude Code session at its start, and the same
   request passed, also with the installed plugin
   ([ADR 0021](docs/decisions/0021-the-user-is-never-the-first-to-use-it.md)).
-- **F40 on Codex, `ezpowers-first-use` 1.0.0.** A second plugin shows Codex
+- **F40 on Codex, the plugin `ezpowers-first-use`.** A second plugin shows Codex
   sessions the same text. It is separate because Codex drops the approval of a
   plugin with a hook whenever one of its files changes; the user approves this
   one once in the terminal. Leave `codex-first-use/` out of version bumps.
@@ -48,21 +61,38 @@ v5.16.0 before it changed:
 
 ## Open
 
+- **On Codex nobody new compares the picture.** In the one live session the
+  picture, two ways for the phone, the wait, and the use on both devices were
+  there. No sub-agent was started, and the message said so first: Codex 0.179.0
+  lets its model start one only when the user, an `AGENTS.md`, or a skill asks
+  for it. `python scripts/plugin_smoke.py --host codex --live-screen` fails on
+  those two points until this is solved. A change of the text asks every Codex
+  user for a new approval.
+- **The picture was practised once per situation.** On Claude Code all four
+  screen requests and the plain request of `--live-finish` passed with the text
+  of v5.16.3; v5.16.2 put a button of its own choice on the phone. That shows
+  that the text can be followed, not how often it is. Work on a screen took 6 to
+  9 minutes instead of 3 (ADR 0022).
 - **F19 is deferred.** The committed probe
   `python scripts/plugin_smoke.py --host both --live-diagnose` passed on
   Claude Code and failed on Codex on 2026-12-10; the declined reproduction is
   unexplained. Details are in the progress record.
-- `wrap-up`, the one-message interview, and the first real use were not run on
-  a live Codex host. That the text reaches Codex was seen with a stand-in
-  model; what a real one does with it was not.
+- `wrap-up`, the one-message interview, and `--live-finish` were not run on a
+  live Codex host. The live Codex session was given the text at its start by the
+  practice; that the second plugin delivers it was seen with a stand-in model.
+- A Codex session on a screen may load `frontend-design` by itself. In the
+  practice it then wrote a `DESIGN.md`, a UX document, and a verification note
+  that nobody had asked for and did not name them in its last message.
 - The session text of v5.16.2 was measured in three requests, two of them with
   the installed plugin at the maintainer's everyday effort. v5.16.1 was not run
   at that effort.
-- Two of the three reports behind F40 came from long sessions that shared the
-  work among agents. That shape was not measured, and neither was a tool
-  installed outside the folders the text names.
+- Two of the three reports behind F40 and the one behind F41 came from long
+  sessions that shared the work among agents. That shape was not measured, and
+  neither was a real phone or a tool installed outside the folders the text
+  names.
 - `python scripts/plugin_smoke.py --host both --live-finish` has not been run
-  as a whole; its three Claude scenarios were run one by one.
+  as a whole; its three Claude scenarios were run one by one, and with v5.16.3
+  only the plain one again.
 - `frontend-design`, `design-architecture`, and
   `improve-codebase-architecture` still ask one question at a time.
 - This source repository has no installed kit, so `verify` and `certify` do

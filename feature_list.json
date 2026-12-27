@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "wip_limit": 1,
-  "updated_at": "2026-12-27T05:01:49Z",
+  "updated_at": "2026-12-27T20:35:58Z",
   "features": [
     {
       "id": "F11",
@@ -20,7 +20,7 @@
         "tests/test_v5_workflow_surface.py",
         "scripts/runtime_smoke.py",
         "scripts/plugin_smoke.py",
-        "project-kit/v5.16.1/manifest.json"
+        "project-kit/v5.16.3/manifest.json"
       ]
     },
     {
@@ -40,7 +40,7 @@
         "docs/reference/wiki-contract.md",
         "tests/test_ezpowers_docs_wiki.py",
         "scripts/ezpowers.py",
-        "project-kit/v5.16.1/manifest.json"
+        "project-kit/v5.16.3/manifest.json"
       ]
     },
     {
@@ -61,7 +61,7 @@
       "evidence": [
         "docs/decisions/0003-explicit-asymmetric-harness-chain.md",
         "scripts/ezpowers.py",
-        "project-kit/v5.16.1/manifest.json"
+        "project-kit/v5.16.3/manifest.json"
       ]
     },
     {
@@ -85,7 +85,7 @@
         "tests/test_codex_plugin_discovery.py",
         "tests/test_ezpowers_runtime.py",
         "tests/test_codex_hud.py",
-        "project-kit/v5.16.1/manifest.json"
+        "project-kit/v5.16.3/manifest.json"
       ]
     },
     {
@@ -106,7 +106,7 @@
         "tests/test_codex_plugin_discovery.py",
         "scripts/plugin_smoke.py",
         "docs/reference/codex-plugin-discovery.md",
-        "project-kit/v5.16.1/manifest.json",
+        "project-kit/v5.16.3/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -138,7 +138,7 @@
         "scripts/plugin_smoke.py",
         "tests/test_v5_workflow_surface.py",
         "tests/test_ezpowers_runtime.py",
-        "project-kit/v5.16.1/manifest.json"
+        "project-kit/v5.16.3/manifest.json"
       ]
     },
     {
@@ -161,7 +161,7 @@
         "docs/reference/engineering-practices-contract.md",
         "tests/test_v5_workflow_surface.py",
         "scripts/plugin_smoke.py",
-        "project-kit/v5.16.1/manifest.json",
+        "project-kit/v5.16.3/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -186,7 +186,7 @@
         "tests/test_codex_plugin_discovery.py",
         "scripts/plugin_smoke.py",
         "docs/reference/codex-plugin-discovery.md",
-        "project-kit/v5.16.1/manifest.json",
+        "project-kit/v5.16.3/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -211,7 +211,7 @@
         "tests/test_v5_workflow_surface.py",
         "tests/test_codex_plugin_discovery.py",
         "scripts/plugin_smoke.py",
-        "project-kit/v5.16.1/manifest.json",
+        "project-kit/v5.16.3/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -239,7 +239,7 @@
         "tests/test_ezpowers_runtime.py",
         "tests/test_codex_plugin_discovery.py",
         "scripts/plugin_smoke.py",
-        "project-kit/v5.16.1/manifest.json",
+        "project-kit/v5.16.3/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -270,7 +270,7 @@
         "tests/test_design_md.py",
         "tests/test_ezpowers_docs_wiki.py",
         "tests/test_ezpowers_runtime.py",
-        "project-kit/v5.16.1/manifest.json",
+        "project-kit/v5.16.3/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -296,7 +296,7 @@
         "skills/design-architecture/SKILL.md",
         "scripts/ezpowers.py",
         "tests/test_ezpowers_docs_wiki.py",
-        "project-kit/v5.16.1/manifest.json",
+        "project-kit/v5.16.3/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -326,7 +326,7 @@
         "scripts/benchmark_parallel_verification.py",
         "tests/test_assurance_graph.py",
         "tests/test_repo_check.py",
-        "project-kit/v5.16.1/manifest.json",
+        "project-kit/v5.16.3/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -356,7 +356,7 @@
         "scripts/ezpowers.py",
         "scripts/benchmark_software_profile.py",
         "tests/test_planning_profile.py",
-        "project-kit/v5.16.1/manifest.json",
+        "project-kit/v5.16.3/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -389,7 +389,7 @@
         "tests/test_v5_workflow_surface.py",
         "tests/test_ezpowers_runtime.py",
         "tests/test_codex_plugin_discovery.py",
-        "project-kit/v5.16.1/manifest.json",
+        "project-kit/v5.16.3/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -420,7 +420,7 @@
         "scripts/benchmark_check_reuse.py",
         "scripts/runtime_smoke.py",
         "docs/reference/verification-contract.md",
-        "project-kit/v5.16.1/manifest.json",
+        "project-kit/v5.16.3/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -450,7 +450,7 @@
         "tests/test_v5_workflow_surface.py",
         "docs/reference/verification-contract.md",
         "docs/reference/codex-plugin-discovery.md",
-        "project-kit/v5.16.1/manifest.json",
+        "project-kit/v5.16.3/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -476,7 +476,7 @@
         "docs/reference/verification-contract.md",
         "docs/reference/setup-contract.md",
         "docs/reference/codex-plugin-discovery.md",
-        "project-kit/v5.16.1/manifest.json",
+        "project-kit/v5.16.3/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -503,7 +503,7 @@
         "docs/plans/f29-review-gate-lifecycle.md",
         "scripts/ezpowers.py",
         "tests/test_v5_workflow_surface.py",
-        "project-kit/v5.16.1/manifest.json",
+        "project-kit/v5.16.3/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -533,7 +533,7 @@
         "tests/test_v5_workflow_surface.py",
         "docs/reference/verification-contract.md",
         "docs/reference/setup-contract.md",
-        "project-kit/v5.16.1/manifest.json",
+        "project-kit/v5.16.3/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -585,7 +585,7 @@
         "docs/reference/spec-contract.md",
         "docs/reference/plan-contract.md",
         "tests/test_v5_workflow_surface.py",
-        "project-kit/v5.16.1/manifest.json",
+        "project-kit/v5.16.3/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -635,7 +635,7 @@
         "skills/setup/SKILL.md",
         "skills/diagnose/SKILL.md",
         "tests/test_v5_workflow_surface.py",
-        "project-kit/v5.16.1/manifest.json",
+        "project-kit/v5.16.3/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -660,7 +660,7 @@
         "tests/test_v5_workflow_surface.py",
         "docs/reference/architecture.md",
         "docs/reference/codex-plugin-discovery.md",
-        "project-kit/v5.16.1/manifest.json",
+        "project-kit/v5.16.3/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -684,7 +684,7 @@
         "tests/test_assurance_graph.py",
         "tests/test_v5_workflow_surface.py",
         "tests/test_harness_kit_distribution.py",
-        "project-kit/v5.16.1/manifest.json",
+        "project-kit/v5.16.3/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -794,6 +794,37 @@
         "docs/reference/codex-plugin-discovery.md",
         "scripts/plugin_smoke.py",
         "tests/fixtures/live_finish/project/README.md",
+        "tests/test_v5_workflow_surface.py",
+        "tests/test_codex_plugin_discovery.py",
+        "PROGRESS.md",
+        "harness_versions/changelog.jsonl"
+      ]
+    },
+    {
+      "id": "F41",
+      "title": "A screen is shown before it is built",
+      "status": "complete",
+      "success_criteria": [
+        "Before work adds, moves, or removes something on a screen, the text of every session and deep-interview ask for a picture over today's screen on each device with real content, for places drawn two or three ways unless the user's words settle them, and for the user's yes",
+        "The same texts ask for one new sub-agent without the history of the conversation that compares the first picture, and later the finished screens, with the user's words, pictures, answers, and earlier decisions; all that still differs opens the message to the user",
+        "An approved picture needs no new one, and putting back what broke or only a word or colour the user named needs neither picture nor comparison; an agent that works for another builds the approved picture or draws one and sends it up",
+        "The first real use asks for each device the user has, for their real content, and for a look at each screen",
+        "What deep-interview asks in its first message, the strict-path skills, frontend-design, the runtime verdict, evidence, and freshness are unchanged",
+        "Both hosts are shown the same bytes at the start of a session: Claude Code by the plugin's one hook, Codex by ezpowers-first-use 1.1.0",
+        "The live screen practice judges real sessions by the app that went live, the records of both devices, and where the conversation waited; its tests fail when a wrong place, an extra button, a missing comparison, a missing wait, an unused device, or a result that stops is let through",
+        "On the live screen practice every Claude session that is shown the final text waits for the yes before it builds, has both comparisons made, and publishes a panel that opens on the PC from the place the user named and nowhere else; one named word is changed without a question",
+        "On Codex the live screen practice shows the picture, waits for the yes, and uses both devices; Codex 0.179.0 starts no sub-agent for a plain request, so there the message says first that nobody compared, and the practice reports the two missing comparisons as failures",
+        "The plain request of the live finish practice still passes with the final text; its other two scenarios were not run again",
+        "The 5.16.3 plugin, marketplace, and Codex manifests and the single project-kit manifest agree, and no older kit manifest remains"
+      ],
+      "evidence": [
+        "docs/decisions/0022-a-screen-is-shown-before-it-is-built.md",
+        "hooks/first-use.txt",
+        "codex-first-use/hooks/first-use.txt",
+        "skills/deep-interview/SKILL.md",
+        "docs/reference/codex-plugin-discovery.md",
+        "scripts/plugin_smoke.py",
+        "tests/fixtures/live_screen/project/README.md",
         "tests/test_v5_workflow_surface.py",
         "tests/test_codex_plugin_discovery.py",
         "PROGRESS.md",

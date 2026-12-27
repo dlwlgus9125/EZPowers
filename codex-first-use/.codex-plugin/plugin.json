@@ -1,7 +1,7 @@
 {
   "name": "ezpowers-first-use",
-  "version": "1.0.0",
-  "description": "Shows one fixed text at the start of every Codex session: the user is never the first to use a result.",
+  "version": "1.1.0",
+  "description": "Shows one fixed text at the start of every Codex session: the user gets what they asked for, and is never the first to use it.",
   "author": {
     "name": "dlwlgus9125",
     "email": "dlwlgus9125@users.noreply.github.com"
@@ -17,8 +17,8 @@
   "hooks": "./hooks/hooks.json",
   "interface": {
     "displayName": "EZPowers First Use",
-    "shortDescription": "Every session starts with one rule: the user is never the first to use a result.",
-    "longDescription": "At the start of every Codex session this plugin shows one fixed text of about 140 words: before anything the user will open or run goes live, whoever made it uses that exact version first, as the user will. Its only hook prints hooks/first-use.txt. It reads nothing else, blocks nothing, and sends nothing anywhere. It is kept apart from EZPowers because Codex asks for a new approval whenever a plugin with a hook changes, and this one hardly ever changes.",
+    "shortDescription": "Every session starts with two rules: show a new screen before you build it, and use the result before the user does.",
+    "longDescription": "At the start of every Codex session this plugin shows one fixed text of about 360 words. A new or changed screen is shown as a picture and approved before it is built. The text also asks for a sub-agent that compares the picture with the user's own words; when Codex starts none, the message says so first. Before anything the user will open or run goes live, whoever made it uses that exact version first, as the user will. Its only hook prints hooks/first-use.txt. It reads nothing else, blocks nothing, and sends nothing anywhere. It is kept apart from EZPowers because Codex asks for a new approval whenever a plugin with a hook changes, and this one hardly ever changes.",
     "developerName": "dlwlgus9125",
     "category": "Productivity",
     "capabilities": [

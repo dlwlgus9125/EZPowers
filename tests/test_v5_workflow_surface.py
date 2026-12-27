@@ -70,6 +70,7 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
                 "## Look before asking",
                 "## Send one message",
                 "## After the answer",
+                "## Show a screen before you build it",
                 "## Work at the size of the job",
                 "## Finish with what you saw",
             )
@@ -106,10 +107,40 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
             "put every question in one dialog and parts 1-3 in the text before it",
             "Do not switch modes to obtain a question tool",
             # what the answer allows
-            "The answer starts the work; do not ask for another confirmation",
+            "The answer starts the work; do not ask for another confirmation. "
+            "Only a screen's picture, below, still needs its own yes",
+            # A screen is drawn, compared by someone new, and approved (ADR 0022).
+            "A picture comes before the build when the work adds, moves, or removes something "
+            "the user sees or presses on a screen",
+            "over the screen they have today, with their real content, for each device they use, "
+            "in a form they can open where they are",
+            "a sketch in a message is not one",
+            "Where a button sits, where a thing opens, how one gets back: draw two or three ways "
+            "side by side unless their words settle it. The way they named comes first; "
+            "no adviser picks",
+            # Codex starts a second agent only where a text asks for a "sub-agent".
+            "**Have it compared once** by a new sub-agent without this conversation's history",
+            "the user's side only: their words in full, their pictures, the answers they picked, "
+            "earlier decisions; not your reasons",
+            # Asked whether a mockup was clear, reviewers passed one that the user sent back.
+            "Ask what differs, what nobody asked for, and what their words leave open; "
+            "not whether it is clear",
+            # Nothing that differs is left out, and a bare yes has one meaning.
+            "Correct what their words settle. Open the message with all that is left, "
+            "weightiest first, the first four as questions with your pick marked, "
+            "however good your reason; if nothing differs, or nobody could compare, say so first",
+            "until the person, not an adviser or agent, says yes; then build that and nothing else",
+            # "What they approved before" also named an old decision, and "a repair" a moved button.
+            "An approved picture needs no new one; putting back what broke, or only a word or "
+            "colour they named, needs neither picture nor comparison",
+            "Working for another agent, build the approved picture you were given; "
+            "given none, draw one and send it up",
+            "Told not to wait, skip the picture but not the comparison, and put the "
+            "differences first in the report",
             "A question back, an objection, or \"wait\" is not an answer: respond, and do not start",
             "For a question the reply skips, take your recommendation",
-            "puts a document, a plan, or a mockup before the build, show it once and wait before building on it",
+            "puts a document, a plan, or a mockup before the build, show it and wait for "
+            "the yes; when it asks for nothing more, stop there",
             "In Plan Mode an answer continues planning only and never authorizes implementation",
             "If the caller has fixed its own confirmation choices, use those",
             "hard to undo, leaves this machine, costs money, or touches real data, even when the goal is approved",
@@ -123,11 +154,16 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
             "and what must appear",
             "Make the first real use of the joined result yourself; a worker's report is a claim",
             # speed cuts repeats, never the first real use
-            "Asked for speed or fewer checks, cut these repeats, never the real use below",
+            "Asked for speed or fewer checks, cut these repeats, never the picture, "
+            "the comparisons, or the real use",
             "Passing tests do not finish work the user will open: the user is never the first to use it",
-            "Before it replaces what they have, use it as they will: on their device, "
-            "in every place the change reaches (script many), and back out",
+            "Before they get it, use it as they will: on each device they use, "
+            "with their real content, in every place the change reaches, and back out",
+            # A search for a word passed while the screen was wrong (ADR 0022).
+            "Script many places, but look at each screen: finding a word is not looking",
             "Fix what fails there first, however old the cause",
+            "Have the finished screens compared the same way, with the approved picture, "
+            "and correct what differs before going live",
             "A narrow browser window is not their phone; a picture or stand-in test is not a press",
             # Told only "the install folders", a session searched the whole disk and gave up.
             "A missing command is not a missing tool: look in the install folders, "
@@ -135,7 +171,7 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
             "else set one up (an emulator, a test copy) and go on",
             "**Did:** the action, and where",
             "**Not checked:** what you could not verify or set up, and why. "
-            "If nobody used it on their device, say so first; keep a way back",
+            "If nobody could use it on their device, say so first; keep a way back",
         ):
             self.assertIn(phrase, normalized_skill)
         for plugin_specific_handoff in (
@@ -147,12 +183,13 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
             self.assertNotIn(plugin_specific_handoff, skill)
         self.assertLessEqual(
             len(skill.split()),
-            1130,
+            1470,
             "deep-interview should strengthen reasoning by restructuring, not prompt bloat",
         )
         for phrase in (
             "exactly one question",
             "one question at a time",
+            "show it once",
             "Confirm and proceed",
             "stress-test mode",
             "docs/interviews",
@@ -186,7 +223,7 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
             self.assertNotIn("stress-test", metadata)
 
         manifest = json.loads(
-            (REPO_ROOT / "project-kit" / "v5.16.1" / "manifest.json").read_text(
+            (REPO_ROOT / "project-kit" / "v5.16.3" / "manifest.json").read_text(
                 encoding="utf-8"
             )
         )
@@ -210,7 +247,7 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
         self.assertFalse((REPO_ROOT / "harness-kit").exists())
         self.assertFalse((REPO_ROOT / "phases").exists())
         self.assertFalse((REPO_ROOT / ".harness").exists())
-        self.assertTrue((REPO_ROOT / "project-kit" / "v5.16.1" / "manifest.json").is_file())
+        self.assertTrue((REPO_ROOT / "project-kit" / "v5.16.3" / "manifest.json").is_file())
         self.assertTrue((REPO_ROOT / ".ezpowers" / "config.json").is_file())
         self.assertTrue((REPO_ROOT / ".ezpowers" / "state.json").is_file())
 
@@ -258,7 +295,7 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
             )
 
         manifest = json.loads(
-            (REPO_ROOT / "project-kit" / "v5.16.1" / "manifest.json").read_text(
+            (REPO_ROOT / "project-kit" / "v5.16.3" / "manifest.json").read_text(
                 encoding="utf-8"
             )
         )
@@ -540,7 +577,7 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
             (
                 REPO_ROOT
                 / "project-kit"
-                / "v5.16.1"
+                / "v5.16.3"
                 / "manifest.json"
             ).read_text(encoding="utf-8")
         )
@@ -596,7 +633,7 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
         self.assertIn("Copyright (c) 2026 Matt Pocock", license_text)
 
         manifest_text = (
-            REPO_ROOT / "project-kit" / "v5.16.1" / "manifest.json"
+            REPO_ROOT / "project-kit" / "v5.16.3" / "manifest.json"
         ).read_text(encoding="utf-8")
         manifest = json.loads(manifest_text)
         self.assertNotIn("teach", {entry["name"] for entry in manifest["skills"]})
@@ -855,7 +892,7 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
             self.assertIn(phrase, normalized)
         self.assertLessEqual(len(skill.split()), 600)
         self.assertTrue((REPO_ROOT / "scripts" / "session-review.py").is_file())
-        manifest_text = (REPO_ROOT / "project-kit" / "v5.16.1" / "manifest.json").read_text(encoding="utf-8")
+        manifest_text = (REPO_ROOT / "project-kit" / "v5.16.3" / "manifest.json").read_text(encoding="utf-8")
         self.assertNotIn("wrap-up", manifest_text)
         self.assertNotIn("session-review", manifest_text)
         privacy = " ".join((REPO_ROOT / "PRIVACY.md").read_text(encoding="utf-8").split())
@@ -1252,20 +1289,43 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
         ):
             self.assertIn(phrase, execute_skill)
 
-    def test_every_session_is_shown_the_first_use_rule(self) -> None:
-        # A skill's description did not carry the rule: none of 28 sessions that
-        # edited a file, committed, or pushed had loaded the skill (ADR 0021).
+    def test_every_session_is_shown_the_two_rules(self) -> None:
+        # A skill's description did not carry the first rule: none of 28 sessions
+        # that edited a file, committed, or pushed had loaded the skill (ADR 0021).
         raw = (REPO_ROOT / "hooks" / "first-use.txt").read_text(encoding="ascii")
         shown = " ".join(raw.split())
         for phrase in (
-            "the user is never the first to use a result",
+            "the user gets what they asked for, and is never the first to use it",
+            # the picture comes before the screen (ADR 0022)
+            "Before you add, move, or remove anything they see or press on a screen, "
+            "show a picture they can open, drawn over today's screen on each device they "
+            "use, with real content, and wait for their yes",
+            "Where a button sits or a thing opens is theirs to pick: draw two or three "
+            "ways unless their words settle it",
+            # Codex starts a second agent only where a text asks for a "sub-agent".
+            "Before you first show it, have one new sub-agent, without this conversation's "
+            "history, compare it with their exact words, pictures, answers, and earlier "
+            "decisions, not your reasons",
+            "Correct what their words settle. Open your message with what is left, weightiest "
+            "first, as questions with your pick marked, however good your reason; if nobody "
+            "could compare it, say so first",
+            "Build only what they approved, and have the screens compared the same way "
+            "before they go live",
+            "The yes is the person's: working for another agent, build the approved picture "
+            "you were given; given none, draw one and send it up",
+            "An approved picture needs no new one; putting back what broke, or only a word or "
+            "colour they named, needs neither picture nor comparison",
+            "If the person said not to wait, skip the picture but not the comparison, and put "
+            "the differences first in the report",
+            # the first real use comes before the user's (ADR 0021)
             "Before anything they will open or run goes live, replaces what they have, "
-            "or is called done, use that exact version yourself as they will: on their "
-            "kind of device, in every place the change reaches, and back out",
+            "or is called done, use that exact version yourself as they will: on each "
+            "kind of device they use, with real content, in every place the change "
+            "reaches, and back out, looking at each screen",
             "Fix what fails there first, however old the cause",
-            "Asked for speed or fewer checks, cut repeated checks, never this use",
-            "Tests, the same code run in another engine, a narrow browser window, or one "
-            "place out of many are not this use",
+            "Asked for speed or fewer checks, cut repeated checks, never the above",
+            "Tests, a script that finds a word, the code run outside its app, a narrow "
+            "browser window, or one place out of many are not this use",
             "A missing command is not a missing tool: look in the install folders (on "
             "Windows %LOCALAPPDATA% and its Programs), else set one up (an emulator, a "
             "test copy) and go on",
@@ -1273,7 +1333,7 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
         ):
             self.assertIn(phrase, shown)
         # Every session pays for it, also after each compaction.
-        self.assertLessEqual(len(shown.split()), 140)
+        self.assertLessEqual(len(shown.split()), 365)
 
     def test_the_user_is_never_the_first_to_use_a_screen(self) -> None:
         def text(*parts: str) -> str:
@@ -1345,9 +1405,9 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
         self.assertEqual(15, guide.count('class="skill-card"'))
         self.assertIn("15 plugin skills", guide)
         self.assertIn("12 project skills", guide)
-        self.assertIn("../project-kit/v5.16.1/manifest.json", guide)
+        self.assertIn("../project-kit/v5.16.3/manifest.json", guide)
         kit_skills = json.loads(
-            (REPO_ROOT / "project-kit" / "v5.16.1" / "manifest.json").read_text(encoding="utf-8")
+            (REPO_ROOT / "project-kit" / "v5.16.3" / "manifest.json").read_text(encoding="utf-8")
         )["skills"]
         for stated in (
             f"플러그인의 {len(expected)}개 스킬",
@@ -1362,9 +1422,9 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
         claude = json.loads((REPO_ROOT / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
         marketplace = json.loads((REPO_ROOT / ".claude-plugin" / "marketplace.json").read_text(encoding="utf-8"))
         codex = json.loads((REPO_ROOT / ".codex-plugin" / "plugin.json").read_text(encoding="utf-8"))
-        self.assertEqual(claude["version"], "5.16.2")
-        self.assertEqual(marketplace["plugins"][0]["version"], "5.16.2")
-        self.assertTrue(codex["version"].startswith("5.16.2+codex."))
+        self.assertEqual(claude["version"], "5.16.3")
+        self.assertEqual(marketplace["plugins"][0]["version"], "5.16.3")
+        self.assertTrue(codex["version"].startswith("5.16.3+codex."))
         combined = json.dumps([claude, marketplace, codex])
         self.assertIn("deep-interview", combined)
         self.assertIn("execute", combined)

@@ -11,8 +11,8 @@ import re
 import subprocess
 
 
-VERSION = "5.16.1"
-MANIFEST = "project-kit/v5.16.1/manifest.json"
+VERSION = "5.16.3"
+MANIFEST = "project-kit/v5.16.3/manifest.json"
 PROJECT_SKILLS = {
     "codebase-design",
     "setup",

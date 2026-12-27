@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "version": "5.16.1",
+  "version": "5.16.3",
   "no_synthesis": true,
   "runtime": {
     "source": "scripts/ezpowers.py",
     "target": ".ezpowers/ezpowers.py",
-    "sha256": "e198dd05396d785c3472046adecef287a1cacdce70dcbed0251e6eccae3d2491"
+    "sha256": "2e1e1808b57f07e8781c599ad14c6628cd76efe303bbe24a77eb34f307408d7f"
   },
   "tools": [
     {
@@ -46,7 +46,7 @@
         {
           "source": "skills/deep-interview/SKILL.md",
           "path": "SKILL.md",
-          "sha256": "f632f9dcadb80dd4181d55f6534fe176ec96302812f591cad423b32582d11c8a"
+          "sha256": "4a2d6a477efb78417c5e8c8fbab800c204415da0ae5bdc3ba8f182edc37055dc"
         },
         {
           "source": "skills/deep-interview/agents/project-openai.yaml",
