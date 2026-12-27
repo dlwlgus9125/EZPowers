@@ -1,0 +1,16 @@
+{
+  "description": "Shows each session that the user is never the first to use a result. Reads only that text and blocks nothing.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cat \"${CLAUDE_PLUGIN_ROOT}/hooks/first-use.txt\"",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

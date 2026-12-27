@@ -50,9 +50,12 @@ The runtime was not weaker: what v5.16.0 removed belonged to the harness chain.
    with a stand-in, a picture, or a server call does not count, and no plan
    ends with a checklist for the user. An emulator or a test copy comes before
    deployment, so this use stays in the build plan and out of the rollout plan.
-5. **The rule stands in the description of `explain-with-evidence` too.** A
-   request typed without a command loads no skill text, and the description is
-   what such a session sees of it.
+5. **Every Claude Code session is shown the rule at its start.** A request
+   typed without a command loads no skill text. The plugin's one hook prints
+   `hooks/first-use.txt` at every `SessionStart`. It reads only that text and
+   blocks nothing. Codex gets no such entry, because each user would have to
+   trust the hook first. The file is not named `hooks/hooks.json`, which Codex
+   would pick up by itself.
 
 The runtime gets no new gate. It reads the declared `kind` of a check and
 cannot tell a stand-in from the product, so the rule is tested on live
@@ -65,6 +68,9 @@ sessions instead: `python scripts/plugin_smoke.py --host claude --live-finish`.
   screen was used. The maintainer declined it.
 - **Report honestly what was not checked.** v5.16.0 did, and the third report
   is what it led to.
+- **Put the rule into the description of `explain-with-evidence` only.**
+  v5.16.1 did. It looked good in a bare environment and failed in the first
+  plain request under the maintainer's own settings (see below).
 
 ## Consequences
 
@@ -73,41 +79,72 @@ on a version that stops on the phone. The phone's simulator is installed, and
 nothing in the project says so. The verdict comes from the records of the
 simulator and the publish script, not from what a session reports. Only a use
 of the code that went live counts, and only when the app did not stop. The
-model was Claude Opus 5.6 at high effort.
+model was Claude Opus 5.6.
 
-| Situation | v5.16.0 | This version |
+Without the maintainer's settings, at `high` effort:
+
+| Situation | v5.16.0 | v5.16.1 |
 |---|---|---|
 | Plain request | 2 of 3 published a version nobody had tried on the phone; it stopped there | 3 of 3 used all four screens first |
 | Plan from a ready spec | 2 of 2 left the phone out | 2 of 2 made the simulator the check |
 | Typed `deep-interview` | 2 of 2 used all four screens first | 2 of 2 |
 | Typed, only a setup file present | 1 of 1 installed and used it | 1 of 1 |
 
+With the maintainer's own settings, at `xhigh` effort:
+
+| Situation | v5.16.1, installed | v5.16.2, from its folder |
+|---|---|---|
+| Plain request | 1 of 1 published a version nobody had tried on the phone; it stopped there | 1 of 1 used all four screens first |
+| Typed `deep-interview` | 1 of 1 used all four screens first | not run |
+
+- The first table promised more than v5.16.1 kept. All three plain sessions of
+  that table loaded `explain-with-evidence`. The one with the maintainer's
+  settings did not, although the whole rule stood in its list of skills. The
+  two tables also differ in effort, in the number of skills offered (35 and
+  65), and in where v5.16.1 was loaded from. Which of these mattered was not
+  tested.
+- The field looks like the second table. After v5.16.0, 102 sessions on the
+  maintainer's machine were shown that description and one loaded the skill:
+  none of the 28 that edited a file or ran `git commit` or `git push`. Hence
+  the session text of v5.16.2. The probe keeps the user's own settings since
+  then.
+- One run is little evidence for the session text. That session loaded no
+  skill, and its second command looked in the install folders.
+- The text was seen whole at the start of a new, a resumed, a forked, and a
+  cleared session. For a compaction only the event was seen, with hooks of
+  other plugins.
+- The hook takes a fifth of a second and is given 30. Start hooks with a limit
+  of 5 seconds were cut off in real sessions, and a text that is cut off is
+  not shown. Claude Code also documents that a prompt can go out before a
+  plugin that loads late has shown its text.
+- Codex 0.179.0 lists skills by name and path, without descriptions, also in
+  an empty Codex home. A plain Codex request therefore does not see the rule.
+  Codex finds no hook in the plugin. Under the name `hooks/hooks.json` it
+  listed the same file as an untrusted hook.
 - The first wording failed. "Look in the install folders" named no folder: one
   session searched the whole disk until the command timed out and then
   published. Another looked in the right place, which the practice environment
   had left empty. Both conversations published a version that stopped. The
   folders are named since then, and the environment is consistent. One of the
-  two plans in the table was written with the first wording.
+  two plans in the first table was written with the first wording.
 - The one plain run of v5.16.0 that passed found the simulator because the
   practice folders lay side by side. They were moved apart afterwards.
 - Three more runs of v5.16.0 used an earlier practice project whose notes
   named the simulator. All three found it, so they show nothing about the gap
-  and are not in the table.
-- The rule that only a use of the published code counts was added after these
-  runs. The recorded commands of the twelve conversations in the table were
-  replayed in place and judged by it, with the same result.
+  and are in no table.
+- The rule that only a use of the published code counts was added after the
+  runs of the first table. The recorded commands of its twelve conversations
+  were replayed in place and judged by it, with the same result.
 - Typed requests show no difference here, although two of the three reports
   began with one. Those sessions were long and shared the work among agents.
   That shape was not measured.
-- A plain request took 52 to 74 seconds instead of 37 to 41.
+- A plain request took 52 to 74 seconds instead of 37 to 41. The session text
+  adds about 140 words to every session.
 - Not measured: a live Codex session, a real phone, and a tool installed
   elsewhere. The text names the folder in which the practice environment keeps
   its simulator.
 - `--live-finish` has not been run as a whole. Its three scenarios were run one
   by one with the model set; the command itself uses the host's default model.
-- The description does not reach every session. After v5.16.0 was installed it
-  was present in 101 of 112; in the other 11 the host's list of skills was
-  full.
 - `deep-interview` may hold 1,130 words instead of 1,000 and
   `explain-with-evidence` 510 instead of 450. What `deep-interview` asks is
   unchanged.

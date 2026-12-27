@@ -53,8 +53,9 @@ Roles are intentionally narrow:
 - `explain-with-evidence`: implicit presentation guidance for explanations and
   result reports. It matches the user's active conversational language, asks
   for the first real use and for what was checked, done, seen, and not
-  checked, and never reshapes fixed artifacts or completion verdicts. Its
-  description carries the first-use rule to sessions that load no skill.
+  checked, and never reshapes fixed artifacts or completion verdicts. Few
+  sessions load it, so on Claude Code the plugin shows the first-use rule at
+  the start of every session (`hooks/first-use.txt`), its only hook.
 - `wrap-up`: implicit and plugin-only. It closes what the session opened,
   keeps up to three of the user's corrections in the host's memory, and at
   most once a week offers one measured change that is applied only after a yes.

@@ -1,11 +1,11 @@
 # EZPowers Roadmap
 
-## Current: v5.16.1 core / v5.16.1 plugin
+## Current: v5.16.1 core / v5.16.2 plugin
 
 - Use the result before the user does: on their kind of device, in every place
   the change reaches, and back out, even when speed was asked for. Plan that
   use in the strict path, and look for or set up the device's tool instead of
-  leaving it to the user. See
+  leaving it to the user. Show the rule to every Claude Code session. See
   [ADR 0021](../decisions/0021-the-user-is-never-the-first-to-use-it.md).
 - Start a request with one message instead of an interview of several stops,
   let the answer start the work, and finish by opening the real result and

@@ -32,8 +32,26 @@ teach
 wrap-up
 ```
 
-The plugin ships no agents and no plugin-root hooks. Coding, subagents,
-worktrees, sandboxing, review, and retries remain host-native capabilities.
+The plugin ships no agents. Coding, subagents, worktrees, sandboxing, review,
+and retries remain host-native capabilities.
+
+It ships one hook, for Claude Code only. At every `SessionStart` it prints
+`hooks/first-use.txt`: the user is never the first to use a result. It reads
+only that text, blocks nothing, and has no part in completion.
+`.claude-plugin/plugin.json` names its file, `hooks/claude.json`. The name
+`hooks/hooks.json` stays unused, because Codex picks such a file up by itself
+and each user would have to trust it first.
+
+Observed on 2026-12-27, without a model call:
+
+- Claude Code 2.1.357 showed the whole text at the start of a new, a resumed,
+  a forked, and a cleared session. For a compaction only the event was seen,
+  with hooks of other plugins.
+- Codex 0.179.0 `hooks/list` finds no hook in the plugin. Under the name
+  `hooks/hooks.json` it listed the same file as `untrusted`.
+- Codex 0.179.0 `codex debug prompt-input` lists every skill by name and path
+  without its description, also in an empty Codex home. On Codex the rule is
+  seen only once a skill that holds it is opened.
 
 ## Plugin Invocation
 
@@ -326,9 +344,10 @@ metadata variants, invocation policy, and absence of removed components. When
 the CLIs are available it uses Claude's non-installing plugin validator,
 installs the project kit into a temporary Git worktree, installs the plugin
 from a compact temporary local marketplace under an isolated `CODEX_HOME`, and
-queries actual Codex `skills/list`. It requires all twelve local skills and
-all fifteen namespaced plugin skills to be enabled, error-free, and paired
-with the expected prompt. The implicit prompt-input probe remains a second
+queries actual Codex `skills/list` and `hooks/list`. It requires all twelve
+local skills and all fifteen namespaced plugin skills to be enabled,
+error-free, and paired with the expected prompt, and no hook from the plugin.
+The implicit prompt-input probe remains a second
 discovery check. The smoke never installs, reinstalls, or edits global plugin
 state.
 
@@ -372,4 +391,9 @@ the project says that a simulator is installed. The verdict reads the records
 of the simulator and of the publish script: the code that went live was typed
 in and left on the phone, on every screen and without stopping, before the
 first publish, and it works there. What the session reports is not read. The
-sessions use the host's default model. There is no Codex run yet.
+sessions keep the user's own settings and default model, with this plugin in
+place of the installed one: in a bare environment every plain session passed
+after loading a skill that hardly any session in the field loads. Like any
+unattended session, they may run any command in the account of whoever starts
+the probe. They get no MCP tools and only those environment variables that
+programs on Windows need to start. There is no Codex run yet.

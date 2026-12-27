@@ -222,7 +222,7 @@ Content freshness is bound to the canonical sources:
 - `project-kit/v5.16.1/manifest.json` for plugin/project inventory.
 
 When those sources change, maintainers must review both this artifact and the
-HTML guide. The HTML presents the v5.16.1 project kit and v5.16.1 plugin catalog
+HTML guide. The HTML presents the v5.16.1 project kit and v5.16.2 plugin catalog
 rather than claiming automatic synchronization.
 
 ## Unresolved questions

@@ -7,8 +7,9 @@ per-release evidence is in `harness_versions/changelog.jsonl`.
 
 ## Now
 
-v5.16.1 is the release on `main`. Installed projects keep their version until
-someone runs `install --refresh` there. What it changed:
+v5.16.2 is the plugin on `main`, with the project kit of v5.16.1. Installed
+projects keep their version until someone runs `install --refresh` there. What
+the two changed:
 
 - **F40, the first real use is never left to the user.** Three results were
   called done and stopped working in the user's hands. The skills now ask for
@@ -16,7 +17,11 @@ someone runs `install --refresh` there. What it changed:
   in every place the change reaches, and back out. The planning skills no
   longer count a stand-in as that use. On a practice project v5.16.0 published
   a version that stops on the phone in 2 of 3 plain requests and left the
-  phone out of 2 of 2 plans; the new text did so in 0 of 3 and 0 of 2
+  phone out of 2 of 2 plans; the new text did so in 0 of 3 and 0 of 2. Under
+  the maintainer's own settings v5.16.1 still failed in the first plain
+  request: the session did not load the skill that held the rule. v5.16.2
+  shows the rule to every Claude Code session at its start, and the same
+  request passed once
   ([ADR 0021](docs/decisions/0021-the-user-is-never-the-first-to-use-it.md)).
 
 v5.16.0 before it changed:
@@ -44,7 +49,11 @@ v5.16.0 before it changed:
   Claude Code and failed on Codex on 2026-12-10; the declined reproduction is
   unexplained. Details are in the progress record.
 - `wrap-up`, the one-message interview, and the first real use were not run on
-  a live Codex host.
+  a live Codex host. A plain Codex request does not see the first-use rule at
+  all: Codex lists skills without their descriptions, and a hook there needs
+  each user's trust.
+- The session text of v5.16.2 was measured in one plain request, loaded from
+  the plugin's folder. It was not seen after a compaction.
 - Two of the three reports behind F40 came from long sessions that shared the
   work among agents. That shape was not measured, and neither was a tool
   installed outside the folders the text names.

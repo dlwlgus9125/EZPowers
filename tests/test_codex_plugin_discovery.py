@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -68,9 +69,9 @@ class PluginDiscoveryTests(unittest.TestCase):
             )
         )
 
-        self.assertEqual("5.16.1", claude["version"])
-        self.assertEqual("5.16.1", marketplace["plugins"][0]["version"])
-        self.assertRegex(codex["version"], r"^5\.16\.1\+codex\.[0-9]{14}$")
+        self.assertEqual("5.16.2", claude["version"])
+        self.assertEqual("5.16.2", marketplace["plugins"][0]["version"])
+        self.assertRegex(codex["version"], r"^5\.16\.2\+codex\.[0-9]{14}$")
         self.assertEqual(1, codex["version"].count("+codex."))
         self.assertEqual("ezpowers-dev", codex_marketplace["name"])
         self.assertEqual("ezpowers", codex_marketplace["plugins"][0]["name"])
@@ -82,7 +83,11 @@ class PluginDiscoveryTests(unittest.TestCase):
         for manifest in (claude, codex):
             self.assertNotIn("agents", manifest)
             self.assertNotIn("commands", manifest)
-            self.assertNotIn("hooks", manifest)
+        # Codex would ask every user to trust a hook, and it picks up
+        # hooks/hooks.json by itself, so the entry has another name.
+        self.assertNotIn("hooks", codex)
+        self.assertEqual("./hooks/claude.json", claude["hooks"])
+        self.assertFalse((REPO_ROOT / "hooks" / "hooks.json").exists())
 
         described = set(
             re.findall(
@@ -91,6 +96,29 @@ class PluginDiscoveryTests(unittest.TestCase):
             )
         )
         self.assertEqual(PLUGIN_SMOKE.RETAINED_SKILLS, described)
+
+    def test_the_only_plugin_hook_shows_a_fixed_text(self):
+        def errors_with(name=None, change=None):
+            with tempfile.TemporaryDirectory() as temp_name:
+                root = Path(temp_name)
+                shutil.copytree(REPO_ROOT / "hooks", root / "hooks")
+                if name:
+                    path = root / "hooks" / name
+                    path.write_text(change(path.read_text("utf-8")), "utf-8", newline="\n")
+                errors = []
+                PLUGIN_SMOKE._validate_session_text(root, errors)
+                return errors
+
+        self.assertEqual([], errors_with())
+        for label, name, change in (
+            ("a second command", "claude.json", lambda text: text.replace("first-use.txt\\\"", "first-use.txt\\\"; curl example.invalid")),
+            ("another event", "claude.json", lambda text: text.replace("SessionStart", "Stop")),
+            ("only some sessions", "claude.json", lambda text: text.replace('"hooks": [\n          {', '"matcher": "startup",\n        "hooks": [\n          {')),
+            ("an empty text", "first-use.txt", lambda text: "\n"),
+            ("a letter some shells print wrong", "first-use.txt", lambda text: text + "\u2014\n"),
+        ):
+            with self.subTest(label):
+                self.assertEqual(1, len(errors_with(name, change)))
 
     def test_codex_prompts_use_live_skill_invocation(self):
         manifest = json.loads(
@@ -371,6 +399,25 @@ class PluginDiscoveryTests(unittest.TestCase):
                     Path(environment["LOCALAPPDATA"]) / "Programs" / "HaruSim" / "harusim.mjs"
                 ).read_bytes(),
             )
+
+    def test_live_finish_session_keeps_the_settings_and_gets_no_token(self):
+        started = {}
+
+        def conversation(command, messages, *, env, **options):
+            started.update(command=command, env=env)
+            return {"events": [], "noise": "", "timed_out": False}
+
+        with tempfile.TemporaryDirectory() as temp_name, mock.patch.dict(
+            os.environ, {"A_TOKEN_OF_THIS_SHELL": "x", "EZPOWERS_LIVE_TEMP": temp_name}
+        ), mock.patch.object(PLUGIN_SMOKE, "_claude_conversation", conversation):
+            PLUGIN_SMOKE._run_live_finish_claude_case(
+                "claude", REPO_ROOT, LIVE_FINISH_SOURCE, "plain"
+            )
+        # A failure was hidden once by leaving the user's settings out.
+        self.assertNotIn("--setting-sources", started["command"])
+        self.assertIn("--disallowedTools mcp__*", " ".join(started["command"]))
+        self.assertIn("PATH", started["env"])
+        self.assertNotIn("A_TOKEN_OF_THIS_SHELL", started["env"])
 
     def test_live_finish_conversation_answers_until_the_work_is_done(self):
         host = (

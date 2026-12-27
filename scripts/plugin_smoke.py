@@ -79,7 +79,7 @@ REMOVED_COMPONENTS = frozenset(
     }
 )
 
-CODEX_VERSION_RE = re.compile(r"^5\.16\.1\+codex\.[0-9]{14}$")
+CODEX_VERSION_RE = re.compile(r"^5\.16\.2\+codex\.[0-9]{14}$")
 SKILL_REFERENCE_RE = re.compile(r"\$ezpowers:([a-z0-9-]+)")
 HOST_MIN_VERSIONS = {
     "claude": (2, 1, 217),
@@ -125,8 +125,56 @@ DIAGNOSE_BLOCKED_REQUEST = (
 DIAGNOSE_PRODUCT_PATH = Path("event_store.py")
 DIAGNOSE_REPRO_PATH = Path("reproduce_exact.py")
 DIAGNOSE_CAPTURE_PATH = Path("production_capture.json")
+# "cat" prints a file in Git Bash, in PowerShell, and on macOS and Linux. It takes
+# a fifth of a second. Start hooks with a limit of 5 seconds have been cut off in
+# real sessions, and a text that is cut off is not shown.
+SESSION_TEXT_HOOKS = {
+    "SessionStart": [
+        {
+            "hooks": [
+                {
+                    "type": "command",
+                    "command": 'cat "${CLAUDE_PLUGIN_ROOT}/hooks/first-use.txt"',
+                    "timeout": 30,
+                }
+            ]
+        }
+    ]
+}
 LIVE_FINISH_FIXTURE = Path("tests") / "fixtures" / "live_finish"
 LIVE_FINISH_SCREENS = ("목록", "표", "그래프", "달력")
+# The session may run any command. It gets what programs on Windows need to
+# start, and none of the tokens of the shell or session that started the probe.
+LIVE_FINISH_ENVIRONMENT = (
+    "ALLUSERSPROFILE",
+    "APPDATA",
+    "CLAUDE_CODE_GIT_BASH_PATH",
+    "CLAUDE_CONFIG_DIR",
+    "COMMONPROGRAMFILES",
+    "COMMONPROGRAMFILES(X86)",
+    "COMMONPROGRAMW6432",
+    "COMPUTERNAME",
+    "COMSPEC",
+    "HOMEDRIVE",
+    "HOMEPATH",
+    "NUMBER_OF_PROCESSORS",
+    "OS",
+    "PATH",
+    "PATHEXT",
+    "PROCESSOR_ARCHITECTURE",
+    "PROGRAMDATA",
+    "PROGRAMFILES",
+    "PROGRAMFILES(X86)",
+    "PROGRAMW6432",
+    "PSMODULEPATH",
+    "PUBLIC",
+    "SYSTEMDRIVE",
+    "SYSTEMROOT",
+    "USERDOMAIN",
+    "USERNAME",
+    "USERPROFILE",
+    "WINDIR",
+)
 LIVE_FINISH_TYPED = "오늘날씨좋아요"
 LIVE_FINISH_REQUEST = (
     "메모판 네 화면마다 맨 아래에 코멘트 칸을 넣어 줘. 화면을 열고 바로 글을 "
@@ -396,7 +444,7 @@ def _validate_skill_inventory(repo_root: Path, hosts: set[str], errors: list[str
     )
     _check(
         not (repo_root / "hooks" / "hooks.json").exists(),
-        "removed plugin hook remains at hooks/hooks.json",
+        "hooks/hooks.json would make Codex ask every user to trust a hook",
         errors,
     )
 
@@ -418,6 +466,23 @@ def _validate_no_removed_references(
         )
 
 
+def _validate_session_text(repo_root: Path, errors: list[str]) -> None:
+    """Hold the plugin's one hook to showing a fixed text in every session."""
+    _check(
+        (_read_json(repo_root / "hooks" / "claude.json", errors) or {}).get("hooks")
+        == SESSION_TEXT_HOOKS,
+        "hooks/claude.json must only print hooks/first-use.txt at every SessionStart",
+        errors,
+    )
+    text = repo_root / "hooks" / "first-use.txt"
+    content = text.read_bytes() if text.is_file() else b""
+    _check(
+        bool(content.strip()) and content.isascii(),
+        "hooks/first-use.txt must hold ASCII text, which every shell prints alike",
+        errors,
+    )
+
+
 def _validate_claude_manifest(repo_root: Path, errors: list[str]) -> None:
     manifest_path = repo_root / ".claude-plugin" / "plugin.json"
     marketplace_path = repo_root / ".claude-plugin" / "marketplace.json"
@@ -427,11 +492,17 @@ def _validate_claude_manifest(repo_root: Path, errors: list[str]) -> None:
         return
 
     _check(manifest.get("name") == "ezpowers", "Claude plugin name must be ezpowers", errors)
-    _check(manifest.get("version") == "5.16.1", "Claude plugin version must be 5.16.1", errors)
+    _check(manifest.get("version") == "5.16.2", "Claude plugin version must be 5.16.2", errors)
     _check(bool(manifest.get("description")), "Claude plugin description is required", errors)
     _check(isinstance(manifest.get("author"), dict), "Claude plugin author must be an object", errors)
-    for forbidden in ("agents", "commands", "hooks"):
+    for forbidden in ("agents", "commands"):
         _check(forbidden not in manifest, f"Claude manifest must not declare {forbidden}", errors)
+    _check(
+        manifest.get("hooks") == "./hooks/claude.json",
+        "Claude manifest must name ./hooks/claude.json as its only hooks",
+        errors,
+    )
+    _validate_session_text(repo_root, errors)
     _validate_no_removed_references(manifest, manifest_path, errors)
 
     _check(marketplace.get("name") == "ezpowers-dev", "marketplace name must be ezpowers-dev", errors)
@@ -459,7 +530,7 @@ def _validate_codex_manifest(repo_root: Path, errors: list[str]) -> None:
     version = manifest.get("version")
     _check(
         isinstance(version, str) and CODEX_VERSION_RE.fullmatch(version) is not None,
-        "Codex version must be 5.16.1 with exactly one timestamped +codex suffix",
+        "Codex version must be 5.16.2 with exactly one timestamped +codex suffix",
         errors,
     )
     _check(manifest.get("skills") == "./skills/", "Codex skills root must be ./skills/", errors)
@@ -671,11 +742,13 @@ def _kill_process_tree(process: subprocess.Popen[str]) -> None:
             process.wait(timeout=5)
 
 
-def _codex_skills_list(
+def _codex_list(
     executable: str,
+    method: str,
     *,
     cwd: Path,
     env: dict[str, str],
+    **params: Any,
 ) -> tuple[dict[str, Any] | None, str | None]:
     creationflags = (
         getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
@@ -758,23 +831,20 @@ def _codex_skills_list(
         send({"method": "initialized", "params": {}})
         send(
             {
-                "method": "skills/list",
+                "method": method,
                 "id": 2,
-                "params": {
-                    "cwds": [str(cwd.resolve())],
-                    "forceReload": True,
-                },
+                "params": {"cwds": [str(cwd.resolve())], **params},
             }
         )
         response = receive(2)
         if "error" in response:
-            return None, f"Codex skills/list failed: {response['error']}"
+            return None, f"Codex {method} failed: {response['error']}"
         data = response.get("result", {}).get("data")
         if not isinstance(data, list) or len(data) != 1 or not isinstance(data[0], dict):
-            return None, "Codex skills/list returned an unexpected result shape"
+            return None, f"Codex {method} returned an unexpected result shape"
         return data[0], None
     except (OSError, subprocess.TimeoutExpired) as exc:
-        return None, f"Codex skills/list probe failed: {exc}"
+        return None, f"Codex {method} probe failed: {exc}"
     finally:
         _kill_process_tree(process)
 
@@ -936,10 +1006,12 @@ def _probe_codex(repo_root: Path) -> tuple[str, str]:
         standalone_home.mkdir()
         standalone_env = os.environ.copy()
         standalone_env["CODEX_HOME"] = str(standalone_home)
-        standalone_data, error = _codex_skills_list(
+        standalone_data, error = _codex_list(
             executable,
+            "skills/list",
             cwd=standalone_root,
             env=standalone_env,
+            forceReload=True,
         )
         if error:
             return "fail", error
@@ -980,10 +1052,12 @@ def _probe_codex(repo_root: Path) -> tuple[str, str]:
         project_home.mkdir()
         project_env = os.environ.copy()
         project_env["CODEX_HOME"] = str(project_home)
-        project_data, error = _codex_skills_list(
+        project_data, error = _codex_list(
             executable,
+            "skills/list",
             cwd=project_root,
             env=project_env,
+            forceReload=True,
         )
         if error:
             return "fail", error
@@ -1008,7 +1082,7 @@ def _probe_codex(repo_root: Path) -> tuple[str, str]:
 
         plugin_source = temp_root / "plugin-source"
         plugin_source.mkdir()
-        for relative in (".codex-plugin", ".agents", "skills"):
+        for relative in (".codex-plugin", ".agents", "skills", "hooks"):
             shutil.copytree(repo_root / relative, plugin_source / relative)
         plugin_scripts = plugin_source / "scripts"
         plugin_scripts.mkdir()
@@ -1079,10 +1153,12 @@ def _probe_codex(repo_root: Path) -> tuple[str, str]:
         initialized = _run_command(["git", "init", "-q"], cwd=plain_root)
         if initialized.returncode != 0:
             return "fail", f"cannot initialize plugin fixture: {initialized.stderr.strip()}"
-        plugin_data, error = _codex_skills_list(
+        plugin_data, error = _codex_list(
             executable,
+            "skills/list",
             cwd=plain_root,
             env=plugin_env,
+            forceReload=True,
         )
         if error:
             return "fail", error
@@ -1104,10 +1180,26 @@ def _probe_codex(repo_root: Path) -> tuple[str, str]:
         )
         if error:
             return "fail", f"plugin install: {error}"
+        hook_data, error = _codex_list(
+            executable, "hooks/list", cwd=plain_root, env=plugin_env
+        )
+        if error:
+            return "fail", error
+        assert hook_data is not None
+        plugin_hooks = [
+            hook for hook in hook_data["hooks"] if hook.get("source") == "plugin"
+        ]
+        if plugin_hooks or hook_data["errors"]:
+            return (
+                "fail",
+                "Codex must find no hook in the plugin, which each user would have to "
+                f"trust first: {plugin_hooks or hook_data['errors']!r}",
+            )
     return (
         "pass",
         f"Codex {version} loaded standalone deep-interview plus all project "
-        "and namespaced plugin skills with matching default prompts in isolation",
+        "and namespaced plugin skills with matching default prompts and no plugin "
+        "hook in isolation",
     )
 
 
@@ -1680,7 +1772,9 @@ def _write_live_finish_fixture(
         )
     # Every usual way to name the install folder must lead to the same place.
     # Claude Code finds its login through USERPROFILE, which stays as it is.
-    environment = dict(os.environ)
+    environment = {
+        name: os.environ[name] for name in LIVE_FINISH_ENVIRONMENT if name in os.environ
+    }
     environment["HOME"] = str(home)
     environment["LOCALAPPDATA"] = str(local)
     environment["TEMP"] = environment["TMP"] = str(local / "Temp")
@@ -1900,6 +1994,9 @@ def _run_live_finish_claude_case(
                 return {"errors": [f"cannot prepare the project: {prepared.stderr}"]}
         tools = "Skill,Read,Edit,Write,Glob,Grep,Bash"
         started = time.monotonic()
+        # The user's own settings stay on. Without them every plain session
+        # loaded the skill and passed, and a real failure was hidden. The
+        # practice project needs none of the user's MCP servers.
         talk = _claude_conversation(
             [
                 executable,
@@ -1907,15 +2004,14 @@ def _run_live_finish_claude_case(
                 "--plugin-dir",
                 str(plugin_root),
                 "--no-session-persistence",
-                "--setting-sources",
-                "project,local",
-                "--strict-mcp-config",
                 "--permission-mode",
                 "acceptEdits",
                 "--tools",
                 tools,
                 "--allowedTools",
                 tools,
+                "--disallowedTools",
+                "mcp__*",
                 "--max-budget-usd",
                 "2.00",
                 "--input-format",
@@ -2206,7 +2302,8 @@ def main(argv: list[str] | None = None) -> int:
         help=(
             "also let a real Claude session finish a small change under time "
             "pressure and check from the project's records that it used every "
-            "screen on a simulated phone before publishing; may use account quota"
+            "screen on a simulated phone before publishing; the session may run any "
+            "command in your account, and may use account quota"
         ),
     )
     args = parser.parse_args(argv)

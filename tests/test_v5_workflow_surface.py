@@ -1252,6 +1252,29 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
         ):
             self.assertIn(phrase, execute_skill)
 
+    def test_every_claude_session_is_shown_the_first_use_rule(self) -> None:
+        # A skill's description did not carry the rule: none of 48 sessions that
+        # changed or installed something had loaded the skill (ADR 0021).
+        raw = (REPO_ROOT / "hooks" / "first-use.txt").read_text(encoding="ascii")
+        shown = " ".join(raw.split())
+        for phrase in (
+            "the user is never the first to use a result",
+            "Before anything they will open or run goes live, replaces what they have, "
+            "or is called done, use that exact version yourself as they will: on their "
+            "kind of device, in every place the change reaches, and back out",
+            "Fix what fails there first, however old the cause",
+            "Asked for speed or fewer checks, cut repeated checks, never this use",
+            "Tests, the same code run in another engine, a narrow browser window, or one "
+            "place out of many are not this use",
+            "A missing command is not a missing tool: look in the install folders (on "
+            "Windows %LOCALAPPDATA% and its Programs), else set one up (an emulator, a "
+            "test copy) and go on",
+            "If nobody could use it there, say that first and keep a way back",
+        ):
+            self.assertIn(phrase, shown)
+        # Every session pays for it, also after each compaction.
+        self.assertLessEqual(len(shown.split()), 140)
+
     def test_the_user_is_never_the_first_to_use_a_screen(self) -> None:
         def text(*parts: str) -> str:
             return " ".join(
@@ -1339,9 +1362,9 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
         claude = json.loads((REPO_ROOT / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
         marketplace = json.loads((REPO_ROOT / ".claude-plugin" / "marketplace.json").read_text(encoding="utf-8"))
         codex = json.loads((REPO_ROOT / ".codex-plugin" / "plugin.json").read_text(encoding="utf-8"))
-        self.assertEqual(claude["version"], "5.16.1")
-        self.assertEqual(marketplace["plugins"][0]["version"], "5.16.1")
-        self.assertTrue(codex["version"].startswith("5.16.1+codex."))
+        self.assertEqual(claude["version"], "5.16.2")
+        self.assertEqual(marketplace["plugins"][0]["version"], "5.16.2")
+        self.assertTrue(codex["version"].startswith("5.16.2+codex."))
         combined = json.dumps([claude, marketplace, codex])
         self.assertIn("deep-interview", combined)
         self.assertIn("execute", combined)

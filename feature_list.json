@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "wip_limit": 1,
-  "updated_at": "2026-12-27T02:02:07Z",
+  "updated_at": "2026-12-27T02:43:54Z",
   "features": [
     {
       "id": "F11",
@@ -771,12 +771,15 @@
         "Every user flow on a screen has one e2e criterion for its real use, and at least one plan check drives the running product on the user's kind of device; a stand-in, a picture, or a server call does not count, and no plan ends with a checklist for the user",
         "The real use of a screen stays in the build plan and out of the rollout plan",
         "The live finish probe judges real Claude sessions by the records of the practice project, and its tests fail when the judge ignores which code was used, the time of publishing, the way back, or a stop on the phone",
-        "On the practice project every session with the new text uses all four screens on the simulated phone before it publishes, where v5.16.0 publishes a version that stops there",
+        "On the practice project every session that is shown the final rule, by a skill or at its start, uses all four screens on the simulated phone before it publishes; v5.16.0, and v5.16.1 where the rule stood only in the description of a skill, published a version that stops there",
         "The questions of deep-interview, the runtime verdict, evidence, freshness, and hooks are unchanged",
-        "The 5.16.1 plugin, marketplace, Codex, and single project-kit manifests agree and no older kit manifest remains"
+        "Every Claude Code session is shown the rule at its start by the plugin's one hook, which reads only its own text and blocks nothing; Codex finds no hook in the plugin, so no user is asked to trust one",
+        "The 5.16.2 plugin, marketplace, and Codex manifests agree, the single project-kit manifest is 5.16.1, and no older kit manifest remains"
       ],
       "evidence": [
         "docs/decisions/0021-the-user-is-never-the-first-to-use-it.md",
+        "hooks/claude.json",
+        "hooks/first-use.txt",
         "skills/deep-interview/SKILL.md",
         "skills/explain-with-evidence/SKILL.md",
         "skills/spec/SKILL.md",
