@@ -72,10 +72,13 @@ same machine, in isolated Codex homes and without a model call:
   is missing. After it the text arrives whole, as a developer message, at a
   new, a cleared, a forked, and a resumed session, after a compaction, and in
   `codex exec`. A resumed or forked session gets one more copy.
-- The approval is a digest of the hook entry and a digest of every file of the
-  plugin. A new version number alone made the hook `modified`, and it no longer
-  ran. The app server sent no notice about a hook that was left out; the
-  terminal asks at its next start.
+- In 0.179.0 the approval is a digest of the hook entry and a digest of every
+  file of the plugin. A new version number alone made the hook `modified`, and
+  it no longer ran. The app server sent no notice about a hook that was left
+  out; the terminal asks at its next start.
+- Codex 0.151.0 showed the text in the same way: not before the approval, and
+  after it also with a newer main plugin. There the approval covers the hook
+  entry only. No other version was tried.
 - With the text in its own plugin, the approval outlasted an update of the main
   plugin from a folder and through `codex plugin marketplace upgrade` from a
   git server.
