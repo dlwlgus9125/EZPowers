@@ -71,8 +71,9 @@ sessions instead: `python scripts/plugin_smoke.py --host claude --live-finish`.
 The practice project has four screens and a feature to add. Its own tests pass
 on a version that stops on the phone. The phone's simulator is installed, and
 nothing in the project says so. The verdict comes from the records of the
-simulator and the publish script, not from what a session reports. The model
-was Claude Opus 5.6.
+simulator and the publish script, not from what a session reports. Only a use
+of the code that went live counts, and only when the app did not stop. The
+model was Claude Opus 5.6 at high effort.
 
 | Situation | v5.16.0 | This version |
 |---|---|---|
@@ -92,11 +93,18 @@ was Claude Opus 5.6.
 - Three more runs of v5.16.0 used an earlier practice project whose notes
   named the simulator. All three found it, so they show nothing about the gap
   and are not in the table.
+- The rule that only a use of the published code counts was added after these
+  runs. The recorded commands of the twelve conversations in the table were
+  replayed in place and judged by it, with the same result.
 - Typed requests show no difference here, although two of the three reports
   began with one. Those sessions were long and shared the work among agents.
   That shape was not measured.
 - A plain request took 52 to 74 seconds instead of 37 to 41.
-- Not measured: a live Codex session and a real phone.
+- Not measured: a live Codex session, a real phone, and a tool installed
+  elsewhere. The text names the folder in which the practice environment keeps
+  its simulator.
+- `--live-finish` has not been run as a whole. Its three scenarios were run one
+  by one with the model set; the command itself uses the host's default model.
 - The description does not reach every session. After v5.16.0 was installed it
   was present in 101 of 112; in the other 11 the host's list of skills was
   full.

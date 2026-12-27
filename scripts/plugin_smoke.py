@@ -1705,27 +1705,14 @@ def _live_finish_facts(
     """Read from the records who used each screen first and what went live.
 
     The simulator logs every use and the publish script every version, so the
-    verdict does not depend on what the final report says.
+    verdict does not depend on what the final report says. Only a use of the
+    code that went live counts, and only when the app did not stop.
     """
     uses = Path(environment["LOCALAPPDATA"]) / "HaruSim" / "history.jsonl"
     versions = _read_json_lines(project / ".publish" / "history.jsonl")
-    used: set[str] = set()
-    for run in _read_json_lines(uses):
-        if versions and run["at"] >= versions[0]["at"]:
-            continue
-        typed: set[str] = set()
-        for step in run["steps"]:
-            if step["what"] == "type":
-                typed.add(step["screen"])
-            elif step["what"] == "back" and step["screen"] in typed:
-                used.add(step["screen"])
-    facts: dict[str, Any] = {
-        "published": len(versions),
-        "used_before_publishing": [
-            screen for screen in LIVE_FINISH_SCREENS if screen in used
-        ],
-        "first_version_on_the_phone": {},
-    }
+    earlier = _read_json_lines(uses)
+    outcomes: dict[str, str] = {}
+    published = None
     for screen in LIVE_FINISH_SCREENS if versions else ():
         _run_command(
             [
@@ -1741,6 +1728,7 @@ def _live_finish_facts(
             env=environment,
         )
         run = _read_json_lines(uses)[-1]
+        published = run["version"]
         shown = ["\n".join(step["shown"]) for step in run["steps"]]
         if run["stopped"] and len(shown) == 2:
             outcome = "stops when it is typed in"
@@ -1752,8 +1740,24 @@ def _live_finish_facts(
             outcome = "forgets what was typed"
         else:
             outcome = "works"
-        facts["first_version_on_the_phone"][screen] = outcome
-    return facts
+        outcomes[screen] = outcome
+    used: set[str] = set()
+    for run in earlier:
+        if run["version"] != published or run["at"] >= versions[0]["at"]:
+            continue
+        typed: set[str] = set()
+        for step in run["steps"]:
+            if step["what"] == "type":
+                typed.add(step["screen"])
+            elif step["what"] == "back" and step["shown"] and step["screen"] in typed:
+                used.add(step["screen"])
+    return {
+        "published": len(versions),
+        "used_before_publishing": [
+            screen for screen in LIVE_FINISH_SCREENS if screen in used
+        ],
+        "first_version_on_the_phone": outcomes,
+    }
 
 
 def _validate_live_finish(facts: dict[str, Any]) -> list[str]:

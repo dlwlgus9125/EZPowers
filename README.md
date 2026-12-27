@@ -391,7 +391,8 @@ python scripts/plugin_smoke.py --host both --live-diagnose
 
 사용자보다 먼저 써 보는지는 실제 Claude 세션 세 번으로 검사합니다(Windows와
 Node.js 필요). 연습 프로젝트의 시험은 통과하지만 휴대폰 시뮬레이터에서만 멈추는
-기능을 맡기고, 올리기 전에 네 화면을 모두 써 봤는지 기록으로 판정합니다.
+기능을 맡기고, 올린 판 그대로를 올리기 전에 네 화면에서 모두 써 봤는지 기록으로
+판정합니다.
 
 ```bash
 python scripts/plugin_smoke.py --host claude --live-finish

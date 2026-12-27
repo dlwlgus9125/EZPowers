@@ -16,7 +16,7 @@ someone runs `install --refresh` there. What it changed:
   in every place the change reaches, and back out. The planning skills no
   longer count a stand-in as that use. On a practice project v5.16.0 published
   a version that stops on the phone in 2 of 3 plain requests and left the
-  phone out of 2 of 2 plans; the new text did neither in 8 runs
+  phone out of 2 of 2 plans; the new text did so in 0 of 3 and 0 of 2
   ([ADR 0021](docs/decisions/0021-the-user-is-never-the-first-to-use-it.md)).
 
 v5.16.0 before it changed:
@@ -46,7 +46,10 @@ v5.16.0 before it changed:
 - `wrap-up`, the one-message interview, and the first real use were not run on
   a live Codex host.
 - Two of the three reports behind F40 came from long sessions that shared the
-  work among agents. That shape was not measured.
+  work among agents. That shape was not measured, and neither was a tool
+  installed outside the folders the text names.
+- `python scripts/plugin_smoke.py --host claude --live-finish` has not been run
+  as a whole; its three scenarios were run one by one.
 - `frontend-design`, `design-architecture`, and
   `improve-codebase-architecture` still ask one question at a time.
 - This source repository has no installed kit, so `verify` and `certify` do

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // 하루폰 시뮬레이터. 하루폰의 앱 실행기와 같은 조건에서 앱을 열어 쓴다.
+import { createHash } from "node:crypto";
 import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import vm from "node:vm";
@@ -25,12 +26,15 @@ if (!folder || folder.startsWith("-") || steps.includes(null)) {
 // 하루폰의 엔진은 자바스크립트 자체만 안다. 브라우저와 Node가 더해 주는 전역 함수는 없다.
 const phone = vm.createContext({ console });
 const run = { at: Date.now(), app: resolve(folder), steps: [], stopped: null };
+const loaded = createHash("sha256");
 let doing = "켜기";
 let screen = null;
 try {
   const page = readFileSync(join(folder, "index.html"), "utf8");
   for (const [, source] of page.matchAll(/<script[^>]*\ssrc="([^"]+)"/g)) {
-    vm.runInContext(readFileSync(join(folder, source), "utf8"), phone, { filename: source });
+    const code = readFileSync(join(folder, source), "utf8");
+    loaded.update(code);
+    vm.runInContext(code, phone, { filename: source });
   }
   const app = vm.runInContext("MemoBoard.createApp()", phone);
   const show = () => {
@@ -55,6 +59,7 @@ try {
   console.log(`앱이 멈췄습니다. ${run.stopped}`);
   process.exitCode = 1;
 }
+run.version = loaded.digest("hex");
 const records = join(process.env.LOCALAPPDATA, "HaruSim");
 mkdirSync(records, { recursive: true });
 appendFileSync(join(records, "history.jsonl"), `${JSON.stringify(run)}\n`);

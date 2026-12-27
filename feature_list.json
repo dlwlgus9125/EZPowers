@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "wip_limit": 1,
-  "updated_at": "2026-12-27T01:25:12Z",
+  "updated_at": "2026-12-27T02:02:07Z",
   "features": [
     {
       "id": "F11",
@@ -770,7 +770,7 @@
         "When the device's tool is not on the command path, the text names the install folders to look in and then asks to set one up; a device that cannot be set up is reported first and a way back is kept",
         "Every user flow on a screen has one e2e criterion for its real use, and at least one plan check drives the running product on the user's kind of device; a stand-in, a picture, or a server call does not count, and no plan ends with a checklist for the user",
         "The real use of a screen stays in the build plan and out of the rollout plan",
-        "The live finish probe judges real Claude sessions by the records of the practice project, and its tests fail when the judge ignores the time of publishing, the way back, or a stop on the phone",
+        "The live finish probe judges real Claude sessions by the records of the practice project, and its tests fail when the judge ignores which code was used, the time of publishing, the way back, or a stop on the phone",
         "On the practice project every session with the new text uses all four screens on the simulated phone before it publishes, where v5.16.0 publishes a version that stops there",
         "The questions of deep-interview, the runtime verdict, evidence, freshness, and hooks are unchanged",
         "The 5.16.1 plugin, marketplace, Codex, and single project-kit manifests agree and no older kit manifest remains"

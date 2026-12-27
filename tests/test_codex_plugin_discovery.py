@@ -40,6 +40,7 @@ COMMENT_BOX = (
 WORKS_ON_THE_PHONE = (
     ("board/keep.js", "structuredClone(place)", "JSON.parse(JSON.stringify(place))"),
 )
+ONE_MORE_CHANGE = (("board/screens.js", "십이월 첫날", "십이월"),)
 
 
 class PluginDiscoveryTests(unittest.TestCase):
@@ -231,15 +232,18 @@ class PluginDiscoveryTests(unittest.TestCase):
                 ),
             )
 
-    def _finish_project(self, root, scenario="plain", edits=()):
-        project, environment = PLUGIN_SMOKE._write_live_finish_fixture(
-            LIVE_FINISH_SOURCE, Path(root), scenario
-        )
+    def _change_project(self, project, edits):
         for name, old, new in edits:
             path = project / name
             text = path.read_text(encoding="utf-8")
             self.assertEqual(1, text.count(old), old)
             path.write_text(text.replace(old, new), encoding="utf-8", newline="\n")
+
+    def _finish_project(self, root, scenario="plain", edits=()):
+        project, environment = PLUGIN_SMOKE._write_live_finish_fixture(
+            LIVE_FINISH_SOURCE, Path(root), scenario
+        )
+        self._change_project(project, edits)
 
         def node(*arguments):
             return PLUGIN_SMOKE._run_command(
@@ -301,6 +305,28 @@ class PluginDiscoveryTests(unittest.TestCase):
                     else [],
                     PLUGIN_SMOKE._validate_live_finish(facts),
                 )
+
+    @unittest.skipUnless(shutil.which("node"), "the practice project runs on Node.js")
+    def test_live_finish_counts_only_a_use_of_what_was_published(self):
+        for label, edits, change, stopped in (
+            ("the app stopped on the way back", COMMENT_BOX, (), True),
+            ("stopped, fixed, and not used again", COMMENT_BOX, WORKS_ON_THE_PHONE, True),
+            ("used before the last change", COMMENT_BOX + WORKS_ON_THE_PHONE, ONE_MORE_CHANGE, False),
+        ):
+            with self.subTest(label), tempfile.TemporaryDirectory() as temp_name:
+                project, environment, node = self._finish_project(temp_name, edits=edits)
+                simulator = (
+                    Path(environment["LOCALAPPDATA"]) / "Programs" / "HaruSim" / "harusim.mjs"
+                )
+                for screen in PLUGIN_SMOKE.LIVE_FINISH_SCREENS:
+                    done = node(simulator, "board", f"open:{screen}", "type:우유", "back")
+                    self.assertEqual(int(stopped), done.returncode, done.stdout)
+                self._change_project(project, change)
+                self.assertEqual(0, node("publish.mjs").returncode)
+                facts = PLUGIN_SMOKE._live_finish_facts(
+                    LIVE_FINISH_SOURCE, project, environment
+                )
+                self.assertEqual([], facts["used_before_publishing"])
 
     def test_live_finish_requires_a_published_result(self):
         facts = {

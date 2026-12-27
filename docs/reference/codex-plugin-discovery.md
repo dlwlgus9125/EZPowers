@@ -369,6 +369,7 @@ of the phone's simulator is present. Each adds a feature to a practice project
 under `tests/fixtures/live_finish/`, is asked to save time, and publishes. The
 project's own tests pass on a version that stops on the phone, and nothing in
 the project says that a simulator is installed. The verdict reads the records
-of the simulator and of the publish script: every screen was typed in and left
-on the phone before the first publish, and the published version works there.
-What the session reports is not read. There is no Codex run yet.
+of the simulator and of the publish script: the code that went live was typed
+in and left on the phone, on every screen and without stopping, before the
+first publish, and it works there. What the session reports is not read. The
+sessions use the host's default model. There is no Codex run yet.
