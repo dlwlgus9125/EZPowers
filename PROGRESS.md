@@ -52,8 +52,9 @@ v5.16.0 before it changed:
   a live Codex host. A plain Codex request does not see the first-use rule at
   all: Codex lists skills without their descriptions, and a hook there needs
   each user's trust.
-- The session text of v5.16.2 was measured in one plain request, loaded from
-  the plugin's folder. It was not seen after a compaction.
+- The session text of v5.16.2 was measured in one plain request, at `medium`
+  effort and loaded from the plugin's folder. The maintainer's everyday
+  sessions run at `xhigh`. The text was not seen after a compaction.
 - Two of the three reports behind F40 came from long sessions that shared the
   work among agents. That shape was not measured, and neither was a tool
   installed outside the folders the text names.

@@ -51,11 +51,11 @@ The runtime was not weaker: what v5.16.0 removed belonged to the harness chain.
    ends with a checklist for the user. An emulator or a test copy comes before
    deployment, so this use stays in the build plan and out of the rollout plan.
 5. **Every Claude Code session is shown the rule at its start.** A request
-   typed without a command loads no skill text. The plugin's one hook prints
-   `hooks/first-use.txt` at every `SessionStart`. It reads only that text and
-   blocks nothing. Codex gets no such entry, because each user would have to
-   trust the hook first. The file is not named `hooks/hooks.json`, which Codex
-   would pick up by itself.
+   typed without a command hardly ever loads the text of a skill in the field.
+   The plugin's one hook prints `hooks/first-use.txt` at every `SessionStart`.
+   It reads only that text and blocks nothing. Codex gets no such entry,
+   because each user would have to trust the hook first. The file is not named
+   `hooks/hooks.json`, which Codex would pick up by itself.
 
 The runtime gets no new gate. It reads the declared `kind` of a check and
 cannot tell a stand-in from the product, so the rule is tested on live
@@ -90,7 +90,7 @@ Without the maintainer's settings, at `high` effort:
 | Typed `deep-interview` | 2 of 2 used all four screens first | 2 of 2 |
 | Typed, only a setup file present | 1 of 1 installed and used it | 1 of 1 |
 
-With the maintainer's own settings, at `xhigh` effort:
+With the maintainer's own settings, which gave `medium` effort:
 
 | Situation | v5.16.1, installed | v5.16.2, from its folder |
 |---|---|---|
@@ -110,6 +110,9 @@ With the maintainer's own settings, at `xhigh` effort:
   then.
 - One run is little evidence for the session text. That session loaded no
   skill, and its second command looked in the install folders.
+- No run used `xhigh`, at which the maintainer's everyday sessions work. The
+  app that starts them asks for it. Claude Code ignores the general
+  `effortLevel` of a user's settings file for this model.
 - The text was seen whole at the start of a new, a resumed, a forked, and a
   cleared session. For a compaction only the event was seen, with hooks of
   other plugins.

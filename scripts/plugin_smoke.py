@@ -1082,7 +1082,13 @@ def _probe_codex(repo_root: Path) -> tuple[str, str]:
 
         plugin_source = temp_root / "plugin-source"
         plugin_source.mkdir()
-        for relative in (".codex-plugin", ".agents", "skills", "hooks"):
+        for relative in (
+            ".codex-plugin",
+            ".claude-plugin",
+            ".agents",
+            "skills",
+            "hooks",
+        ):
             shutil.copytree(repo_root / relative, plugin_source / relative)
         plugin_scripts = plugin_source / "scripts"
         plugin_scripts.mkdir()
