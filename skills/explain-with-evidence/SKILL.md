@@ -1,11 +1,11 @@
 ---
 name: explain-with-evidence
-description: Structure user-facing explanations and work-result reports in the user's active conversational language, grounded in observed evidence and honest limits. Before calling work done that the user will open or run, open it the same way, beyond passing tests, and report what was checked, done, seen, and not checked. Use when explaining completed work, technical decisions, knowledge, concepts, numbers, or rationale beyond a one-line confirmation or status update; not to rewrite fixed-schema artifacts or machine-readable output.
+description: Structure user-facing explanations and work-result reports in the user's active conversational language, grounded in observed evidence and honest limits. Before work the user will open or run goes live or is called done, be the first to use it as they will: on their device (find or set up an emulator or a test copy), in every place it changed, beyond passing tests, even when asked for speed or fewer checks. Report what was checked, done, seen, and not checked. Use when explaining completed work, technical decisions, knowledge, concepts, numbers, or rationale beyond a one-line confirmation or status update; not to rewrite fixed-schema artifacts or machine-readable output.
 ---
 
 # Explain With Evidence
 
-Open the result first when that is safe, then shape the report.
+Use the result first when safe, then shape the report.
 
 ## Match the user's language
 
@@ -24,7 +24,7 @@ Open the result first when that is safe, then shape the report.
 - **Report on something the user will open or run:** whether it works, then
   four lines:
   - **Checked:** the exact page, file, or build, with its path and time;
-  - **Did:** the action;
+  - **Did:** the action, and where;
   - **Saw:** the result, with the path of the capture or log;
   - **Not checked:** what was not verified, and why.
 - **Deep explanation:** context, alternatives actually considered, useful
@@ -40,8 +40,10 @@ that add no information; do not repeat an opening conclusion at the end.
 - Include an alternative, objection, reversal, or discovery sequence only
   when it was actually considered or observed and helps explain the result.
 - Distinguish direct observation from inference and unverified possibility.
-- Passing tests are not a sight of the result. When the host cannot open it,
-  say under **Not checked** that nobody has seen it work yet.
+- Passing tests are not a sight of the result, nor is one place of all, or a
+  narrow browser window of a phone. A missing command is not a missing tool:
+  search the install folders, `%LOCALAPPDATA%` and its `Programs` included,
+  then set one up. Failing that, say first that nobody has seen it work.
 - Never invent a measurement. Tie numbers and PASS/FAIL claims to commands,
   artifacts, sources, or other evidence actually inspected.
 - Prefer concrete cases over analogy.

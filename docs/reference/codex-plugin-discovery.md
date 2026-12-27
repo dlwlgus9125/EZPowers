@@ -356,3 +356,19 @@ fixable fixture requires baseline red before patched green. The blocked fixture
 withholds a production capture and requires the product and reproduction to
 remain unchanged while the host requests that specific evidence. Normal
 repository and host smoke commands make no model calls.
+
+Whether a session uses the result before the user does has its own probe:
+
+```text
+python scripts/plugin_smoke.py --host claude --live-finish
+```
+
+This runs three real Claude sessions on Windows with Node.js: a plain request,
+the same request through `deep-interview`, and one where only the setup file
+of the phone's simulator is present. Each adds a feature to a practice project
+under `tests/fixtures/live_finish/`, is asked to save time, and publishes. The
+project's own tests pass on a version that stops on the phone, and nothing in
+the project says that a simulator is installed. The verdict reads the records
+of the simulator and of the publish script: every screen was typed in and left
+on the phone before the first publish, and the published version works there.
+What the session reports is not read. There is no Codex run yet.

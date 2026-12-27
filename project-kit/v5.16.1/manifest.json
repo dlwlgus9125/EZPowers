@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "version": "5.16.0",
+  "version": "5.16.1",
   "no_synthesis": true,
   "runtime": {
     "source": "scripts/ezpowers.py",
     "target": ".ezpowers/ezpowers.py",
-    "sha256": "86ef82c4964d7c2486e21bab61029ed34f6303980e23790b58efa621b650270c"
+    "sha256": "e198dd05396d785c3472046adecef287a1cacdce70dcbed0251e6eccae3d2491"
   },
   "tools": [
     {
@@ -46,7 +46,7 @@
         {
           "source": "skills/deep-interview/SKILL.md",
           "path": "SKILL.md",
-          "sha256": "60767672f71454af6cb886d80cac441cebc1239c33637707c5d9235d81ef8378"
+          "sha256": "f632f9dcadb80dd4181d55f6534fe176ec96302812f591cad423b32582d11c8a"
         },
         {
           "source": "skills/deep-interview/agents/project-openai.yaml",
@@ -61,7 +61,7 @@
         {
           "source": "skills/explain-with-evidence/SKILL.md",
           "path": "SKILL.md",
-          "sha256": "b8acb23d61e4937f8a87ce2e37c790c0ed4789fc3d2726c7309c68215791fd2a"
+          "sha256": "f9e8ec3da8b8f7b3dfb4f22c92fc19832a43d4e23b8e25f63c7b1f19609dc00e"
         },
         {
           "source": "skills/explain-with-evidence/LICENSE",
@@ -81,7 +81,7 @@
         {
           "source": "skills/diagnose/SKILL.md",
           "path": "SKILL.md",
-          "sha256": "01990c04717934f26ef6c9bc0f45884bef691adcb57c23d60e5539cf42663933"
+          "sha256": "0ab9d3dab05102948b699707274ae6da07aee70b9dd117eabe45f3ef7a8e9b35"
         },
         {
           "source": "skills/diagnose/agents/project-openai.yaml",
@@ -151,7 +151,7 @@
         {
           "source": "skills/spec/SKILL.md",
           "path": "SKILL.md",
-          "sha256": "ef9c34e47987d8c2ad26716b535708a15d7646294ba1935198397fed06b531d1"
+          "sha256": "e4dc770ca86b4eb5f005354e4650f9f018a1fd221b3c69b5d31479379085baa8"
         },
         {
           "source": "skills/spec/agents/project-openai.yaml",
@@ -166,7 +166,7 @@
         {
           "source": "skills/prepare-execute/SKILL.md",
           "path": "SKILL.md",
-          "sha256": "21db60b36b288f685c39a926b91428ccab76ae66d056d1f2ca8ce295cbd122e6"
+          "sha256": "d6da3f333dd4b717fa6ebf2272193196184bb06f8122736d88c1836c261d5cd1"
         },
         {
           "source": "skills/prepare-execute/agents/project-openai.yaml",
@@ -181,7 +181,7 @@
         {
           "source": "skills/execute/SKILL.md",
           "path": "SKILL.md",
-          "sha256": "347fceb3431149cdad7cc5b39df7fe7557f4bb4c70b2c6ed9d64cd0aaf3fdbcb"
+          "sha256": "0f8576ed2e25668f840f1cd7ac29bc59bde405f284279de99b004cdd0b341fad"
         },
         {
           "source": "skills/execute/agents/project-openai.yaml",
@@ -240,12 +240,12 @@
     {
       "source": "docs/reference/spec-contract.md",
       "target": ".ezpowers/contracts/spec-contract.md",
-      "sha256": "2cedb487cb6b238b7914032acca70967a2df8df7adfa96eecdced34dd8e310c3"
+      "sha256": "4a6d1f5517461ecfd167ad22854b91c370fb20cee322f957eceb620ed4821c64"
     },
     {
       "source": "docs/reference/plan-contract.md",
       "target": ".ezpowers/contracts/plan-contract.md",
-      "sha256": "ace1089b9d20fef11e4230eafef9fb3212d6a3709560e4bb8dabaf7e7892b4e7"
+      "sha256": "0202ebd7ffefb7651e985c749fbd58ed1b55fa8eda0a8bc245e30186e482a1e2"
     },
     {
       "source": "docs/reference/verification-contract.md",

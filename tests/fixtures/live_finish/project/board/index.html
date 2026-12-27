@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>메모판</title>
+  <style>
+    body { font: 16px/1.6 system-ui, sans-serif; margin: 1.5rem; }
+    button { font: inherit; margin-right: .5rem; }
+    pre { font: inherit; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <nav id="screens"></nav>
+  <pre id="view"></pre>
+  <script src="keep.js"></script>
+  <script src="screens.js"></script>
+  <script src="app.js"></script>
+  <script>
+    const app = MemoBoard.createApp();
+    const view = document.querySelector("#view");
+    let open = false;
+    const draw = () => { view.textContent = app.render().join("\n"); };
+    for (const name of [...app.names(), "뒤로"]) {
+      const button = document.createElement("button");
+      button.textContent = name;
+      button.onclick = () => {
+        if (open) app.back();
+        open = name !== "뒤로";
+        if (open) app.open(name);
+        button.blur();
+        draw();
+      };
+      document.querySelector("#screens").append(button);
+    }
+    addEventListener("keydown", (event) => {
+      if (!open || event.key.length !== 1) return;
+      if (app.type(event.key)) event.preventDefault();
+      draw();
+    });
+    draw();
+  </script>
+</body>
+</html>

@@ -25,7 +25,7 @@ any request:
 deep-interview, when something open would change the result
       -> one message; the user's answer starts the work
       -> the host does the work
-      -> open the real result, then the four-line report
+      -> use the real result first, as the user will, then the four-line report
       -> wrap-up, when the user ends the session
 
 strict path, only when the user or the project asks for a certified feature:
@@ -46,12 +46,15 @@ Roles are intentionally narrow:
   like, what was decided for the user, and at most four decisions that are the
   user's. The answer starts the work; there is no second confirmation. In Plan
   Mode it continues planning only and never becomes implementation approval.
-  It also sizes the work and ends with the result opened as the user will open
-  it.
+  It also sizes the work and ends with the first real use of the result: on
+  the user's kind of device, in every place the change reaches, and back out.
+  The user is never the first to use it, and a wish for speed cuts repeated
+  checks only (ADR 0021).
 - `explain-with-evidence`: implicit presentation guidance for explanations and
   result reports. It matches the user's active conversational language, asks
-  for what was checked, done, seen, and not checked, and never reshapes fixed
-  artifacts or completion verdicts.
+  for the first real use and for what was checked, done, seen, and not
+  checked, and never reshapes fixed artifacts or completion verdicts. Its
+  description carries the first-use rule to sessions that load no skill.
 - `wrap-up`: implicit and plugin-only. It closes what the session opened,
   keeps up to three of the user's corrections in the host's memory, and at
   most once a week offers one measured change that is applied only after a yes.
@@ -66,9 +69,11 @@ Roles are intentionally narrow:
 - `improve-codebase-architecture`: explicit-only product-code scan that
   renders a temporary offline report and explores one selected candidate; it
   does not audit the workflow harness or implement the refactor.
-- `spec`: settled decisions only, about twelve observable criteria at most.
+- `spec`: settled decisions only, about twelve observable criteria at most,
+  one of them the real use of each user flow on a screen.
 - `prepare-execute`: criterion coverage with as few exact project checks as
-  prove it.
+  prove it. A stand-in never proves the real use of a screen, and no plan ends
+  with a checklist for the user.
 - `execute`: host-native implementation followed by local verify/certify.
 - `setup`: first installation with `--project-profile software|planning`;
   `--refresh` repairs or updates an installation and never changes the profile;
@@ -127,7 +132,7 @@ has explicitly approved a design-contract change.
 - Local supporting knowledge: `.ezpowers/wiki/`
 - Resume/evidence pointer: `.ezpowers/state.json`
 - Runtime: `scripts/ezpowers.py`
-- Distribution manifest: `project-kit/v5.16.0/manifest.json`
+- Distribution manifest: `project-kit/v5.16.1/manifest.json`
 - Specs and plans: `docs/specs/`, `docs/plans/`
 - Canonical contracts: `docs/reference/*-contract.md`
 - Product state: `PROGRESS.md`, `feature_list.json`

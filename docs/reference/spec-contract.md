@@ -52,7 +52,8 @@ Write the spec under `docs/specs/`. Its Markdown should state:
 
 Put any criterion that needs a deployed system or a later observation into a
 separate rollout spec and plan so the build plan can be certified before
-deployment.
+deployment. For a screen a person uses, an emulator or a test copy comes before
+deployment, so its real use stays in the build plan.
 
 Use stable requirement IDs such as `R1`. Keep implementation choices out of
 Given/When/Then-style claims unless they are themselves a public constraint.
@@ -143,6 +144,10 @@ approved, recorded in the frontend artifact. Without one, stop and route to
 needed for acceptance to criterion ids. A screen requirement left without a
 criterion is reported to the user before implementation; it is never left only
 in prose or deferred silently to a human check.
+
+Give every user flow on a screen one `e2e` criterion with `integration: true`
+for its real use: open it where the user will, act, and go back. Never leave
+that use to the user.
 
 ## Validation
 

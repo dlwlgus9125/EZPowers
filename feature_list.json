@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "wip_limit": 1,
-  "updated_at": "2026-12-23T11:45:16Z",
+  "updated_at": "2026-12-27T01:25:12Z",
   "features": [
     {
       "id": "F11",
@@ -20,7 +20,7 @@
         "tests/test_v5_workflow_surface.py",
         "scripts/runtime_smoke.py",
         "scripts/plugin_smoke.py",
-        "project-kit/v5.16.0/manifest.json"
+        "project-kit/v5.16.1/manifest.json"
       ]
     },
     {
@@ -40,7 +40,7 @@
         "docs/reference/wiki-contract.md",
         "tests/test_ezpowers_docs_wiki.py",
         "scripts/ezpowers.py",
-        "project-kit/v5.16.0/manifest.json"
+        "project-kit/v5.16.1/manifest.json"
       ]
     },
     {
@@ -61,7 +61,7 @@
       "evidence": [
         "docs/decisions/0003-explicit-asymmetric-harness-chain.md",
         "scripts/ezpowers.py",
-        "project-kit/v5.16.0/manifest.json"
+        "project-kit/v5.16.1/manifest.json"
       ]
     },
     {
@@ -85,7 +85,7 @@
         "tests/test_codex_plugin_discovery.py",
         "tests/test_ezpowers_runtime.py",
         "tests/test_codex_hud.py",
-        "project-kit/v5.16.0/manifest.json"
+        "project-kit/v5.16.1/manifest.json"
       ]
     },
     {
@@ -106,7 +106,7 @@
         "tests/test_codex_plugin_discovery.py",
         "scripts/plugin_smoke.py",
         "docs/reference/codex-plugin-discovery.md",
-        "project-kit/v5.16.0/manifest.json",
+        "project-kit/v5.16.1/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -138,7 +138,7 @@
         "scripts/plugin_smoke.py",
         "tests/test_v5_workflow_surface.py",
         "tests/test_ezpowers_runtime.py",
-        "project-kit/v5.16.0/manifest.json"
+        "project-kit/v5.16.1/manifest.json"
       ]
     },
     {
@@ -161,7 +161,7 @@
         "docs/reference/engineering-practices-contract.md",
         "tests/test_v5_workflow_surface.py",
         "scripts/plugin_smoke.py",
-        "project-kit/v5.16.0/manifest.json",
+        "project-kit/v5.16.1/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -186,7 +186,7 @@
         "tests/test_codex_plugin_discovery.py",
         "scripts/plugin_smoke.py",
         "docs/reference/codex-plugin-discovery.md",
-        "project-kit/v5.16.0/manifest.json",
+        "project-kit/v5.16.1/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -211,7 +211,7 @@
         "tests/test_v5_workflow_surface.py",
         "tests/test_codex_plugin_discovery.py",
         "scripts/plugin_smoke.py",
-        "project-kit/v5.16.0/manifest.json",
+        "project-kit/v5.16.1/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -239,7 +239,7 @@
         "tests/test_ezpowers_runtime.py",
         "tests/test_codex_plugin_discovery.py",
         "scripts/plugin_smoke.py",
-        "project-kit/v5.16.0/manifest.json",
+        "project-kit/v5.16.1/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -270,7 +270,7 @@
         "tests/test_design_md.py",
         "tests/test_ezpowers_docs_wiki.py",
         "tests/test_ezpowers_runtime.py",
-        "project-kit/v5.16.0/manifest.json",
+        "project-kit/v5.16.1/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -296,7 +296,7 @@
         "skills/design-architecture/SKILL.md",
         "scripts/ezpowers.py",
         "tests/test_ezpowers_docs_wiki.py",
-        "project-kit/v5.16.0/manifest.json",
+        "project-kit/v5.16.1/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -326,7 +326,7 @@
         "scripts/benchmark_parallel_verification.py",
         "tests/test_assurance_graph.py",
         "tests/test_repo_check.py",
-        "project-kit/v5.16.0/manifest.json",
+        "project-kit/v5.16.1/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -356,7 +356,7 @@
         "scripts/ezpowers.py",
         "scripts/benchmark_software_profile.py",
         "tests/test_planning_profile.py",
-        "project-kit/v5.16.0/manifest.json",
+        "project-kit/v5.16.1/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -389,7 +389,7 @@
         "tests/test_v5_workflow_surface.py",
         "tests/test_ezpowers_runtime.py",
         "tests/test_codex_plugin_discovery.py",
-        "project-kit/v5.16.0/manifest.json",
+        "project-kit/v5.16.1/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -420,7 +420,7 @@
         "scripts/benchmark_check_reuse.py",
         "scripts/runtime_smoke.py",
         "docs/reference/verification-contract.md",
-        "project-kit/v5.16.0/manifest.json",
+        "project-kit/v5.16.1/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -450,7 +450,7 @@
         "tests/test_v5_workflow_surface.py",
         "docs/reference/verification-contract.md",
         "docs/reference/codex-plugin-discovery.md",
-        "project-kit/v5.16.0/manifest.json",
+        "project-kit/v5.16.1/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -476,7 +476,7 @@
         "docs/reference/verification-contract.md",
         "docs/reference/setup-contract.md",
         "docs/reference/codex-plugin-discovery.md",
-        "project-kit/v5.16.0/manifest.json",
+        "project-kit/v5.16.1/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -503,7 +503,7 @@
         "docs/plans/f29-review-gate-lifecycle.md",
         "scripts/ezpowers.py",
         "tests/test_v5_workflow_surface.py",
-        "project-kit/v5.16.0/manifest.json",
+        "project-kit/v5.16.1/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -533,7 +533,7 @@
         "tests/test_v5_workflow_surface.py",
         "docs/reference/verification-contract.md",
         "docs/reference/setup-contract.md",
-        "project-kit/v5.16.0/manifest.json",
+        "project-kit/v5.16.1/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -585,7 +585,7 @@
         "docs/reference/spec-contract.md",
         "docs/reference/plan-contract.md",
         "tests/test_v5_workflow_surface.py",
-        "project-kit/v5.16.0/manifest.json",
+        "project-kit/v5.16.1/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -635,7 +635,7 @@
         "skills/setup/SKILL.md",
         "skills/diagnose/SKILL.md",
         "tests/test_v5_workflow_surface.py",
-        "project-kit/v5.16.0/manifest.json",
+        "project-kit/v5.16.1/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -660,7 +660,7 @@
         "tests/test_v5_workflow_surface.py",
         "docs/reference/architecture.md",
         "docs/reference/codex-plugin-discovery.md",
-        "project-kit/v5.16.0/manifest.json",
+        "project-kit/v5.16.1/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -684,7 +684,7 @@
         "tests/test_assurance_graph.py",
         "tests/test_v5_workflow_surface.py",
         "tests/test_harness_kit_distribution.py",
-        "project-kit/v5.16.0/manifest.json",
+        "project-kit/v5.16.1/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -757,6 +757,39 @@
         "scripts/ezpowers.py",
         "tests/test_chain_retirement.py",
         "tests/test_ezpowers_runtime.py",
+        "PROGRESS.md",
+        "harness_versions/changelog.jsonl"
+      ]
+    },
+    {
+      "id": "F40",
+      "title": "The first real use is never left to the user",
+      "status": "complete",
+      "success_criteria": [
+        "Before a result replaces what the user has, the workflow text asks the host to use it as the user will: on the user's kind of device, in every place the change reaches, and back out; a wish for speed cuts repeated checks only",
+        "When the device's tool is not on the command path, the text names the install folders to look in and then asks to set one up; a device that cannot be set up is reported first and a way back is kept",
+        "Every user flow on a screen has one e2e criterion for its real use, and at least one plan check drives the running product on the user's kind of device; a stand-in, a picture, or a server call does not count, and no plan ends with a checklist for the user",
+        "The real use of a screen stays in the build plan and out of the rollout plan",
+        "The live finish probe judges real Claude sessions by the records of the practice project, and its tests fail when the judge ignores the time of publishing, the way back, or a stop on the phone",
+        "On the practice project every session with the new text uses all four screens on the simulated phone before it publishes, where v5.16.0 publishes a version that stops there",
+        "The questions of deep-interview, the runtime verdict, evidence, freshness, and hooks are unchanged",
+        "The 5.16.1 plugin, marketplace, Codex, and single project-kit manifests agree and no older kit manifest remains"
+      ],
+      "evidence": [
+        "docs/decisions/0021-the-user-is-never-the-first-to-use-it.md",
+        "skills/deep-interview/SKILL.md",
+        "skills/explain-with-evidence/SKILL.md",
+        "skills/spec/SKILL.md",
+        "skills/prepare-execute/SKILL.md",
+        "skills/execute/SKILL.md",
+        "skills/diagnose/SKILL.md",
+        "docs/reference/spec-contract.md",
+        "docs/reference/plan-contract.md",
+        "docs/reference/codex-plugin-discovery.md",
+        "scripts/plugin_smoke.py",
+        "tests/fixtures/live_finish/project/README.md",
+        "tests/test_v5_workflow_surface.py",
+        "tests/test_codex_plugin_discovery.py",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]

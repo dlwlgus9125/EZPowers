@@ -119,8 +119,23 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
             "only when the user or the project asks for it",
             "run the full suite once at the end",
             "A check the project requires for completion still runs",
-            "Passing tests do not finish work the user will open",
-            "**Not checked:** what you could not verify, and why",
+            "one scene: where the user opens it and on which device, what they do, "
+            "and what must appear",
+            "Make the first real use of the joined result yourself; a worker's report is a claim",
+            # speed cuts repeats, never the first real use
+            "Asked for speed or fewer checks, cut these repeats, never the real use below",
+            "Passing tests do not finish work the user will open: the user is never the first to use it",
+            "Before it replaces what they have, use it as they will: on their device, "
+            "in every place the change reaches (script many), and back out",
+            "Fix what fails there first, however old the cause",
+            "A narrow browser window is not their phone; a picture or stand-in test is not a press",
+            # Told only "the install folders", a session searched the whole disk and gave up.
+            "A missing command is not a missing tool: look in the install folders, "
+            "`%LOCALAPPDATA%` and its `Programs` included, "
+            "else set one up (an emulator, a test copy) and go on",
+            "**Did:** the action, and where",
+            "**Not checked:** what you could not verify or set up, and why. "
+            "If nobody used it on their device, say so first; keep a way back",
         ):
             self.assertIn(phrase, normalized_skill)
         for plugin_specific_handoff in (
@@ -132,7 +147,7 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
             self.assertNotIn(plugin_specific_handoff, skill)
         self.assertLessEqual(
             len(skill.split()),
-            1000,
+            1130,
             "deep-interview should strengthen reasoning by restructuring, not prompt bloat",
         )
         for phrase in (
@@ -171,7 +186,7 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
             self.assertNotIn("stress-test", metadata)
 
         manifest = json.loads(
-            (REPO_ROOT / "project-kit" / "v5.16.0" / "manifest.json").read_text(
+            (REPO_ROOT / "project-kit" / "v5.16.1" / "manifest.json").read_text(
                 encoding="utf-8"
             )
         )
@@ -195,7 +210,7 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
         self.assertFalse((REPO_ROOT / "harness-kit").exists())
         self.assertFalse((REPO_ROOT / "phases").exists())
         self.assertFalse((REPO_ROOT / ".harness").exists())
-        self.assertTrue((REPO_ROOT / "project-kit" / "v5.16.0" / "manifest.json").is_file())
+        self.assertTrue((REPO_ROOT / "project-kit" / "v5.16.1" / "manifest.json").is_file())
         self.assertTrue((REPO_ROOT / ".ezpowers" / "config.json").is_file())
         self.assertTrue((REPO_ROOT / ".ezpowers" / "state.json").is_file())
 
@@ -243,7 +258,7 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
             )
 
         manifest = json.loads(
-            (REPO_ROOT / "project-kit" / "v5.16.0" / "manifest.json").read_text(
+            (REPO_ROOT / "project-kit" / "v5.16.1" / "manifest.json").read_text(
                 encoding="utf-8"
             )
         )
@@ -459,8 +474,10 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
             line for line in skill.splitlines() if line.startswith("description: ")
         )
         self.assertIn(
-            "Before calling work done that the user will open or run, open it the same way, "
-            "beyond passing tests, and report what was checked, done, seen, and not checked",
+            "Before work the user will open or run goes live or is called done, be the first to use "
+            "it as they will: on their device (find or set up an emulator or a test copy), in every "
+            "place it changed, beyond passing tests, even when asked for speed or fewer checks. "
+            "Report what was checked, done, seen, and not checked",
             description,
         )
         for phrase in (
@@ -473,7 +490,13 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
             "Report on something the user will open or run",
             "**Checked:** the exact page, file, or build",
             "**Not checked:** what was not verified, and why",
-            "Passing tests are not a sight of the result",
+            "Use the result first when safe",
+            "**Did:** the action, and where",
+            "Passing tests are not a sight of the result, nor is one place of all, "
+            "or a narrow browser window of a phone",
+            "A missing command is not a missing tool: search the install folders, "
+            "`%LOCALAPPDATA%` and its `Programs` included, then set one up",
+            "Failing that, say first that nobody has seen it work",
             "Deep explanation",
             "actually considered or observed",
             "Never invent a measurement",
@@ -484,7 +507,7 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
             self.assertIn(phrase, normalized)
         self.assertLessEqual(
             len(skill.split()),
-            450,
+            510,
             "explanation guidance should stay cheaper than the upstream skill "
             "and mandatory sample context",
         )
@@ -517,7 +540,7 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
             (
                 REPO_ROOT
                 / "project-kit"
-                / "v5.16.0"
+                / "v5.16.1"
                 / "manifest.json"
             ).read_text(encoding="utf-8")
         )
@@ -573,7 +596,7 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
         self.assertIn("Copyright (c) 2026 Matt Pocock", license_text)
 
         manifest_text = (
-            REPO_ROOT / "project-kit" / "v5.16.0" / "manifest.json"
+            REPO_ROOT / "project-kit" / "v5.16.1" / "manifest.json"
         ).read_text(encoding="utf-8")
         manifest = json.loads(manifest_text)
         self.assertNotIn("teach", {entry["name"] for entry in manifest["skills"]})
@@ -832,7 +855,7 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
             self.assertIn(phrase, normalized)
         self.assertLessEqual(len(skill.split()), 600)
         self.assertTrue((REPO_ROOT / "scripts" / "session-review.py").is_file())
-        manifest_text = (REPO_ROOT / "project-kit" / "v5.16.0" / "manifest.json").read_text(encoding="utf-8")
+        manifest_text = (REPO_ROOT / "project-kit" / "v5.16.1" / "manifest.json").read_text(encoding="utf-8")
         self.assertNotIn("wrap-up", manifest_text)
         self.assertNotIn("session-review", manifest_text)
         privacy = " ".join((REPO_ROOT / "PRIVACY.md").read_text(encoding="utf-8").split())
@@ -1199,7 +1222,7 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
         for phrase in (
             "Bind every visual and interaction criterion to a real check",
             (
-                "report an outcome no check can observe to the user "
+                "Report an outcome no check can observe even then to the user "
                 "instead of replacing it with a weaker check"
             ),
         ):
@@ -1209,7 +1232,7 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
         for phrase in (
             "Bind every visual and interaction criterion to a real check",
             (
-                "An outcome that no available check can observe is "
+                "An outcome that no check can observe even then is "
                 "reported to the user before implementation instead of "
                 "being replaced by a weaker check"
             ),
@@ -1229,6 +1252,61 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
         ):
             self.assertIn(phrase, execute_skill)
 
+    def test_the_user_is_never_the_first_to_use_a_screen(self) -> None:
+        def text(*parts: str) -> str:
+            return " ".join(
+                REPO_ROOT.joinpath(*parts).read_text(encoding="utf-8").split()
+            )
+
+        spec_skill = text("skills", "spec", "SKILL.md")
+        spec_contract = text("docs", "reference", "spec-contract.md")
+        prepare_skill = text("skills", "prepare-execute", "SKILL.md")
+        plan_contract = text("docs", "reference", "plan-contract.md")
+        for guidance in (spec_skill, spec_contract):
+            self.assertIn(
+                "every user flow on a screen one `e2e` criterion with "
+                "`integration: true` for its real use: open it where the user "
+                "will, act, and go back. Never leave that use to the user.",
+                guidance,
+            )
+        # A test with a stand-in passed while going back stopped the real app (ADR 0021).
+        for guidance in (prepare_skill, plan_contract):
+            for phrase in (
+                "For each user flow, at least one check drives the running "
+                "product on the kind of device the user has: open, act, go back",
+                "A render test with a stand-in, a gallery picture, or a server "
+                "call is not that check",
+                "A missing command is not a missing tool: look in the install "
+                "folders, `%LOCALAPPDATA%` and its `Programs` included, and when "
+                "there is none, setting one up (an emulator, a test copy) is the "
+                "first task",
+                "never end a plan with a checklist for the user",
+            ):
+                self.assertIn(phrase, guidance)
+        self.assertIn(
+            "Fewer checks never means leaving out the real use of a screen",
+            plan_contract,
+        )
+        # The rollout split must not carry the first real use out of the build.
+        for guidance in (spec_skill, spec_contract, prepare_skill, plan_contract):
+            self.assertIn(
+                "For a screen a person uses, an emulator or a test copy comes "
+                "before deployment, so its real use stays in the build plan.",
+                guidance,
+            )
+        self.assertIn(
+            "on the real running system with the host's own means, through the "
+            "surface the user touches, on their kind of device, in every changed "
+            "flow and back out, and before it replaces what they are using",
+            text("skills", "execute", "SKILL.md"),
+        )
+        self.assertIn(
+            "a symptom seen in an app is gone in that app too: repeat the user's "
+            "steps there, on their kind of device; a test with a stand-in does "
+            "not show it, and asking the user to try is not a check;",
+            text("skills", "diagnose", "SKILL.md"),
+        )
+
     def test_korean_skill_guide_covers_the_v57_catalog(self) -> None:
         guide = (
             REPO_ROOT / "docs" / "ezpowers-skills-guide.html"
@@ -1244,9 +1322,9 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
         self.assertEqual(15, guide.count('class="skill-card"'))
         self.assertIn("15 plugin skills", guide)
         self.assertIn("12 project skills", guide)
-        self.assertIn("../project-kit/v5.16.0/manifest.json", guide)
+        self.assertIn("../project-kit/v5.16.1/manifest.json", guide)
         kit_skills = json.loads(
-            (REPO_ROOT / "project-kit" / "v5.16.0" / "manifest.json").read_text(encoding="utf-8")
+            (REPO_ROOT / "project-kit" / "v5.16.1" / "manifest.json").read_text(encoding="utf-8")
         )["skills"]
         for stated in (
             f"플러그인의 {len(expected)}개 스킬",
@@ -1261,9 +1339,9 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
         claude = json.loads((REPO_ROOT / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
         marketplace = json.loads((REPO_ROOT / ".claude-plugin" / "marketplace.json").read_text(encoding="utf-8"))
         codex = json.loads((REPO_ROOT / ".codex-plugin" / "plugin.json").read_text(encoding="utf-8"))
-        self.assertEqual(claude["version"], "5.16.0")
-        self.assertEqual(marketplace["plugins"][0]["version"], "5.16.0")
-        self.assertTrue(codex["version"].startswith("5.16.0+codex."))
+        self.assertEqual(claude["version"], "5.16.1")
+        self.assertEqual(marketplace["plugins"][0]["version"], "5.16.1")
+        self.assertTrue(codex["version"].startswith("5.16.1+codex."))
         combined = json.dumps([claude, marketplace, codex])
         self.assertIn("deep-interview", combined)
         self.assertIn("execute", combined)

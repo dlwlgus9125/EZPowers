@@ -1,6 +1,7 @@
 # 0019. One message to start, one look to finish
 
-- Status: accepted
+- Status: accepted; decisions 2 and 3 are amended by
+  [ADR 0021](0021-the-user-is-never-the-first-to-use-it.md)
 - Date: 2026-12-23
 
 ## Context

@@ -91,7 +91,9 @@ and after the run and rejects any change. Git-ignored deliverables are still
 bound by their own SHA-256 inventory.
 
 Before the certification candidate, run the change: exercise the changed
-behavior on the real running system with the host's own means. On Claude Code
+behavior on the real running system with the host's own means, through the
+surface the user touches, on their kind of device, in every changed flow and
+back out, and before it replaces what they are using. On Claude Code
 use a project `verify` or `run-<name>` recipe skill when one exists, otherwise
 the bundled `/verify` or `/run` skill; on Codex perform an equivalent real run
 as the project instructions describe. Treat what you observe as feedback. It is

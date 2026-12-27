@@ -19,8 +19,8 @@ Write it in the user's language and plain words, at most 35 short
 lines. Use the user's own terms, not internal names or document numbers.
 
 1. **Understood** - two lines: the outcome and its purpose.
-2. **When it is done** - one scene: where the user opens it, what they do, and
-   what must appear.
+2. **When it is done** - one scene: where the user opens it and on which
+   device, what they do, and what must appear.
 3. **Taken unless you object** - at most six lines, each "this (or that)": how
    you read a word, what else you settled that they could want otherwise, what
    stays as it is.
@@ -84,7 +84,8 @@ The answer starts the work; do not ask for another confirmation.
 - **Several sessions, several agents, or overnight:** save the understood
   request as one page where the project keeps notes: the user's words, the
   done scene, who decided what, and how it will be checked. Take one slice to
-  its real end before the rest.
+  its real end before the rest. Make the first real use of the joined result
+  yourself; a worker's report is a claim.
 - **Nobody there to answer:** at a fork take your recommendation and write it
   down. Leave anything that needs permission undone. Let the host's goal or
   loop feature keep it going. End with one page: done, not done, decided
@@ -96,13 +97,24 @@ While editing, run the tests for what changed; run the full suite once at the
 end. Do not rerun a check whose inputs did not change; cite its result. Do not
 make a reviewer repeat the author's suite. Before a check over ten minutes,
 say what it proves. A check the project requires for completion still runs.
+Asked for speed or fewer checks, cut these repeats, never the real use below.
 
 ## Finish with what you saw
 
-Passing tests do not finish work the user will open. Open the same thing,
-perform the action from the done scene, and report four lines:
+Passing tests do not finish work the user will open: the user is never the
+first to use it. Before it replaces what they have, use it as they will: on
+their device, in every place the change reaches (script many), and back out.
+Fix what fails there first, however old the cause.
+
+A narrow browser window is not their phone; a picture or stand-in test is not a
+press. A missing command is not a missing tool: look in the install folders,
+`%LOCALAPPDATA%` and its `Programs` included, else set one up (an emulator, a
+test copy) and go on.
+
+Report four lines:
 
 - **Checked:** the exact page, file, or build, with its path and time.
-- **Did:** the action.
+- **Did:** the action, and where.
 - **Saw:** the result, with the path of the capture or log.
-- **Not checked:** what you could not verify, and why.
+- **Not checked:** what you could not verify or set up, and why. If nobody
+  used it on their device, say so first; keep a way back.

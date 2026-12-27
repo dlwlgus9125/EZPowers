@@ -63,10 +63,14 @@ frontend artifact records a rendered reference the user approved; do not write
 criteria for a screen nobody has seen. For any UI change, map the visual and
 interaction outcomes needed for acceptance to criterion ids, and report every
 screen requirement left without a criterion to the user before implementation.
+Give every user flow on a screen one `e2e` criterion with `integration: true`
+for its real use: open it where the user will, act, and go back. Never leave
+that use to the user.
 
 Put any criterion that needs a deployed system or a later observation into a
 separate rollout spec and plan so the build plan can be certified before
-deployment.
+deployment. For a screen a person uses, an emulator or a test copy comes before
+deployment, so its real use stays in the build plan.
 
 Run:
 

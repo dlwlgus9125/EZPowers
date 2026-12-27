@@ -48,6 +48,8 @@
 - [One-message start and seen finish ADR](decisions/0019-one-message-start-and-seen-finish.md)
 - [Retire the harness chain ADR](decisions/0020-retire-the-harness-chain.md):
   replaces ADR 0003, 0011, 0013, 0014, 0016, and 0017
+- [The user is never the first to use it ADR](decisions/0021-the-user-is-never-the-first-to-use-it.md):
+  amends ADR 0019
 - [2026-07-24 workflow harness audit](reports/workflow-harness-audit-2026-07-24.md)
 - [2026-08-25 graph-engineering paper evaluation](reports/graph-engineering-paper-evaluation-2026-08-25.md)
 - [2026-12-10 unhobbling harness audit](reports/unhobbling-harness-audit-2026-12-10.md)

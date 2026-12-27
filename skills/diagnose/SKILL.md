@@ -141,6 +141,9 @@ grounded in the current red output.
 FIX-COMPLETE finishes only when all applicable checks are true:
 
 - the exact original symptom is green on the Phase 1 command;
+- a symptom seen in an app is gone in that app too: repeat the user's steps
+  there, on their kind of device; a test with a stand-in does not show it, and
+  asking the user to try is not a check;
 - the regression signal was observed red before the fix and green after it;
 - flaky/performance results meet the recorded repeated-run or measurement
   threshold;

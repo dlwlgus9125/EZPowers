@@ -57,14 +57,21 @@ Split a coarse command only into real existing commands whose union covers the
 original scope. An undeclared check referenced by several tasks runs once per
 reference.
 
-Preserve frontend, accessibility, integration, and visual
-oracles; missing tooling becomes an explicit prerequisite. Bind every visual
-and interaction criterion to a real check, and report an outcome no check can
-observe to the user instead of replacing it with a weaker check. For UI work,
-include code-to-DESIGN.md alignment and `check-project`. Reuse the exact
-required `ezpowers.design` check when registered; otherwise add it as a
-plan-local static check. Add the pinned official CLI command only when that
-package is already installed locally, always with `npx --no-install`.
+Preserve frontend, accessibility, integration, and visual oracles; missing
+tooling becomes an explicit prerequisite. Bind every visual and interaction
+criterion to a real check. For each user flow, at least one check drives the
+running product on the kind of device the user has: open, act, go back. A
+render test with a stand-in, a gallery picture, or a server call is not that
+check. A missing command is not a missing tool: look in the install folders,
+`%LOCALAPPDATA%` and its `Programs` included, and when there is none, setting
+one up (an emulator, a test copy) is the first task. Report an outcome no
+check can observe even then to the user instead of replacing it with a weaker
+check, and never end a plan with a checklist for the user, who must not be the
+first to use it. For UI work, include code-to-DESIGN.md alignment and
+`check-project`. Reuse the exact required `ezpowers.design` check when
+registered; otherwise add it as a plan-local static check. Add the pinned
+official CLI command only when that package is already installed locally,
+always with `npx --no-install`.
 
 A check that reads Git history follows the pin rules under **Declaring Reuse**
 in the plan contract.
@@ -77,7 +84,8 @@ the reuse key binds selected content.
 
 Put any criterion that needs a deployed system or a later observation into a
 separate rollout spec and plan so the build plan can be certified before
-deployment.
+deployment. For a screen a person uses, an emulator or a test copy comes before
+deployment, so its real use stays in the build plan.
 
 Choose checks that can fail for the right reason. Prefer a check that observes
 behavior at a real boundary, such as an end-to-end flow, over one that only

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="EZPowers v5.16.0 플러그인의 15개 스킬과 software/planning 프로필을 언제, 어떤 순서로 사용하는지 설명하는 한국어 가이드">
+  <meta name="description" content="EZPowers v5.16.1 플러그인의 15개 스킬과 software/planning 프로필을 언제, 어떤 순서로 사용하는지 설명하는 한국어 가이드">
   <meta name="color-scheme" content="light dark">
   <title>EZPowers Skill Atlas — 스킬 사용 가이드</title>
   <script>
@@ -2530,7 +2530,7 @@
           실제 동작 기준:
           <a href="../AGENTS.md">AGENTS.md</a>,
           <a href="reference/codex-plugin-discovery.md">호스트 호출 계약</a>,
-          <a href="../project-kit/v5.16.0/manifest.json">v5.16 매니페스트</a>
+          <a href="../project-kit/v5.16.1/manifest.json">v5.16 매니페스트</a>
         </p>
       </div>
     </aside>
@@ -2556,7 +2556,7 @@
 
       <section class="section hero" id="overview" aria-labelledby="hero-title">
         <div class="hero-topline">
-          <span class="hero-edition">Verified workflow · plugin v5.16.0</span>
+          <span class="hero-edition">Verified workflow · plugin v5.16.1</span>
           <div class="control-group">
             <button class="icon-button" type="button" data-theme-toggle aria-label="어두운 테마로 전환">
               <svg class="theme-moon" viewBox="0 0 24 24" aria-hidden="true">
@@ -2574,7 +2574,7 @@
         <h1 id="hero-title">어떤 스킬을,<br>언제 써야 할까?</h1>
         <p class="hero-lede">
           보통은 평소처럼 요청하면 됩니다. 결과를 바꿀 결정이 남아 있을 때만
-          한 메시지로 묻고, 답하면 바로 시작하고, 끝나면 실제 결과를 열어 본 뒤
+          한 메시지로 묻고, 답하면 바로 시작하고, 끝나면 사용자보다 먼저 써 본 뒤
           알려 줍니다. 나머지 스킬은 필요한 상황에서만 골라 씁니다.
         </p>
 
@@ -2594,7 +2594,7 @@
           </div>
           <div class="quick-route-item">
             <small>SEE</small>
-            <strong>결과를 직접 열기</strong>
+            <strong>사용자보다 먼저 써 보기</strong>
           </div>
           <div class="quick-route-item">
             <small>CLOSE</small>
@@ -2777,8 +2777,8 @@
               <div class="flow-node">
                 <span class="node-index">02</span>
                 <span class="node-copy">
-                  <strong>결과 열어 보기</strong>
-                  <span>사용자가 여는 그대로 열고 조작</span>
+                  <strong>먼저 써 보기</strong>
+                  <span>같은 종류의 기기에서 · 바뀐 곳마다 · 나오는 것까지</span>
                 </span>
               </div>
               <div class="flow-node">
@@ -2800,7 +2800,7 @@
           </div>
           <figcaption class="flow-caption">
             텍스트 요약: 결과를 바꿀 결정이 남아 있으면 한 메시지로 묻고, 답이 오면 바로 작업합니다.
-            끝나면 실제 결과를 열어 본 뒤 네 줄로 보고합니다. UI 결정과 기술 경계는 비어 있을 때만 정하고,
+            끝나면 사용자의 기기와 같은 종류에서 먼저 써 본 뒤 네 줄로 보고합니다. UI 결정과 기술 경계는 비어 있을 때만 정하고,
             spec → prepare-execute → execute는 인증 기록을 요구할 때만 거칩니다.
           </figcaption>
         </figure>
@@ -2814,7 +2814,7 @@
           <article class="orbit-card">
             <span class="orbit-label">Evidence communication</span>
             <h3>explain-with-evidence</h3>
-            <p>사용자의 대화 언어를 따르고, 무엇을 열어 무엇을 봤는지와 확인하지 못한 것을 나눠 보고합니다.</p>
+            <p>사용자의 대화 언어를 따르고, 먼저 써 본 결과와 확인하지 못한 것을 나눠 보고합니다.</p>
           </article>
           <article class="orbit-card">
             <span class="orbit-label">Session close</span>
@@ -3050,6 +3050,9 @@
                   <li>정할 것이 없으면 이해한 내용만 알리고 같은 턴에 시작합니다.</li>
                   <li>“추천대로”처럼 짧은 답이면 충분합니다. 미응답, 미리 선택된 값, “잠깐”이나 되묻는 말은 답이 아니므로 시작하지 않습니다.</li>
                   <li>되돌리기 어렵거나, 밖으로 나가거나, 비용이 들거나, 실제 데이터를 건드리는 행동은 직전에 다시 묻습니다.</li>
+                  <li>끝낼 때는 쓰시던 것을 바꾸기 전에, 같은 종류의 기기에서 바뀐 곳마다 써 보고 나옵니다. 거기서 안 되는 것은 오래된 문제라도 먼저 고칩니다.</li>
+                  <li>기기를 다룰 도구가 명령으로 안 잡히면 설치 폴더를 찾아보고, 없으면 에뮬레이터나 시험용 사본을 만들어 진행합니다.</li>
+                  <li>검증을 줄여 달라고 하면 되풀이하는 검사만 줄이고, 처음 써 보는 일은 남깁니다.</li>
                   <li>Plan Mode에서는 답이 와도 계획만 이어 가며 구현 승인으로 넓히지 않습니다.</li>
                 </ul>
               </div>
@@ -3093,7 +3096,8 @@
                   <li>최신의 충분한 자연어 요청을 우선하고, 짧거나 혼합되면 최근 대화의 주 언어를 사용합니다.</li>
                   <li>코드·경로·식별자·인용문은 언어 추론에서 제외하고 필요한 원문을 유지합니다.</li>
                   <li>사용자가 열어 볼 결과는 확인한 대상 · 한 조작 · 본 것 · 확인 못 한 것의 네 줄로 보고합니다.</li>
-                  <li>테스트 통과는 결과를 본 것이 아닙니다. 열어 보지 못했으면 아직 아무도 보지 못했다고 적습니다.</li>
+                  <li>테스트 통과는 결과를 본 것이 아닙니다. 여러 곳 중 한 곳만 보거나, 휴대폰 대신 좁은 브라우저 창을 본 것도 마찬가지입니다.</li>
+                  <li>써 볼 방법을 끝내 만들지 못했으면 아직 아무도 써 보지 못했다고 맨 앞에 적습니다.</li>
                   <li>기각안·반박·순위 뒤집기·발견 순서는 실제로 있었고 설명에 도움이 될 때만 포함합니다.</li>
                   <li><code>PASS</code>, <code>BLOCKED</code>, <code>CERTIFIED</code> 같은 상태와 고정 형식은 그대로 보존합니다.</li>
                 </ul>
@@ -3358,6 +3362,7 @@
                   <li>한 기능에 기준은 열두 개 안팎이면 충분합니다. 더 필요하면 저마다 실제로 써 볼 수 있는 기능 여러 개로 나눕니다.</li>
                   <li>쓴 커밋, 고친 문서, 이미 통과한 검사는 기준이 아닙니다.</li>
                   <li>실제 경계를 넘는 동작은 integration evidence로 표시합니다.</li>
+                  <li>사람이 쓰는 화면은 흐름마다 “열고, 하고, 돌아 나오기” 기준을 하나씩 두며, 그 확인을 사용자에게 남기지 않습니다.</li>
                   <li>거부 동작도 요구라면 명시적인 실패 기준을 포함합니다.</li>
                   <li><code>validate --spec</code> 실패나 중요한 미결정은 다음 단계의 차단 사유입니다.</li>
                 </ul>
@@ -3406,6 +3411,8 @@
                   <li>검사의 병렬 안전성이 재현되지 않았다면 <code>safe: false</code> 장벽으로 둡니다.</li>
                   <li>프런트엔드·접근성·통합·시각 오라클을 보존합니다.</li>
                   <li>도구가 없으면 검사를 빼지 말고 명시적인 선행 작업으로 둡니다.</li>
+                  <li>흐름마다 실제 제품을 사용자의 기기와 같은 종류에서 움직이는 검사를 하나 이상 둡니다. 흉내 낸 화면의 시험, 그림, 서버 호출은 세지 않습니다.</li>
+                  <li>사용자가 눌러 볼 확인표로 계획을 끝내지 않습니다. 에뮬레이터나 시험용 사본에서 써 보는 일은 배포 전이므로 본 계획에 남깁니다.</li>
                   <li>존재만 확인하는 검사보다 실제 경계에서 동작을 관찰하는 검사를 고르고, 맞는 곳에는 속성 기반·차등 검사를 더합니다. 불안정한 검사는 고친 뒤에 필수 검사로 둡니다.</li>
                   <li><code>validate --plan</code>이 PASS일 때만 <code>execute</code>로 이어집니다.</li>
                 </ul>
@@ -3450,7 +3457,7 @@
                   <li><code>validate --plan &lt;path&gt; --activate</code>로 resume 대상을 명시합니다.</li>
                   <li><code>trace --plan &lt;path&gt; --json</code>으로 graph hash·task wave·차단 경로를 확인합니다.</li>
                   <li>편집하는 동안에는 바뀐 부분의 테스트만 실행하고, 전체 검사는 구현과 리뷰가 끝난 뒤 한 번 실행합니다.</li>
-                  <li>인증 후보를 만들기 전에 호스트의 수단으로 변경을 실제로 실행해 봅니다. 관찰은 피드백일 뿐 <code>verify --all</code>을 대신하지 않습니다.</li>
+                  <li>인증 후보를 만들기 전에, 그리고 쓰시던 것을 바꾸기 전에, 사용자가 누르는 화면과 기기에서 바뀐 흐름마다 써 보고 나옵니다. 관찰은 피드백일 뿐 <code>verify --all</code>을 대신하지 않습니다.</li>
                   <li>구현·리뷰 후 <code>verify --plan &lt;path&gt; --all --json</code>을 실행합니다. <code>reuse</code>를 선언한 검사는 선언한 경로의 내용이 그대로면 이전에 실제로 실행한 PASS를 이어받고, 나머지는 모두 실행합니다.</li>
                   <li><code>certify --plan &lt;path&gt; --json</code>과 <code>status --json</code>으로 신선한 완료를 확인합니다. 이어받은 검사와 출처 실행은 인증서에 기록됩니다.</li>
                   <li>워크스페이스·계획·설정·문서가 바뀌면 이전 all-scope 결과는 완료를 대신하지 못하므로 verify를 다시 실행합니다. 모든 검사를 새로 실행하려면 <code>--no-reuse</code>를 붙입니다.</li>
@@ -3850,7 +3857,7 @@
         <div>
           <strong>EZPowers Skill Atlas</strong>
           <p>
-            v5.16.0 프로젝트 키트와 v5.16.0 플러그인의 실제 저장소 스킬·계약을 기준으로 작성했습니다.
+            v5.16.1 프로젝트 키트와 v5.16.1 플러그인의 실제 저장소 스킬·계약을 기준으로 작성했습니다.
             동작이 바뀌면 <code>skills/*/SKILL.md</code>, 호출 계약, 프로젝트 매니페스트와 함께 이 문서를 갱신하세요.
             시각 토큰과 재사용 컴포넌트 규칙은 루트 <code>DESIGN.md</code>를 먼저 갱신한 뒤 이 구현에 반영하세요.
           </p>

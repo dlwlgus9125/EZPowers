@@ -7,8 +7,19 @@ per-release evidence is in `harness_versions/changelog.jsonl`.
 
 ## Now
 
-v5.16.0 is the release on `main`. Installed projects keep their version until
+v5.16.1 is the release on `main`. Installed projects keep their version until
 someone runs `install --refresh` there. What it changed:
+
+- **F40, the first real use is never left to the user.** Three results were
+  called done and stopped working in the user's hands. The skills now ask for
+  the first real use before anything goes live: on the user's kind of device,
+  in every place the change reaches, and back out. The planning skills no
+  longer count a stand-in as that use. On a practice project v5.16.0 published
+  a version that stops on the phone in 2 of 3 plain requests and left the
+  phone out of 2 of 2 plans; the new text did neither in 8 runs
+  ([ADR 0021](docs/decisions/0021-the-user-is-never-the-first-to-use-it.md)).
+
+v5.16.0 before it changed:
 
 - **F37, one message to start and one look to finish.** `deep-interview`
   sends one message and the answer starts the work: on eleven recorded
@@ -32,7 +43,10 @@ someone runs `install --refresh` there. What it changed:
   `python scripts/plugin_smoke.py --host both --live-diagnose` passed on
   Claude Code and failed on Codex on 2026-12-10; the declined reproduction is
   unexplained. Details are in the progress record.
-- `wrap-up` and the one-message interview were not run on a live Codex host.
+- `wrap-up`, the one-message interview, and the first real use were not run on
+  a live Codex host.
+- Two of the three reports behind F40 came from long sessions that shared the
+  work among agents. That shape was not measured.
 - `frontend-design`, `design-architecture`, and
   `improve-codebase-architecture` still ask one question at a time.
 - This source repository has no installed kit, so `verify` and `certify` do

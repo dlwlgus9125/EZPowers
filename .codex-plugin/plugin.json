@@ -1,7 +1,7 @@
 {
   "name": "ezpowers",
-  "version": "5.16.0+codex.20261223164901",
-  "description": "One message to start and the real result opened to finish, with repository documentation, assurance-traced verification, and resume support for software and planning projects on Claude Code and Codex.",
+  "version": "5.16.1+codex.20261227011518",
+  "description": "One message to start and the real result used first to finish, with repository documentation, assurance-traced verification, and resume support for software and planning projects on Claude Code and Codex.",
   "author": {
     "name": "dlwlgus9125",
     "email": "dlwlgus9125@users.noreply.github.com"
@@ -35,7 +35,7 @@
   "interface": {
     "displayName": "EZPowers",
     "shortDescription": "One message to start, the real result to finish, proof when it is asked for.",
-    "longDescription": "EZPowers leads a request to the result the user meant: one message shows what was understood and the few decisions that are the user's, the answer starts the work, and the real result is opened before it is called finished. For each software or planning-artifact project it keeps repository documentation, maintained architecture and DESIGN.md systems, local session knowledge, dependency-valid plans, assurance traces, exact verification commands, completion evidence, and resume state consistent across Claude Code and Codex. Planning projects bind arbitrary binary/text inputs, logical multi-file deliverables, and per-deliverable artifact review without adding format-specific validators. Its retained skills are ezpowers:setup, ezpowers:deep-interview, ezpowers:explain-with-evidence, ezpowers:diagnose, ezpowers:codebase-design, ezpowers:improve-codebase-architecture, ezpowers:design-architecture, ezpowers:spec, ezpowers:prepare-execute, ezpowers:execute, ezpowers:frontend-design, ezpowers:wiki, ezpowers:hud, ezpowers:teach, and ezpowers:wrap-up. Native host features remain responsible for coding, subagents, worktrees, sandboxing, and general retry behavior.",
+    "longDescription": "EZPowers leads a request to the result the user meant: one message shows what was understood and the few decisions that are the user's, the answer starts the work, and the real result is used as the user will use it before it is called finished. For each software or planning-artifact project it keeps repository documentation, maintained architecture and DESIGN.md systems, local session knowledge, dependency-valid plans, assurance traces, exact verification commands, completion evidence, and resume state consistent across Claude Code and Codex. Planning projects bind arbitrary binary/text inputs, logical multi-file deliverables, and per-deliverable artifact review without adding format-specific validators. Its retained skills are ezpowers:setup, ezpowers:deep-interview, ezpowers:explain-with-evidence, ezpowers:diagnose, ezpowers:codebase-design, ezpowers:improve-codebase-architecture, ezpowers:design-architecture, ezpowers:spec, ezpowers:prepare-execute, ezpowers:execute, ezpowers:frontend-design, ezpowers:wiki, ezpowers:hud, ezpowers:teach, and ezpowers:wrap-up. Native host features remain responsible for coding, subagents, worktrees, sandboxing, and general retry behavior.",
     "developerName": "dlwlgus9125",
     "category": "Productivity",
     "capabilities": [

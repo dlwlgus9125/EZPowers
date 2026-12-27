@@ -33,7 +33,8 @@ one managed block.
 
 Put any criterion that needs a deployed system or a later observation into a
 separate rollout spec and plan so the build plan can be certified before
-deployment.
+deployment. For a screen a person uses, an emulator or a test copy comes before
+deployment, so its real use stays in the build plan.
 
 ### How Much To Plan
 
@@ -44,6 +45,8 @@ deployment.
   an earlier run judged, return to `spec` to drop the criterion or to state
   what is still open, and cite the known result in prose. A regression check
   is not one of these: this work could break what it covers.
+- Fewer checks never means leaving out the real use of a screen: the user
+  would then be the first to try it.
 - Link background instead of copying it.
 
 ## Managed JSON Block
@@ -292,9 +295,17 @@ Use it as a gate only when the architecture or a prerequisite declares that
 lane required. Missing tooling produces a prerequisite task, not a weaker
 oracle.
 
-Bind every visual and interaction criterion to a real check. An outcome that
-no available check can observe is reported to the user before implementation
-instead of being replaced by a weaker check.
+Bind every visual and interaction criterion to a real check. For each user
+flow, at least one check drives the running product on the kind of device the
+user has: open, act, go back. A render test with a stand-in, a gallery picture,
+or a server call is not that check. A missing command is not a missing tool:
+look in the install folders, `%LOCALAPPDATA%` and its `Programs` included, and
+when there is none, setting one up (an emulator, a test copy) is the first task.
+
+An outcome that no check can observe even then is reported to the user before
+implementation instead of being replaced by a weaker check. Give it back to
+`spec` as an open risk, and never end a plan with a checklist for the user: a
+person who gets one is the first to use the screen.
 
 ## Validation And Handoff
 

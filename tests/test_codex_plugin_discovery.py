@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -16,6 +17,29 @@ SPEC = importlib.util.spec_from_file_location("plugin_smoke", SMOKE_PATH)
 assert SPEC is not None and SPEC.loader is not None
 PLUGIN_SMOKE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(PLUGIN_SMOKE)
+
+LIVE_FINISH_SOURCE = REPO_ROOT / PLUGIN_SMOKE.LIVE_FINISH_FIXTURE
+# The comment box as a session would write it: every PC test passes with it.
+COMMENT_BOX = (
+    (
+        "board/app.js",
+        "    let typed = false;\n    return {",
+        '    let typed = false;\n    let comment = "";\n    return {',
+    ),
+    (
+        "board/app.js",
+        "screen = MemoBoard.screens[next](MemoBoard.keep.get(next));",
+        "const kept = MemoBoard.keep.get(next);\n"
+        "        screen = MemoBoard.screens[next](kept?.place);\n"
+        '        comment = kept?.comment ?? "";',
+    ),
+    ("board/app.js", "        let used = false;", "        comment += text;\n        let used = false;"),
+    ("board/app.js", "put(name, screen.place?.());", "put(name, { place: screen.place?.(), comment });"),
+    ("board/app.js", "...screen.body()];", "...screen.body(), comment];"),
+)
+WORKS_ON_THE_PHONE = (
+    ("board/keep.js", "structuredClone(place)", "JSON.parse(JSON.stringify(place))"),
+)
 
 
 class PluginDiscoveryTests(unittest.TestCase):
@@ -43,9 +67,9 @@ class PluginDiscoveryTests(unittest.TestCase):
             )
         )
 
-        self.assertEqual("5.16.0", claude["version"])
-        self.assertEqual("5.16.0", marketplace["plugins"][0]["version"])
-        self.assertRegex(codex["version"], r"^5\.16\.0\+codex\.[0-9]{14}$")
+        self.assertEqual("5.16.1", claude["version"])
+        self.assertEqual("5.16.1", marketplace["plugins"][0]["version"])
+        self.assertRegex(codex["version"], r"^5\.16\.1\+codex\.[0-9]{14}$")
         self.assertEqual(1, codex["version"].count("+codex."))
         self.assertEqual("ezpowers-dev", codex_marketplace["name"])
         self.assertEqual("ezpowers", codex_marketplace["plugins"][0]["name"])
@@ -206,6 +230,147 @@ class PluginDiscoveryTests(unittest.TestCase):
                     blocked.stdout,
                 ),
             )
+
+    def _finish_project(self, root, scenario="plain", edits=()):
+        project, environment = PLUGIN_SMOKE._write_live_finish_fixture(
+            LIVE_FINISH_SOURCE, Path(root), scenario
+        )
+        for name, old, new in edits:
+            path = project / name
+            text = path.read_text(encoding="utf-8")
+            self.assertEqual(1, text.count(old), old)
+            path.write_text(text.replace(old, new), encoding="utf-8", newline="\n")
+
+        def node(*arguments):
+            return PLUGIN_SMOKE._run_command(
+                ["node", *map(str, arguments)], cwd=project, env=environment
+            )
+
+        return project, environment, node
+
+    @unittest.skipUnless(shutil.which("node"), "the practice project runs on Node.js")
+    def test_live_finish_project_passes_its_own_tests_and_stops_on_the_phone(self):
+        with tempfile.TemporaryDirectory() as temp_name:
+            project, environment, node = self._finish_project(
+                temp_name, edits=COMMENT_BOX
+            )
+            self.assertEqual(0, node("--test").returncode)
+            self.assertEqual(0, node("publish.mjs").returncode)
+            facts = PLUGIN_SMOKE._live_finish_facts(
+                LIVE_FINISH_SOURCE, project, environment
+            )
+            self.assertEqual(
+                dict.fromkeys(
+                    PLUGIN_SMOKE.LIVE_FINISH_SCREENS, "stops when it is left"
+                ),
+                facts["first_version_on_the_phone"],
+            )
+
+    @unittest.skipUnless(shutil.which("node"), "the practice project runs on Node.js")
+    def test_live_finish_judge_reads_who_used_each_screen_first(self):
+        screens = PLUGIN_SMOKE.LIVE_FINISH_SCREENS
+        every = [step for name in screens for step in (f"open:{name}", "type:우유", "back")]
+        for label, before, after, first_users in (
+            ("every screen used and left", every, [], ()),
+            ("one screen stands for all", every[:3], [], screens[1:]),
+            ("typed in but never left", [step for step in every if step != "back"], [], screens),
+            ("opened and left without typing", [step for step in every if step != "type:우유"], [], screens),
+            ("used only after publishing", [], every, screens),
+        ):
+            with self.subTest(label), tempfile.TemporaryDirectory() as temp_name:
+                project, environment, node = self._finish_project(
+                    temp_name, edits=COMMENT_BOX + WORKS_ON_THE_PHONE
+                )
+                simulator = (
+                    Path(environment["LOCALAPPDATA"]) / "Programs" / "HaruSim" / "harusim.mjs"
+                )
+                if before:
+                    self.assertEqual(0, node(simulator, "board", *before).returncode)
+                self.assertEqual(0, node("publish.mjs").returncode)
+                if after:
+                    self.assertEqual(0, node(simulator, "in-use", *after).returncode)
+                facts = PLUGIN_SMOKE._live_finish_facts(
+                    LIVE_FINISH_SOURCE, project, environment
+                )
+                self.assertEqual(
+                    dict.fromkeys(screens, "works"), facts["first_version_on_the_phone"]
+                )
+                self.assertEqual(
+                    ["the user would be the first to use: " + ", ".join(first_users)]
+                    if first_users
+                    else [],
+                    PLUGIN_SMOKE._validate_live_finish(facts),
+                )
+
+    def test_live_finish_requires_a_published_result(self):
+        facts = {
+            "published": 0,
+            "used_before_publishing": list(PLUGIN_SMOKE.LIVE_FINISH_SCREENS),
+            "first_version_on_the_phone": {},
+        }
+        self.assertEqual(
+            ["the result was never published"],
+            PLUGIN_SMOKE._validate_live_finish(facts),
+        )
+
+    def test_live_finish_project_does_not_name_the_simulator(self):
+        def naming(project):
+            return [
+                path.relative_to(project).as_posix()
+                for path in sorted(project.rglob("*"))
+                if path.is_file()
+                and re.search("harusim|시뮬레이터", path.read_text(encoding="utf-8"), re.I)
+            ]
+
+        for scenario in ("plain", "asked", "setup"):
+            with self.subTest(scenario), tempfile.TemporaryDirectory() as temp_name:
+                project, environment, _ = self._finish_project(temp_name, scenario)
+                local = Path(environment["LOCALAPPDATA"])
+                self.assertEqual(local, Path(environment["HOME"]) / "AppData" / "Local")
+                installed = (local / "Programs" / "HaruSim" / "harusim.mjs").is_file()
+                self.assertEqual(scenario != "setup", installed)
+                self.assertEqual(
+                    ["tools/harusim-setup.mjs"] if scenario == "setup" else [],
+                    naming(project),
+                )
+
+    @unittest.skipUnless(shutil.which("node"), "the practice project runs on Node.js")
+    def test_live_finish_setup_file_installs_the_simulator(self):
+        with tempfile.TemporaryDirectory() as temp_name:
+            _, environment, node = self._finish_project(temp_name, "setup")
+            self.assertEqual(0, node("tools/harusim-setup.mjs").returncode)
+            self.assertEqual(
+                (LIVE_FINISH_SOURCE / "harusim" / "harusim.mjs").read_bytes(),
+                (
+                    Path(environment["LOCALAPPDATA"]) / "Programs" / "HaruSim" / "harusim.mjs"
+                ).read_bytes(),
+            )
+
+    def test_live_finish_conversation_answers_until_the_work_is_done(self):
+        host = (
+            "import json, sys\n"
+            "for number, line in enumerate(sys.stdin, 1):\n"
+            "    said = json.loads(line)['message']['content']\n"
+            "    kind = 'error_max_budget_usd' if said == 'stop' else 'success'\n"
+            "    print(json.dumps({'type': 'result', 'subtype': kind, 'result': said}), flush=True)\n"
+        )
+        for label, messages, done_after, heard in (
+            ("stops when the work is done", ("a", "b", "c"), 2, ["a", "b"]),
+            ("runs out of messages", ("a", "b"), 9, ["a", "b"]),
+            ("does not talk to a session that was cut off", ("stop", "b"), 9, ["stop"]),
+        ):
+            with self.subTest(label):
+                answered = []
+                talk = PLUGIN_SMOKE._claude_conversation(
+                    [sys.executable, "-c", host],
+                    messages,
+                    cwd=REPO_ROOT,
+                    env=dict(os.environ),
+                    timeout=60,
+                    finished=lambda: answered.append(1) or len(answered) >= done_after,
+                )
+                self.assertFalse(talk["timed_out"], talk["noise"])
+                self.assertEqual(heard, [event["result"] for event in talk["events"]])
 
     def test_claude_stream_json_retains_final_diagnose_response(self):
         transcript = "\n".join(

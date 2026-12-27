@@ -1,8 +1,8 @@
 {
   "name": "ezpowers",
   "displayName": "EZPowers",
-  "description": "One message to start and the real result opened to finish, with repository documentation, assurance-traced verification, and resume support for software and planning projects on Claude Code and Codex.",
-  "version": "5.16.0",
+  "description": "One message to start and the real result used first to finish, with repository documentation, assurance-traced verification, and resume support for software and planning projects on Claude Code and Codex.",
+  "version": "5.16.1",
   "author": {
     "name": "dlwlgus9125",
     "email": "dlwlgus9125@users.noreply.github.com"
