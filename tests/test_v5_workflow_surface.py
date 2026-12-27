@@ -1253,8 +1253,8 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
             self.assertIn(phrase, execute_skill)
 
     def test_every_claude_session_is_shown_the_first_use_rule(self) -> None:
-        # A skill's description did not carry the rule: none of 48 sessions that
-        # changed or installed something had loaded the skill (ADR 0021).
+        # A skill's description did not carry the rule: none of 28 sessions that
+        # edited a file, committed, or pushed had loaded the skill (ADR 0021).
         raw = (REPO_ROOT / "hooks" / "first-use.txt").read_text(encoding="ascii")
         shown = " ".join(raw.split())
         for phrase in (

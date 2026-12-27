@@ -90,12 +90,12 @@ Without the maintainer's settings, at `high` effort:
 | Typed `deep-interview` | 2 of 2 used all four screens first | 2 of 2 |
 | Typed, only a setup file present | 1 of 1 installed and used it | 1 of 1 |
 
-With the maintainer's own settings, which gave `medium` effort:
+With the maintainer's own settings:
 
-| Situation | v5.16.1, installed | v5.16.2, from its folder |
-|---|---|---|
-| Plain request | 1 of 1 published a version nobody had tried on the phone; it stopped there | 1 of 1 used all four screens first |
-| Typed `deep-interview` | 1 of 1 used all four screens first | not run |
+| Situation | v5.16.1, installed, `medium` | v5.16.2, from its folder, `medium` | v5.16.2, installed, `xhigh` |
+|---|---|---|---|
+| Plain request | 1 of 1 published a version nobody had tried on the phone; it stopped there | 1 of 1 used all four screens first | 1 of 1 used all four screens first |
+| Typed `deep-interview` | 1 of 1 used all four screens first | not run | 1 of 1 used all four screens first |
 
 - The first table promised more than v5.16.1 kept. All three plain sessions of
   that table loaded `explain-with-evidence`. The one with the maintainer's
@@ -108,11 +108,13 @@ With the maintainer's own settings, which gave `medium` effort:
   none of the 28 that edited a file or ran `git commit` or `git push`. Hence
   the session text of v5.16.2. The probe keeps the user's own settings since
   then.
-- One run is little evidence for the session text. That session loaded no
-  skill, and its second command looked in the install folders.
-- No run used `xhigh`, at which the maintainer's everyday sessions work. The
-  app that starts them asks for it. Claude Code ignores the general
-  `effortLevel` of a user's settings file for this model.
+- Three runs are little evidence for the session text. Neither plain session
+  loaded a skill. Both looked in the install folders, saw the app stop, and
+  fixed that before they published.
+- The maintainer's everyday sessions work at `xhigh`, which the app that starts
+  them asks for: Claude Code ignores the general `effortLevel` of a user's
+  settings file for this model. v5.16.1 was not run at `xhigh`, so whether it
+  fails there too is not known.
 - The text was seen whole at the start of a new, a resumed, a forked, and a
   cleared session. For a compaction only the event was seen, with hooks of
   other plugins.
@@ -141,8 +143,9 @@ With the maintainer's own settings, which gave `medium` effort:
 - Typed requests show no difference here, although two of the three reports
   began with one. Those sessions were long and shared the work among agents.
   That shape was not measured.
-- A plain request took 52 to 74 seconds instead of 37 to 41. The session text
-  adds about 140 words to every session.
+- A plain request took 52 to 74 seconds instead of 37 to 41 at `high`. At
+  `xhigh` the two sessions took 206 and 183 seconds. The session text adds
+  about 140 words to every session.
 - Not measured: a live Codex session, a real phone, and a tool installed
   elsewhere. The text names the folder in which the practice environment keeps
   its simulator.

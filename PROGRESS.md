@@ -21,7 +21,7 @@ the two changed:
   the maintainer's own settings v5.16.1 still failed in the first plain
   request: the session did not load the skill that held the rule. v5.16.2
   shows the rule to every Claude Code session at its start, and the same
-  request passed once
+  request passed, also with the installed plugin
   ([ADR 0021](docs/decisions/0021-the-user-is-never-the-first-to-use-it.md)).
 
 v5.16.0 before it changed:
@@ -52,9 +52,9 @@ v5.16.0 before it changed:
   a live Codex host. A plain Codex request does not see the first-use rule at
   all: Codex lists skills without their descriptions, and a hook there needs
   each user's trust.
-- The session text of v5.16.2 was measured in one plain request, at `medium`
-  effort and loaded from the plugin's folder. The maintainer's everyday
-  sessions run at `xhigh`. The text was not seen after a compaction.
+- The session text of v5.16.2 was measured in three requests, two of them with
+  the installed plugin at the maintainer's everyday effort. v5.16.1 was not run
+  at that effort. The text was not seen after a compaction.
 - Two of the three reports behind F40 came from long sessions that shared the
   work among agents. That shape was not measured, and neither was a tool
   installed outside the folders the text names.
