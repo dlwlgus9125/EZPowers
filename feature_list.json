@@ -813,7 +813,7 @@
         "Both hosts are shown the same bytes at the start of a session: Claude Code by the plugin's one hook, Codex by ezpowers-first-use 1.1.0",
         "The live screen practice judges real sessions by the app that went live, the records of both devices, and where the conversation waited; its tests fail when a wrong place, an extra button, a missing comparison, a missing wait, an unused device, or a result that stops is let through",
         "On the live screen practice every Claude session that is shown the final text waits for the yes before it builds, has both comparisons made, and publishes a panel that opens on the PC from the place the user named and nowhere else; one named word is changed without a question",
-        "On Codex the live screen practice shows the picture, waits for the yes, and uses both devices; Codex 0.179.0 starts no sub-agent for a plain request, so there the message says first that nobody compared, and the practice reports the two missing comparisons as failures",
+        "On Codex one practice session that was given the text by the practice itself showed the picture, waited for the yes, and used both devices; it started no sub-agent and said first that nobody had compared, which the practice reports as two failures. A session with the text from the approved hook is still open",
         "The plain request of the live finish practice still passes with the final text; its other two scenarios were not run again",
         "The 5.16.3 plugin, marketplace, and Codex manifests and the single project-kit manifest agree, and no older kit manifest remains"
       ],

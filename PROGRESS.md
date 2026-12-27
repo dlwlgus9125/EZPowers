@@ -61,13 +61,16 @@ v5.16.0 before it changed:
 
 ## Open
 
-- **On Codex nobody new compares the picture.** In the one live session the
-  picture, two ways for the phone, the wait, and the use on both devices were
-  there. No sub-agent was started, and the message said so first: Codex 0.179.0
-  lets its model start one only when the user, an `AGENTS.md`, or a skill asks
-  for it. `python scripts/plugin_smoke.py --host codex --live-screen` fails on
-  those two points until this is solved. A change of the text asks every Codex
-  user for a new approval.
+- **Whether somebody new compares the picture on Codex is open.** In the one
+  live session the picture, two ways for the phone, the wait, and the use on both
+  devices were there. No sub-agent was started, and the message said so first.
+  Codex 0.179.0 lets its model start one only when the user, an `AGENTS.md`, or a
+  skill asks for it, and cancels what earlier instructions said about that. The
+  practice had put the text before this rule; the approved hook puts it after.
+  Run `python scripts/plugin_smoke.py --host codex --live-screen` once the hook
+  is approved. If no sub-agent is started then, a line in `AGENTS.md` or a typed
+  `$ezpowers:deep-interview` is what the rule accepts; another wording of the
+  text would ask every Codex user for a new approval.
 - **The picture was practised once per situation.** On Claude Code all four
   screen requests and the plain request of `--live-finish` passed with the text
   of v5.16.3; v5.16.2 put a button of its own choice on the phone. That shows

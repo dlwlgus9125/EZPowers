@@ -2507,6 +2507,7 @@ def _codex_conversation(
 
     Desktop apps start Codex this way too. The thread is not kept.
     `instructions` stand in for the start text where its plugin is not installed.
+    They come before Codex's own rule on sub-agents, the text of the hook after it.
     """
     process = subprocess.Popen(
         command,

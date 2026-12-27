@@ -150,10 +150,13 @@ later changes.
 The picture is compared by a new sub-agent that the host starts by itself. In
 Claude Code this is the `Agent` tool. Codex 0.179.0 tells its model to start
 sub-agents only when the user, an `AGENTS.md`, or a skill asks for them in so
-many words. The text at the start of a session asks for a "sub-agent", but it
-does not seem to count as one of the three. In the one live session with it
-Codex started none and said so at the top of its message. The picture, the wait
-for the yes, and the use on both devices were there.
+many words, and that earlier instructions on this no longer apply. The approved
+hook puts the text, which asks for a "sub-agent", after that rule. In the one
+live session the practice had put it before the rule; Codex started none and
+said so at the top of its message. The picture, the wait for the yes, and the
+use on both devices were there. With the approved hook no live session has been
+seen. A typed `$ezpowers:deep-interview` brings the request of a skill, which
+the rule accepts.
 
 Do not switch modes merely to obtain a question dialog. Wait for a submitted
 answer, including with asynchronous tools; preselection and silence do not

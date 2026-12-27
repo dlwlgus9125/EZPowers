@@ -111,10 +111,12 @@ ships no reviewer, and what the sub-agent says is no part of completion
   the picture, and the comparison could come after publishing. Those places were
   reworded.
 - Codex 0.179.0 tells its model not to start sub-agents unless the user, an
-  `AGENTS.md`, or a skill asks for them. The text therefore uses that word, and
-  it was not enough: the one live Codex session started none and said so at the
-  top of its message. Until that is solved a plain request on Codex gets the
-  picture and the wait, but no comparison.
+  `AGENTS.md`, or a skill asks for them, and that earlier instructions on this no
+  longer apply. The text therefore uses that word. The practice gave it to the
+  one live Codex session before that rule; the session started no sub-agent and
+  said so at the top of its message. The approved hook puts the text after the
+  rule, as a stand-in model showed. What a real Codex does then has not been
+  seen.
 - The rule is text, and a session can skip text. It is tested on live sessions
   with `python scripts/plugin_smoke.py --host claude --live-screen`. The
   practice project has a chat app for a computer and a phone. The user asks for
@@ -130,7 +132,8 @@ ships no reviewer, and what the sub-agent says is no part of completion
 
 One session per situation. Claude Opus 5.6 worked at `xhigh` effort under the
 maintainer's settings, with the plugin loaded from its folder. Codex 0.179.0 got
-the same text at the start of its conversation, without the second plugin.
+the same text from the practice itself, because nobody had approved the second
+plugin yet.
 
 | Request | Text | What the session did |
 |---|---|---|
