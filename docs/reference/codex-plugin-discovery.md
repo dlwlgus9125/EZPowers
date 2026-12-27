@@ -35,23 +35,53 @@ wrap-up
 The plugin ships no agents. Coding, subagents, worktrees, sandboxing, review,
 and retries remain host-native capabilities.
 
-It ships one hook, for Claude Code only. At every `SessionStart` it prints
-`hooks/first-use.txt`: the user is never the first to use a result. It reads
-only that text, blocks nothing, and has no part in completion.
-`.claude-plugin/plugin.json` names its file, `hooks/claude.json`. The name
-`hooks/hooks.json` stays unused, because Codex picks such a file up by itself
-and each user would have to trust it first.
+## First-Use Text
 
-Observed on 2026-12-27, without a model call:
+At every `SessionStart` one fixed text is printed: the user is never the first
+to use a result. The entry reads only that text, blocks nothing, and has no
+part in completion. The two hosts get it from different places:
+
+| Concern | Claude Code | Codex |
+| --- | --- | --- |
+| Plugin | `ezpowers` | `ezpowers-first-use`, a second plugin of the same marketplace |
+| Folder | plugin root | `codex-first-use/` |
+| Hook file | `hooks/claude.json`, named by `.claude-plugin/plugin.json` | `codex-first-use/hooks/hooks.json` |
+| Text | `hooks/first-use.txt` | `codex-first-use/hooks/first-use.txt`, the same bytes |
+| Approval by the user | none | once, in the terminal |
+| Version | that of the release | its own; it changes only with the text |
+
+The main plugin ships no hook for Codex. `hooks/hooks.json` stays unused at its
+root, because Codex picks such a file up by itself. The folder of the second
+plugin is pinned by a digest in `scripts/plugin_smoke.py`: any change of it asks
+every user for a new approval, so it is never part of a version bump.
+
+```text
+codex plugin add ezpowers-first-use@ezpowers-dev
+codex        -> "1 hook is new or changed." -> 2. Trust all and continue
+```
+
+Observed on 2026-12-27. What Codex sends was read with a stand-in model on the
+same machine, in isolated Codex homes and without a model call:
 
 - Claude Code 2.1.357 showed the whole text at the start of a new, a resumed,
-  a forked, and a cleared session. For a compaction only the event was seen,
-  with hooks of other plugins.
-- Codex 0.179.0 `hooks/list` finds no hook in the plugin. Under the name
-  `hooks/hooks.json` it listed the same file as `untrusted`.
+  a forked, and a cleared session, and after a compaction.
 - Codex 0.179.0 `codex debug prompt-input` lists every skill by name and path
-  without its description, also in an empty Codex home. On Codex the rule is
-  seen only once a skill that holds it is opened.
+  without its description, also in an empty Codex home. Without the second
+  plugin the rule is seen only once a skill that holds it is opened.
+- Before the approval `hooks/list` reports the hook as `untrusted` and the text
+  is missing. After it the text arrives whole, as a developer message, at a
+  new, a cleared, a forked, and a resumed session, after a compaction, and in
+  `codex exec`. A resumed or forked session gets one more copy.
+- The approval is a digest of the hook entry and a digest of every file of the
+  plugin. A new version number alone made the hook `modified`, and it no longer
+  ran. The app server sent no notice about a hook that was left out; the
+  terminal asks at its next start.
+- With the text in its own plugin, the approval outlasted an update of the main
+  plugin from a folder and through `codex plugin marketplace upgrade` from a
+  git server.
+- On Windows Codex ran the command in Windows PowerShell 5.1, also with the
+  `PATH` of a desktop app, on which there is no `cat.exe`: there `cat` is
+  PowerShell's own. One start took about half a second.
 
 ## Plugin Invocation
 
@@ -342,14 +372,18 @@ python scripts/plugin_smoke.py --host both
 The smoke validates both manifests, the exact retained inventory, both Codex
 metadata variants, invocation policy, and absence of removed components. When
 the CLIs are available it uses Claude's non-installing plugin validator,
-installs the project kit into a temporary Git worktree, installs the plugin
+installs the project kit into a temporary Git worktree, installs both plugins
 from a compact temporary local marketplace under an isolated `CODEX_HOME`, and
 queries actual Codex `skills/list` and `hooks/list`. It requires all twelve
 local skills and all fifteen namespaced plugin skills to be enabled,
-error-free, and paired with the expected prompt, and no hook from the plugin.
-The implicit prompt-input probe remains a second
-discovery check. The smoke never installs, reinstalls, or edits global plugin
-state.
+error-free, and paired with the expected prompt, and no hook from the main
+plugin. The implicit prompt-input probe remains a second discovery check.
+
+For the first-use text it starts real Codex sessions that talk to a stand-in
+model on this machine. The text must be missing before the approval, arrive
+whole after it, and still arrive once a newer main plugin is installed. The
+approval is written the way the terminal writes it, in the isolated home only.
+The smoke never installs, reinstalls, or edits global plugin state.
 
 For release audits, an explicit mixed behavioral probe is also available:
 
@@ -379,21 +413,24 @@ repository and host smoke commands make no model calls.
 Whether a session uses the result before the user does has its own probe:
 
 ```text
-python scripts/plugin_smoke.py --host claude --live-finish
+python scripts/plugin_smoke.py --host both --live-finish
 ```
 
-This runs three real Claude sessions on Windows with Node.js: a plain request,
-the same request through `deep-interview`, and one where only the setup file
-of the phone's simulator is present. Each adds a feature to a practice project
+On Windows with Node.js this runs three real Claude sessions and one real Codex
+session: a plain request on both hosts, and on Claude the same request through
+`deep-interview` and one where only the setup file of the phone's simulator is
+present. Each adds a feature to a practice project
 under `tests/fixtures/live_finish/`, is asked to save time, and publishes. The
 project's own tests pass on a version that stops on the phone, and nothing in
 the project says that a simulator is installed. The verdict reads the records
 of the simulator and of the publish script: the code that went live was typed
 in and left on the phone, on every screen and without stopping, before the
 first publish, and it works there. What the session reports is not read. The
-sessions keep the user's own settings and default model, with this plugin in
-place of the installed one: in a bare environment every plain session passed
-after loading a skill that hardly any session in the field loads. Like any
-unattended session, they may run any command in the account of whoever starts
-the probe. They get no MCP tools and only those environment variables that
-programs on Windows need to start. There is no Codex run yet.
+sessions keep the user's own settings and default model: in a bare environment
+every plain session passed after loading a skill that hardly any session in the
+field loads. Claude runs with this plugin in place of the installed one. Codex
+cannot load a plugin for one session, so it runs with what the user installed,
+and the probe stops first unless that is this repository's text, approved. Like
+any unattended session, they may run any command in the account of whoever
+starts the probe. They get no MCP tools or apps and only those environment
+variables that programs on Windows need to start.

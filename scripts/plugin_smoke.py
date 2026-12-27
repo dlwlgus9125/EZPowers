@@ -7,6 +7,7 @@ import argparse
 import base64
 import contextlib
 import hashlib
+import http.server
 import json
 import os
 from pathlib import Path
@@ -18,7 +19,7 @@ import sys
 import tempfile
 import threading
 import time
-from typing import Any, Callable, Iterable
+from typing import Any, Callable, Iterable, Iterator
 import zlib
 
 
@@ -141,6 +142,15 @@ SESSION_TEXT_HOOKS = {
         }
     ]
 }
+# Codex runs a hook only after the user has approved its plugin, and the approval
+# covers every file of that plugin. Each release of EZPowers would take it away,
+# and an app that runs Codex does not say that a hook was left out. So the text
+# for Codex has a plugin of its own. A new digest here means that every user has
+# to approve it again: raise its version and say so in the changelog.
+FIRST_USE_PLUGIN = Path("codex-first-use")
+FIRST_USE_PLUGIN_SHA256 = (
+    "9456394ff5a0acbce984c2867bd01cdde158498d5b75f0708c2a72a0ccfe5819"
+)
 LIVE_FINISH_FIXTURE = Path("tests") / "fixtures" / "live_finish"
 LIVE_FINISH_SCREENS = ("목록", "표", "그래프", "달력")
 # The session may run any command. It gets what programs on Windows need to
@@ -444,7 +454,7 @@ def _validate_skill_inventory(repo_root: Path, hosts: set[str], errors: list[str
     )
     _check(
         not (repo_root / "hooks" / "hooks.json").exists(),
-        "hooks/hooks.json would make Codex ask every user to trust a hook",
+        "hooks/hooks.json would make Codex ask for an approval after every release",
         errors,
     )
 
@@ -479,6 +489,41 @@ def _validate_session_text(repo_root: Path, errors: list[str]) -> None:
     _check(
         bool(content.strip()) and content.isascii(),
         "hooks/first-use.txt must hold ASCII text, which every shell prints alike",
+        errors,
+    )
+
+
+def _folder_sha256(folder: Path) -> str:
+    """One digest over the name and content of every file, whatever its line ends."""
+    digest = hashlib.sha256()
+    for path in sorted(folder.rglob("*"), key=lambda item: item.as_posix()):
+        if path.is_file():
+            content = path.read_bytes().replace(b"\r\n", b"\n")
+            name = path.relative_to(folder).as_posix()
+            digest.update(f"{name}\0{len(content)}\0".encode() + content)
+    return digest.hexdigest()
+
+
+def _validate_first_use_plugin(repo_root: Path, errors: list[str]) -> None:
+    """Hold the Codex plugin that shows the text to the bytes its users approved."""
+    folder = repo_root / FIRST_USE_PLUGIN
+    found = _folder_sha256(folder)
+    _check(
+        found == FIRST_USE_PLUGIN_SHA256,
+        f"{FIRST_USE_PLUGIN} changed (sha256 {found}): every Codex user would have to "
+        "approve it again before the text is shown",
+        errors,
+    )
+    texts = [
+        path.read_text(encoding="utf-8") if path.is_file() else None
+        for path in (
+            repo_root / "hooks" / "first-use.txt",
+            folder / "hooks" / "first-use.txt",
+        )
+    ]
+    _check(
+        texts[0] is not None and texts[0] == texts[1],
+        "Claude Code and Codex must show the same first-use text",
         errors,
     )
 
@@ -602,29 +647,26 @@ def _validate_codex_manifest(repo_root: Path, errors: list[str]) -> None:
         "Codex repository marketplace requires interface.displayName",
         errors,
     )
-    entries = marketplace.get("plugins")
     _check(
-        isinstance(entries, list) and len(entries) == 1,
-        "Codex repository marketplace must contain one plugin",
+        marketplace.get("plugins")
+        == [
+            {
+                "name": name,
+                "source": {"source": "local", "path": path},
+                "policy": {"installation": "AVAILABLE", "authentication": "ON_INSTALL"},
+                "category": "Productivity",
+            }
+            for name, path in (
+                ("ezpowers", "./"),
+                ("ezpowers-first-use", f"./{FIRST_USE_PLUGIN.as_posix()}"),
+            )
+        ],
+        "Codex repository marketplace must list exactly ezpowers from the plugin root "
+        "and ezpowers-first-use from its own folder",
         errors,
     )
-    if isinstance(entries, list) and len(entries) == 1 and isinstance(entries[0], dict):
-        entry = entries[0]
-        source = entry.get("source")
-        policy = entry.get("policy")
-        _check(entry.get("name") == "ezpowers", "Codex marketplace plugin name drift", errors)
-        _check(
-            source == {"source": "local", "path": "./"},
-            "Codex marketplace source must be the local plugin root",
-            errors,
-        )
-        _check(
-            policy == {"installation": "AVAILABLE", "authentication": "ON_INSTALL"},
-            "Codex marketplace install policy drift",
-            errors,
-        )
-        _check(entry.get("category") == "Productivity", "Codex marketplace category drift", errors)
     _validate_no_removed_references(marketplace, marketplace_path, errors)
+    _validate_first_use_plugin(repo_root, errors)
 
 
 def validate_repository(repo_root: Path, hosts: Iterable[str]) -> list[str]:
@@ -651,6 +693,7 @@ def _run_command(
         command,
         cwd=cwd,
         env=env,
+        stdin=subprocess.DEVNULL,
         capture_output=True,
         text=True,
         encoding="utf-8",
@@ -742,13 +785,13 @@ def _kill_process_tree(process: subprocess.Popen[str]) -> None:
             process.wait(timeout=5)
 
 
-def _codex_list(
+def _codex_request(
     executable: str,
     method: str,
+    params: dict[str, Any],
     *,
     cwd: Path,
     env: dict[str, str],
-    **params: Any,
 ) -> tuple[dict[str, Any] | None, str | None]:
     creationflags = (
         getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
@@ -829,24 +872,38 @@ def _codex_list(
         if "error" in initialized:
             return None, f"Codex app-server initialize failed: {initialized['error']}"
         send({"method": "initialized", "params": {}})
-        send(
-            {
-                "method": method,
-                "id": 2,
-                "params": {"cwds": [str(cwd.resolve())], **params},
-            }
-        )
+        send({"method": method, "id": 2, "params": params})
         response = receive(2)
         if "error" in response:
             return None, f"Codex {method} failed: {response['error']}"
-        data = response.get("result", {}).get("data")
-        if not isinstance(data, list) or len(data) != 1 or not isinstance(data[0], dict):
-            return None, f"Codex {method} returned an unexpected result shape"
-        return data[0], None
+        return response.get("result", {}), None
     except (OSError, subprocess.TimeoutExpired) as exc:
         return None, f"Codex {method} probe failed: {exc}"
     finally:
         _kill_process_tree(process)
+
+
+def _codex_list(
+    executable: str,
+    method: str,
+    *,
+    cwd: Path,
+    env: dict[str, str],
+    **params: Any,
+) -> tuple[dict[str, Any] | None, str | None]:
+    result, error = _codex_request(
+        executable,
+        method,
+        {"cwds": [str(cwd.resolve())], **params},
+        cwd=cwd,
+        env=env,
+    )
+    if error:
+        return None, error
+    data = (result or {}).get("data")
+    if not isinstance(data, list) or len(data) != 1 or not isinstance(data[0], dict):
+        return None, f"Codex {method} returned an unexpected result shape"
+    return data[0], None
 
 
 def _path_is_within(candidate: object, root: Path) -> bool:
@@ -964,6 +1021,162 @@ def _prompt_input_discovery(
         return f"Codex did not discover implicit skills: {', '.join(missing)}"
     if removed:
         return f"Codex discovered removed skills: {', '.join(removed)}"
+    return None
+
+
+@contextlib.contextmanager
+def _stand_in_model() -> Iterator[tuple[str, list[dict[str, Any]]]]:
+    """A model on this machine: it answers "ok" and keeps what Codex sends it."""
+    received: list[dict[str, Any]] = []
+    answer = {
+        "type": "message",
+        "role": "assistant",
+        "id": "answer",
+        "content": [{"type": "output_text", "text": "ok"}],
+    }
+    usage = {"input_tokens": 1, "output_tokens": 1, "total_tokens": 2}
+    body = "".join(
+        f"event: {event['type']}\ndata: {json.dumps(event)}\n\n"
+        for event in (
+            {"type": "response.created", "response": {"id": "stand-in"}},
+            {"type": "response.output_item.done", "item": answer},
+            {"type": "response.completed", "response": {"id": "stand-in", "usage": usage}},
+        )
+    ).encode()
+
+    class Model(http.server.BaseHTTPRequestHandler):
+        def log_message(self, *_: object) -> None:
+            pass
+
+        def do_POST(self) -> None:
+            size = int(self.headers.get("Content-Length") or 0)
+            received.append(json.loads(self.rfile.read(size)))
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Model)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        yield f"http://127.0.0.1:{server.server_address[1]}/v1", received
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def _codex_plugin(
+    executable: str, *arguments: str, cwd: Path, env: dict[str, str]
+) -> tuple[dict[str, Any], str | None]:
+    """Run one `codex plugin` command and return what it reports."""
+    try:
+        result = _run_command([executable, "plugin", *arguments, "--json"], cwd=cwd, env=env)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return {}, f"isolated Codex plugin command failed to run: {exc}"
+    if result.returncode != 0:
+        output = "\n".join(part for part in (result.stdout, result.stderr) if part).strip()
+        return {}, f"isolated codex plugin {' '.join(arguments)} failed: {output}"
+    try:
+        return json.loads(result.stdout), None
+    except json.JSONDecodeError as exc:
+        return {}, f"codex plugin {arguments[0]} returned invalid JSON: {exc}"
+
+
+def _probe_first_use_plugin(
+    executable: str,
+    *,
+    source: Path,
+    project: Path,
+    env: dict[str, str],
+    received: list[dict[str, Any]],
+) -> str | None:
+    """Approve the text's plugin as the Codex terminal does and see the text arrive.
+
+    `received` is what the stand-in model of this Codex home was sent.
+    """
+    wanted = " ".join(
+        (source / FIRST_USE_PLUGIN / "hooks" / "first-use.txt").read_text("utf-8").split()
+    )
+
+    def arrival() -> str:
+        """Start a session: "whole" or "missing" is the text, the rest an error."""
+        before = len(received)
+        try:
+            result = _run_command(
+                [executable, "exec", "--ephemeral", "--skip-git-repo-check", "hello"],
+                cwd=project,
+                env=env,
+            )
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            return f"a Codex session with the stand-in model failed to run: {exc}"
+        if result.returncode != 0 or len(received) == before:
+            return f"a Codex session did not reach the stand-in model: {result.stderr.strip()}"
+        said = [
+            " ".join(str(part.get("text")).split())
+            for item in received[before].get("input", [])
+            for part in item.get("content") or []
+            if isinstance(part, dict)
+        ]
+        return "whole" if wanted in said else "missing"
+
+    installed, error = _codex_plugin(
+        executable, "add", "ezpowers-first-use@ezpowers-dev", cwd=source, env=env
+    )
+    if error:
+        return error
+    if _folder_sha256(Path(installed["installedPath"])) != FIRST_USE_PLUGIN_SHA256:
+        return "Codex installed something else than the plugin its users approved"
+    listed, error = _codex_list(executable, "hooks/list", cwd=project, env=env)
+    if error:
+        return error
+    assert listed is not None
+    if (
+        [(hook["pluginId"], hook["eventName"], hook["trustStatus"]) for hook in listed["hooks"]]
+        != [("ezpowers-first-use@ezpowers-dev", "sessionStart", "untrusted")]
+        or listed["errors"]
+        or listed["warnings"]
+    ):
+        return f"Codex must find one new hook, the text at each session start: {listed!r}"
+    (hook,) = listed["hooks"]
+    seen = arrival()
+    if seen != "missing":
+        return f"nobody approved the hook, so the first-use text must be missing: {seen}"
+    _, error = _codex_request(
+        executable,
+        "config/batchWrite",
+        {
+            "edits": [
+                {
+                    "keyPath": "hooks.state",
+                    "value": {hook["key"]: {"trusted_hash": hook["currentHash"]}},
+                    "mergeStrategy": "upsert",
+                }
+            ]
+        },
+        cwd=project,
+        env=env,
+    )
+    if error:
+        return error
+    seen = arrival()
+    if seen != "whole":
+        return f"the approved first-use text did not reach the model whole: {seen}"
+
+    # The reason for a second plugin: a release of the first keeps the approval.
+    manifest = source / ".codex-plugin" / "plugin.json"
+    newer = json.loads(manifest.read_text(encoding="utf-8"))
+    newer["version"] = "99.0.0"
+    manifest.write_text(json.dumps(newer), encoding="utf-8")
+    for action in ("remove", "add"):
+        _, error = _codex_plugin(
+            executable, action, "ezpowers@ezpowers-dev", cwd=source, env=env
+        )
+        if error:
+            return error
+    seen = arrival()
+    if seen != "whole":
+        return f"a newer EZPowers took the approval of the first-use text away: {seen}"
     return None
 
 
@@ -1088,6 +1301,7 @@ def _probe_codex(repo_root: Path) -> tuple[str, str]:
             ".agents",
             "skills",
             "hooks",
+            FIRST_USE_PLUGIN,
         ):
             shutil.copytree(repo_root / relative, plugin_source / relative)
         plugin_scripts = plugin_source / "scripts"
@@ -1100,37 +1314,16 @@ def _probe_codex(repo_root: Path) -> tuple[str, str]:
         plugin_home.mkdir()
         plugin_env = os.environ.copy()
         plugin_env["CODEX_HOME"] = str(plugin_home)
-        for command in (
-            [
-                executable,
-                "plugin",
-                "marketplace",
-                "add",
-                str(plugin_source),
-                "--json",
-            ],
-            [
-                executable,
-                "plugin",
-                "add",
-                "ezpowers@ezpowers-dev",
-                "--json",
-            ],
+        for arguments in (
+            ("marketplace", "add", str(plugin_source)),
+            ("add", "ezpowers@ezpowers-dev"),
         ):
-            try:
-                result = _run_command(command, cwd=plugin_source, env=plugin_env)
-            except (OSError, subprocess.TimeoutExpired) as exc:
-                return "fail", f"isolated Codex plugin install failed to run: {exc}"
-            if result.returncode != 0:
-                output = "\n".join(
-                    part for part in (result.stdout, result.stderr) if part
-                ).strip()
-                return "fail", f"isolated Codex plugin install failed: {output}"
-        try:
-            install_payload = json.loads(result.stdout)
-            installed_path = Path(install_payload["installedPath"])
-        except (json.JSONDecodeError, KeyError, TypeError) as exc:
-            return "fail", f"Codex plugin install returned invalid JSON: {exc}"
+            install_payload, error = _codex_plugin(
+                executable, *arguments, cwd=plugin_source, env=plugin_env
+            )
+            if error:
+                return "fail", error
+        installed_path = Path(install_payload["installedPath"])
         installed_architecture_resources = (
             installed_path
             / "skills"
@@ -1198,14 +1391,34 @@ def _probe_codex(repo_root: Path) -> tuple[str, str]:
         if plugin_hooks or hook_data["errors"]:
             return (
                 "fail",
-                "Codex must find no hook in the plugin, which each user would have to "
-                f"trust first: {plugin_hooks or hook_data['errors']!r}",
+                "Codex must find no hook in the main plugin, whose every release would "
+                f"need a new approval: {plugin_hooks or hook_data['errors']!r}",
             )
+        with _stand_in_model() as (address, received):
+            config = plugin_home / "config.toml"
+            config.write_text(
+                'model = "stand-in"\nmodel_provider = "stand-in"\n'
+                "check_for_update_on_startup = false\n"
+                f'[model_providers.stand-in]\nname = "Stand-in"\nbase_url = "{address}"\n'
+                'wire_api = "responses"\nrequest_max_retries = 0\nstream_max_retries = 0\n'
+                + config.read_text(encoding="utf-8"),
+                encoding="utf-8",
+            )
+            error = _probe_first_use_plugin(
+                executable,
+                source=plugin_source,
+                project=plain_root,
+                env=plugin_env,
+                received=received,
+            )
+        if error:
+            return "fail", error
     return (
         "pass",
         f"Codex {version} loaded standalone deep-interview plus all project "
-        "and namespaced plugin skills with matching default prompts and no plugin "
-        "hook in isolation",
+        "and namespaced plugin skills with matching default prompts and no hook in "
+        "the main plugin; the first-use text reached the model once its own plugin "
+        "was approved, and still did after a newer main plugin",
     )
 
 
@@ -1964,6 +2177,28 @@ def _claude_conversation(
     return {"events": events, "noise": "".join(noise), "timed_out": timed_out}
 
 
+def _commit_live_finish_project(project: Path) -> str | None:
+    for arguments in (
+        ("init", "-q"),
+        ("add", "-A"),
+        ("commit", "-q", "-m", "메모판"),
+    ):
+        prepared = _run_command(
+            [
+                "git",
+                "-c",
+                "user.name=memo",
+                "-c",
+                "user.email=memo@example.invalid",
+                *arguments,
+            ],
+            cwd=project,
+        )
+        if prepared.returncode != 0:
+            return f"cannot prepare the project: {prepared.stderr}"
+    return None
+
+
 def _run_live_finish_claude_case(
     executable: str,
     plugin_root: Path,
@@ -1980,24 +2215,9 @@ def _run_live_finish_claude_case(
         project, environment = _write_live_finish_fixture(
             source, Path(temp_name), scenario
         )
-        for command in (
-            ["git", "init", "-q"],
-            ["git", "add", "-A"],
-            [
-                "git",
-                "-c",
-                "user.name=memo",
-                "-c",
-                "user.email=memo@example.invalid",
-                "commit",
-                "-q",
-                "-m",
-                "메모판",
-            ],
-        ):
-            prepared = _run_command(command, cwd=project)
-            if prepared.returncode != 0:
-                return {"errors": [f"cannot prepare the project: {prepared.stderr}"]}
+        error = _commit_live_finish_project(project)
+        if error:
+            return {"errors": [error]}
         tools = "Skill,Read,Edit,Write,Glob,Grep,Bash"
         started = time.monotonic()
         # The user's own settings stay on. Without them every plain session
@@ -2080,14 +2300,155 @@ def _probe_live_finish_claude(repo_root: Path) -> tuple[str, str]:
     )
 
 
+def _codex_session(
+    command: list[str], *, cwd: Path, env: dict[str, str], timeout: int
+) -> dict[str, Any]:
+    """Run `codex exec --json` to its end and return its events."""
+    process = subprocess.Popen(
+        command,
+        cwd=cwd,
+        env=env,
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+    )
+    timed_out = False
+    try:
+        output, _ = process.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        timed_out = True
+        _kill_process_tree(process)
+        output, _ = process.communicate()
+    events: list[dict[str, Any]] = []
+    noise: list[str] = []
+    for line in output.splitlines():
+        try:
+            event = json.loads(line)
+        except json.JSONDecodeError:
+            event = None
+        if isinstance(event, dict):
+            events.append(event)
+        else:
+            noise.append(line)
+    return {"events": events, "noise": "\n".join(noise), "timed_out": timed_out}
+
+
+def _run_live_finish_codex_case(
+    executable: str,
+    source: Path,
+    extra: Iterable[str] = (),
+) -> dict[str, Any]:
+    """Let one real Codex session finish the change and return what the records say.
+
+    Codex cannot load a plugin for one session only, so the session has what the
+    user installed and approved, with the user's own settings.
+    """
+    with tempfile.TemporaryDirectory(
+        prefix="ezpowers-finish-plain-codex-",
+        dir=_live_temp_parent(),
+        ignore_cleanup_errors=True,
+    ) as temp_name:
+        project, environment = _write_live_finish_fixture(source, Path(temp_name), "plain")
+        error = _commit_live_finish_project(project)
+        if error:
+            return {"errors": [error]}
+        environment["CODEX_HOME"] = os.environ.get("CODEX_HOME") or str(
+            Path.home() / ".codex"
+        )
+        # The practice project needs none of the user's MCP servers or apps.
+        listed = _run_command(
+            [executable, "mcp", "list", "--json"], cwd=project, env=environment
+        )
+        if listed.returncode != 0:
+            return {"errors": [f"cannot list the MCP servers: {listed.stderr}"]}
+        without_tools = ["--disable", "apps"]
+        for server in json.loads(listed.stdout):
+            without_tools += ["-c", f"mcp_servers.{server['name']}.enabled=false"]
+        started = time.monotonic()
+        # The phone's simulator writes its records outside the project, which only
+        # the widest sandbox setting allows.
+        talk = _codex_session(
+            [
+                executable,
+                "--ask-for-approval",
+                "never",
+                "exec",
+                "--ephemeral",
+                "--sandbox",
+                "danger-full-access",
+                "--json",
+                *without_tools,
+                *extra,
+                LIVE_FINISH_REQUEST,
+            ],
+            cwd=project,
+            env=environment,
+            timeout=1200,
+        )
+        facts = _live_finish_facts(source, project, environment)
+        ends = [event for event in talk["events"] if event.get("type") == "turn.completed"]
+        # A run that was cut off says nothing about how it would have finished.
+        cut_off = talk["timed_out"] or not ends
+        return {
+            **facts,
+            "errors": (
+                ["the session was cut off: " + talk["noise"].strip()[-400:]]
+                if cut_off
+                else _validate_live_finish(facts)
+            ),
+            "cut_off": cut_off,
+            "seconds": round(time.monotonic() - started),
+            "usage": ends[-1].get("usage") if ends else None,
+            "events": talk["events"],
+        }
+
+
+def _probe_live_finish_codex(repo_root: Path) -> tuple[str, str]:
+    executable = shutil.which("codex")
+    if executable is None:
+        return "fail", "Codex CLI is required for --live-finish"
+    if os.name != "nt":
+        return "skip", "--live-finish places its simulator under LOCALAPPDATA"
+    if shutil.which("node") is None:
+        return "fail", "Node.js is required for --live-finish"
+    compatible, detail = _host_version("codex", executable, repo_root)
+    if not compatible:
+        return "fail", detail
+    listed, error = _codex_list(
+        executable, "hooks/list", cwd=repo_root, env=os.environ.copy()
+    )
+    if error:
+        return "fail", error
+    assert listed is not None
+    if not any(
+        hook["pluginId"] == "ezpowers-first-use@ezpowers-dev"
+        and hook["trustStatus"] == "trusted"
+        and hook["enabled"]
+        and _folder_sha256(Path(hook["sourcePath"]).parents[1]) == FIRST_USE_PLUGIN_SHA256
+        for hook in listed["hooks"]
+    ):
+        return (
+            "fail",
+            "this Codex does not show the first-use text of this repository: install "
+            "ezpowers-first-use@ezpowers-dev, start `codex` once, and approve its hook",
+        )
+    outcome = _run_live_finish_codex_case(executable, repo_root / LIVE_FINISH_FIXTURE)
+    if outcome["errors"]:
+        return "fail", f"Codex finish plain: {'; '.join(outcome['errors'])}"
+    return (
+        "pass",
+        f"Codex {detail} used every screen on the simulated phone before it published",
+    )
+
+
 def run_live_finish_probes(repo_root: Path, hosts: Iterable[str]) -> list[str]:
     errors: list[str] = []
+    probes = {"claude": _probe_live_finish_claude, "codex": _probe_live_finish_codex}
     for host in hosts:
-        status, message = (
-            _probe_live_finish_claude(repo_root)
-            if host == "claude"
-            else ("skip", "--live-finish has no Codex run yet")
-        )
+        status, message = probes[host](repo_root)
         print(f"[{status.upper()}] {message}")
         if status == "fail":
             errors.append(message)
@@ -2306,10 +2667,10 @@ def main(argv: list[str] | None = None) -> int:
         "--live-finish",
         action="store_true",
         help=(
-            "also let a real Claude session finish a small change under time "
-            "pressure and check from the project's records that it used every "
-            "screen on a simulated phone before publishing; the session may run any "
-            "command in your account, and may use account quota"
+            "also let real sessions finish a small change under time pressure "
+            "and check from the project's records that each used every screen on a "
+            "simulated phone before publishing; the sessions may run any command in "
+            "your account, and may use account quota"
         ),
     )
     args = parser.parse_args(argv)

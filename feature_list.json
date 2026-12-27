@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "wip_limit": 1,
-  "updated_at": "2026-12-27T03:24:08Z",
+  "updated_at": "2026-12-27T05:01:49Z",
   "features": [
     {
       "id": "F11",
@@ -773,13 +773,16 @@
         "The live finish probe judges real Claude sessions by the records of the practice project, and its tests fail when the judge ignores which code was used, the time of publishing, the way back, or a stop on the phone",
         "On the practice project every session that is shown the final rule, by a skill or at its start, uses all four screens on the simulated phone before it publishes; v5.16.0, and v5.16.1 where the rule stood only in the description of a skill, published a version that stops there",
         "The questions of deep-interview, the runtime verdict, evidence, freshness, and hooks are unchanged",
-        "Every Claude Code session is shown the rule at its start by the plugin's one hook, which reads only its own text and blocks nothing; Codex finds no hook in the plugin, so no user is asked to trust one",
+        "Every session is shown the rule at its start by an entry that reads only its own text and blocks nothing: on Claude Code by the plugin's one hook, on Codex by the separate plugin ezpowers-first-use after the user has approved it once",
+        "The approval in Codex outlasts a release of the main plugin, in which Codex finds no hook; the plugin smoke proves both with the installed Codex and a stand-in model and fails when any file of ezpowers-first-use changes",
         "The 5.16.2 plugin, marketplace, and Codex manifests agree, the single project-kit manifest is 5.16.1, and no older kit manifest remains"
       ],
       "evidence": [
         "docs/decisions/0021-the-user-is-never-the-first-to-use-it.md",
         "hooks/claude.json",
         "hooks/first-use.txt",
+        "codex-first-use/hooks/hooks.json",
+        ".agents/plugins/marketplace.json",
         "skills/deep-interview/SKILL.md",
         "skills/explain-with-evidence/SKILL.md",
         "skills/spec/SKILL.md",

@@ -148,10 +148,13 @@ sight of the result. It does not reshape specs, plans, JSON, receipts,
 certificates, or exact completion states, and it adds no task or workflow
 authority.
 
-The plugin has one hook, for Claude Code only: every session is shown a fixed
-text at its start, that the user is never the first to use a result. It reads
-only that text, blocks nothing, and has no part in freshness or completion.
-ADR 0021 records why the description of a skill was not enough.
+Every session is shown a fixed text at its start, that the user is never the
+first to use a result. On Claude Code the plugin's one hook prints it. On Codex
+the second plugin of the marketplace does, `ezpowers-first-use` from
+`codex-first-use/`, so that a release of the main plugin does not take away the
+user's approval. The entry reads only that text, blocks nothing, and has no
+part in freshness or completion. ADR 0021 records why the description of a
+skill was not enough.
 
 `wrap-up` closes a session and lets the harness learn from it without a second
 memory. The host's own memory holds the user's corrections. The session logs

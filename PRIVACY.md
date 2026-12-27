@@ -4,9 +4,10 @@ EZPowers is a local Claude Code and Codex workflow plugin. It does not collect,
 transmit, sell, or share personal data on its own.
 
 The plugin contains local instructions, skills, workflow guidance, a
-repository documentation registry, and an optional worktree-local wiki. On
-Claude Code it also prints one fixed text of its own at the start of a
-session; that entry reads no project or session data. Wiki
+repository documentation registry, and an optional worktree-local wiki. At the
+start of a session one fixed text is printed: on Claude Code by the plugin
+itself, on Codex by the separate plugin `ezpowers-first-use`, which runs only
+after the user has approved it. That entry reads no project or session data. Wiki
 SessionEnd capture is disabled by default. When explicitly enabled, the local
 runtime stores only a session identifier fingerprint, host/lifecycle metadata,
 changed project-relative paths, active plan, and check IDs/statuses. It does

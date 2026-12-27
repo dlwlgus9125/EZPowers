@@ -50,12 +50,19 @@ The runtime was not weaker: what v5.16.0 removed belonged to the harness chain.
    with a stand-in, a picture, or a server call does not count, and no plan
    ends with a checklist for the user. An emulator or a test copy comes before
    deployment, so this use stays in the build plan and out of the rollout plan.
-5. **Every Claude Code session is shown the rule at its start.** A request
-   typed without a command hardly ever loads the text of a skill in the field.
-   The plugin's one hook prints `hooks/first-use.txt` at every `SessionStart`.
-   It reads only that text and blocks nothing. Codex gets no such entry,
-   because each user would have to trust the hook first. The file is not named
-   `hooks/hooks.json`, which Codex would pick up by itself.
+5. **Every session is shown the rule at its start.** A request typed without a
+   command hardly ever loads the text of a skill in the field. On Claude Code
+   the plugin's one hook prints `hooks/first-use.txt` at every `SessionStart`.
+   On Codex a second, tiny plugin, `ezpowers-first-use`, prints the same text.
+   Both read only that text and block nothing.
+6. **The text for Codex has a plugin of its own, so one approval lasts.** Codex
+   runs a hook only after the user has approved it, and the approval covers
+   every file of the plugin. In the main plugin each release would take it
+   away, and a session that an app starts does not say that a hook was left
+   out. The small plugin lives in `codex-first-use/`, is pinned by a digest,
+   and changes only when the text does. The main plugin ships no hook for
+   Codex, and its file for Claude is not named `hooks/hooks.json`, which Codex
+   would pick up by itself.
 
 The runtime gets no new gate. It reads the declared `kind` of a check and
 cannot tell a stand-in from the product, so the rule is tested on live
@@ -71,6 +78,12 @@ sessions instead: `python scripts/plugin_smoke.py --host claude --live-finish`.
 - **Put the rule into the description of `explain-with-evidence` only.**
   v5.16.1 did. It looked good in a bare environment and failed in the first
   plain request under the maintainer's own settings (see below).
+
+- **One hook in the main plugin for both hosts.** Codex 0.179.0 would run
+  `hooks/claude.json` as it is. A new version number alone took the approval
+  away, and the app server said nothing about it.
+- **The text in the user's global `AGENTS.md`.** It needs no approval, but each
+  user would have to put it there by hand, and it would not follow the plugin.
 
 ## Consequences
 
@@ -115,17 +128,23 @@ With the maintainer's own settings:
   them asks for: Claude Code ignores the general `effortLevel` of a user's
   settings file for this model. v5.16.1 was not run at `xhigh`, so whether it
   fails there too is not known.
-- The text was seen whole at the start of a new, a resumed, a forked, and a
-  cleared session. For a compaction only the event was seen, with hooks of
-  other plugins.
+- On Claude Code the text was seen whole at the start of a new, a resumed, a
+  forked, and a cleared session, and after a compaction in a long session of
+  the maintainer with the installed plugin.
 - The hook takes a fifth of a second and is given 30. Start hooks with a limit
   of 5 seconds were cut off in real sessions, and a text that is cut off is
   not shown. Claude Code also documents that a prompt can go out before a
   plugin that loads late has shown its text.
 - Codex 0.179.0 lists skills by name and path, without descriptions, also in
-  an empty Codex home. A plain Codex request therefore does not see the rule.
-  Codex finds no hook in the plugin. Under the name `hooks/hooks.json` it
-  listed the same file as an untrusted hook.
+  an empty Codex home. A plain Codex request therefore sees the rule only
+  through the second plugin. What Codex sends was read with a stand-in model
+  on the same machine: before the approval the text is missing; afterwards it
+  arrives whole at a new, a cleared, a forked, and a resumed session and after
+  a compaction, in about half a second. It still arrived after an update of
+  the main plugin, also from a git marketplace. A resumed or forked session
+  gets one more copy. A session started with hooks switched off gets none.
+- A user of Codex installs a second plugin and approves it once in the
+  terminal. Whoever does not is where every Codex user was before.
 - The first wording failed. "Look in the install folders" named no folder: one
   session searched the whole disk until the command timed out and then
   published. Another looked in the right place, which the practice environment

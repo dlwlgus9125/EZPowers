@@ -20,9 +20,9 @@ v5.16.1과 v5.16.2는 "다 됐다"는 보고를 받고 써 보면 안 되던 빈
 쓰시던 것을 바꾸기 전에, 사용자의 기기와 같은 종류에서 바뀐 곳마다 먼저 써 보고
 나옵니다. 기기를 다룰 도구가 안 보이면 설치 폴더를 찾아보고, 없으면 만들어서
 진행합니다. 검증을 줄여 달라고 해도 되풀이하는 검사만 줄입니다. 스킬을 부르지 않는
-평소 부탁에도 닿도록, Claude Code에서는 이 규칙을 대화가 시작될 때마다 보여 줍니다.
-글 하나를 보여 줄 뿐, 프로젝트를 읽거나 작업을 막지 않습니다. Codex에는 아직 이 시작
-글이 없습니다
+평소 부탁에도 닿도록 이 규칙을 대화가 시작될 때마다 보여 줍니다. 글 하나를 보여 줄
+뿐, 프로젝트를 읽거나 작업을 막지 않습니다. Codex에서는
+[작은 플러그인을 하나 더 설치하고 한 번 허용](#codex)해야 보입니다
 ([ADR 0021](docs/decisions/0021-the-user-is-never-the-first-to-use-it.md)).
 
 v5.16.0에서는 인터뷰가 한 메시지로 끝나고 답하면 바로 시작하게 했고
@@ -90,7 +90,14 @@ claude plugin install ezpowers@ezpowers-dev
 ```bash
 codex plugin marketplace add dlwlgus9125/EZPowers --ref main
 codex plugin add ezpowers@ezpowers-dev
+codex plugin add ezpowers-first-use@ezpowers-dev
 ```
+
+마지막 줄은 먼저 써 본다는 규칙을 대화가 시작될 때마다 보여 주는 작은 플러그인입니다.
+Codex는 이런 훅을 사용자가 허용한 뒤에만 실행합니다. 터미널에서 `codex`를 한 번 열어
+`1 hook is new or changed.`가 나오면 `2. Trust all and continue`를 고르세요. Codex를
+대신 열어 주는 앱은 이 질문을 보여 주지 않을 수 있습니다. 허용은 이 플러그인이 바뀔
+때만 풀리므로 EZPowers를 업데이트해도 다시 묻지 않습니다.
 
 플러그인 설치 후 대상 저장소에서 새 Codex 세션을 시작합니다.
 
@@ -322,6 +329,9 @@ codex plugin marketplace upgrade ezpowers-dev
 codex plugin remove ezpowers@ezpowers-dev
 codex plugin add ezpowers@ezpowers-dev
 ```
+
+예전부터 쓰던 Codex라면 [`ezpowers-first-use`](#codex)를 한 번 더 설치하고
+허용합니다. 이미 있으면 그대로 둡니다.
 
 ### 2. 프로젝트 키트 refresh
 

@@ -23,6 +23,10 @@ the two changed:
   shows the rule to every Claude Code session at its start, and the same
   request passed, also with the installed plugin
   ([ADR 0021](docs/decisions/0021-the-user-is-never-the-first-to-use-it.md)).
+- **F40 on Codex, `ezpowers-first-use` 1.0.0.** A second plugin shows Codex
+  sessions the same text. It is separate because Codex drops the approval of a
+  plugin with a hook whenever one of its files changes; the user approves this
+  one once in the terminal. Leave `codex-first-use/` out of version bumps.
 
 v5.16.0 before it changed:
 
@@ -49,17 +53,16 @@ v5.16.0 before it changed:
   Claude Code and failed on Codex on 2026-12-10; the declined reproduction is
   unexplained. Details are in the progress record.
 - `wrap-up`, the one-message interview, and the first real use were not run on
-  a live Codex host. A plain Codex request does not see the first-use rule at
-  all: Codex lists skills without their descriptions, and a hook there needs
-  each user's trust.
+  a live Codex host. That the text reaches Codex was seen with a stand-in
+  model; what a real one does with it was not.
 - The session text of v5.16.2 was measured in three requests, two of them with
   the installed plugin at the maintainer's everyday effort. v5.16.1 was not run
-  at that effort. The text was not seen after a compaction.
+  at that effort.
 - Two of the three reports behind F40 came from long sessions that shared the
   work among agents. That shape was not measured, and neither was a tool
   installed outside the folders the text names.
-- `python scripts/plugin_smoke.py --host claude --live-finish` has not been run
-  as a whole; its three scenarios were run one by one.
+- `python scripts/plugin_smoke.py --host both --live-finish` has not been run
+  as a whole; its three Claude scenarios were run one by one.
 - `frontend-design`, `design-architecture`, and
   `improve-codebase-architecture` still ask one question at a time.
 - This source repository has no installed kit, so `verify` and `certify` do

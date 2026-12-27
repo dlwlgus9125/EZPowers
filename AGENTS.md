@@ -54,8 +54,10 @@ Roles are intentionally narrow:
   result reports. It matches the user's active conversational language, asks
   for the first real use and for what was checked, done, seen, and not
   checked, and never reshapes fixed artifacts or completion verdicts. Few
-  sessions load it, so on Claude Code the plugin shows the first-use rule at
-  the start of every session (`hooks/first-use.txt`), its only hook.
+  sessions load it, so every session is shown the first-use rule at its start:
+  on Claude Code by the plugin's only hook (`hooks/first-use.txt`), on Codex by
+  a plugin of its own (`codex-first-use/`), because each change of a Codex
+  plugin with a hook asks its users for a new approval.
 - `wrap-up`: implicit and plugin-only. It closes what the session opened,
   keeps up to three of the user's corrections in the host's memory, and at
   most once a week offers one measured change that is applied only after a yes.
@@ -134,6 +136,7 @@ has explicitly approved a design-contract change.
 - Resume/evidence pointer: `.ezpowers/state.json`
 - Runtime: `scripts/ezpowers.py`
 - Distribution manifest: `project-kit/v5.16.1/manifest.json`
+- Start text for Codex: `codex-first-use/`, never part of a version bump
 - Specs and plans: `docs/specs/`, `docs/plans/`
 - Canonical contracts: `docs/reference/*-contract.md`
 - Product state: `PROGRESS.md`, `feature_list.json`

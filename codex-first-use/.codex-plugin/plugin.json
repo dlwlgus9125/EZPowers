@@ -1,0 +1,32 @@
+{
+  "name": "ezpowers-first-use",
+  "version": "1.0.0",
+  "description": "Shows one fixed text at the start of every Codex session: the user is never the first to use a result.",
+  "author": {
+    "name": "dlwlgus9125",
+    "email": "dlwlgus9125@users.noreply.github.com"
+  },
+  "homepage": "https://github.com/dlwlgus9125/EZPowers",
+  "repository": "https://github.com/dlwlgus9125/EZPowers",
+  "license": "MIT",
+  "keywords": [
+    "ezpowers",
+    "session-start",
+    "first-use"
+  ],
+  "hooks": "./hooks/hooks.json",
+  "interface": {
+    "displayName": "EZPowers First Use",
+    "shortDescription": "Every session starts with one rule: the user is never the first to use a result.",
+    "longDescription": "At the start of every Codex session this plugin shows one fixed text of about 140 words: before anything the user will open or run goes live, whoever made it uses that exact version first, as the user will. Its only hook prints hooks/first-use.txt. It reads nothing else, blocks nothing, and sends nothing anywhere. It is kept apart from EZPowers because Codex asks for a new approval whenever a plugin with a hook changes, and this one hardly ever changes.",
+    "developerName": "dlwlgus9125",
+    "category": "Productivity",
+    "capabilities": [
+      "Read"
+    ],
+    "websiteURL": "https://github.com/dlwlgus9125/EZPowers",
+    "privacyPolicyURL": "https://github.com/dlwlgus9125/EZPowers/blob/main/PRIVACY.md",
+    "termsOfServiceURL": "https://github.com/dlwlgus9125/EZPowers/blob/main/TERMS.md",
+    "brandColor": "#2563EB"
+  }
+}

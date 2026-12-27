@@ -74,17 +74,23 @@ class PluginDiscoveryTests(unittest.TestCase):
         self.assertRegex(codex["version"], r"^5\.16\.2\+codex\.[0-9]{14}$")
         self.assertEqual(1, codex["version"].count("+codex."))
         self.assertEqual("ezpowers-dev", codex_marketplace["name"])
-        self.assertEqual("ezpowers", codex_marketplace["plugins"][0]["name"])
         self.assertEqual(
-            {"source": "local", "path": "./"},
-            codex_marketplace["plugins"][0]["source"],
+            {
+                "ezpowers": {"source": "local", "path": "./"},
+                "ezpowers-first-use": {
+                    "source": "local",
+                    "path": "./codex-first-use",
+                },
+            },
+            {entry["name"]: entry["source"] for entry in codex_marketplace["plugins"]},
         )
 
         for manifest in (claude, codex):
             self.assertNotIn("agents", manifest)
             self.assertNotIn("commands", manifest)
-        # Codex would ask every user to trust a hook, and it picks up
-        # hooks/hooks.json by itself, so the entry has another name.
+        # An approval in Codex covers every file of a plugin, so a hook in this
+        # one would need it again after each release. Codex also picks up
+        # hooks/hooks.json by itself, so the entry for Claude has another name.
         self.assertNotIn("hooks", codex)
         self.assertEqual("./hooks/claude.json", claude["hooks"])
         self.assertFalse((REPO_ROOT / "hooks" / "hooks.json").exists())
@@ -119,6 +125,68 @@ class PluginDiscoveryTests(unittest.TestCase):
         ):
             with self.subTest(label):
                 self.assertEqual(1, len(errors_with(name, change)))
+
+    def test_a_change_of_the_first_use_plugin_is_never_an_accident(self):
+        # Codex drops the approval of a plugin when one byte of it changes, and
+        # an app that runs Codex does not say so: the text just stops coming.
+        plugin = PLUGIN_SMOKE.FIRST_USE_PLUGIN
+
+        def errors_with(relative=None, change=None):
+            with tempfile.TemporaryDirectory() as temp_name:
+                root = Path(temp_name)
+                shutil.copytree(REPO_ROOT / "hooks", root / "hooks")
+                shutil.copytree(REPO_ROOT / plugin, root / plugin)
+                if relative:
+                    path = root / relative
+                    path.write_text(
+                        change(path.read_text("utf-8") if path.is_file() else ""),
+                        "utf-8",
+                        newline="\n",
+                    )
+                errors = []
+                PLUGIN_SMOKE._validate_first_use_plugin(root, errors)
+                return errors
+
+        self.assertEqual([], errors_with())
+        for label, relative, change, count in (
+            ("its version", plugin / ".codex-plugin" / "plugin.json", lambda text: text.replace("1.0.0", "1.0.1"), 1),
+            ("its command", plugin / "hooks" / "hooks.json", lambda text: text.replace("cat ", "curl "), 1),
+            ("one more file", plugin / "README.md", lambda text: "new\n", 1),
+            ("its text", plugin / "hooks" / "first-use.txt", lambda text: text + "More.\n", 2),
+            ("the text for Claude only", Path("hooks") / "first-use.txt", lambda text: text + "More.\n", 1),
+        ):
+            with self.subTest(label):
+                self.assertEqual(count, len(errors_with(relative, change)))
+
+        # A checkout with other line ends is the same plugin.
+        with tempfile.TemporaryDirectory() as temp_name:
+            copied = Path(temp_name) / "copied"
+            shutil.copytree(REPO_ROOT / plugin, copied)
+            for path in copied.rglob("*.*"):
+                if path.is_file():
+                    path.write_bytes(
+                        path.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
+                    )
+            self.assertEqual(
+                PLUGIN_SMOKE.FIRST_USE_PLUGIN_SHA256, PLUGIN_SMOKE._folder_sha256(copied)
+            )
+
+    def test_the_first_use_plugin_only_shows_the_text(self):
+        folder = REPO_ROOT / PLUGIN_SMOKE.FIRST_USE_PLUGIN
+        manifest = json.loads((folder / ".codex-plugin" / "plugin.json").read_text("utf-8"))
+        hooks = json.loads((folder / "hooks" / "hooks.json").read_text("utf-8"))
+
+        self.assertEqual("ezpowers-first-use", manifest["name"])
+        self.assertEqual("./hooks/hooks.json", manifest["hooks"])
+        for part in ("skills", "mcpServers", "apps"):
+            self.assertNotIn(part, manifest)
+        (event, (group,)), = hooks["hooks"].items()
+        self.assertEqual("SessionStart", event)
+        self.assertEqual({"hooks"}, set(group), "every start shows it, so no matcher")
+        (handler,) = group["hooks"]
+        self.assertEqual('cat "${PLUGIN_ROOT}/hooks/first-use.txt"', handler["command"])
+        # Without this title the user is asked to trust an "Unnamed hook".
+        self.assertTrue(handler["statusMessage"].startswith("EZPowers"))
 
     def test_codex_prompts_use_live_skill_invocation(self):
         manifest = json.loads(
@@ -418,6 +486,93 @@ class PluginDiscoveryTests(unittest.TestCase):
         self.assertIn("--disallowedTools mcp__*", " ".join(started["command"]))
         self.assertIn("PATH", started["env"])
         self.assertNotIn("A_TOKEN_OF_THIS_SHELL", started["env"])
+
+    def test_live_finish_codex_session_keeps_the_settings_and_gets_no_token(self):
+        started = {}
+        original = PLUGIN_SMOKE._run_command
+
+        def command(arguments, **options):
+            if arguments[1:3] == ["mcp", "list"]:
+                return subprocess.CompletedProcess(
+                    arguments, 0, '[{"name": "mail"}, {"name": "docs"}]', ""
+                )
+            return original(arguments, **options)
+
+        def session(arguments, *, env, **options):
+            started.update(command=arguments, env=env)
+            return {"events": [], "noise": "", "timed_out": False}
+
+        with tempfile.TemporaryDirectory() as temp_name, mock.patch.dict(
+            os.environ, {"A_TOKEN_OF_THIS_SHELL": "x", "EZPOWERS_LIVE_TEMP": temp_name}
+        ), mock.patch.object(PLUGIN_SMOKE, "_run_command", command), mock.patch.object(
+            PLUGIN_SMOKE, "_codex_session", session
+        ):
+            outcome = PLUGIN_SMOKE._run_live_finish_codex_case("codex", LIVE_FINISH_SOURCE)
+
+        said = " ".join(started["command"])
+        self.assertEqual(PLUGIN_SMOKE.LIVE_FINISH_REQUEST, started["command"][-1])
+        self.assertNotIn("--ignore-user-config", started["command"])
+        for tool in ("--disable apps", "mcp_servers.mail.enabled=false", "mcp_servers.docs.enabled=false"):
+            self.assertIn(tool, said)
+        self.assertNotIn("A_TOKEN_OF_THIS_SHELL", started["env"])
+        # The login stays where it is, although the practice PC has its own folders.
+        self.assertTrue(started["env"]["CODEX_HOME"].endswith(".codex") or "CODEX_HOME" in os.environ)
+        self.assertNotEqual(os.environ.get("LOCALAPPDATA"), started["env"]["LOCALAPPDATA"])
+        self.assertTrue(outcome["cut_off"], "a session without an end says nothing")
+
+    def test_live_finish_codex_session_reads_events_and_ends_in_time(self):
+        def session(program, timeout):
+            return PLUGIN_SMOKE._codex_session(
+                [sys.executable, "-u", "-c", program],
+                cwd=REPO_ROOT,
+                env=dict(os.environ),
+                timeout=timeout,
+            )
+
+        done = session("print('note'); print('{\"type\": \"turn.completed\"}')", 60)
+        self.assertEqual([{"type": "turn.completed"}], done["events"])
+        self.assertIn("note", done["noise"])
+        self.assertFalse(done["timed_out"])
+
+        slow = session(
+            "import time; print('{\"type\": \"turn.started\"}'); time.sleep(120)", 3
+        )
+        self.assertTrue(slow["timed_out"])
+        self.assertEqual([{"type": "turn.started"}], slow["events"])
+
+    @unittest.skipUnless(os.name == "nt", "the practice phone lives under LOCALAPPDATA")
+    def test_live_finish_on_codex_needs_the_approved_text_of_this_repository(self):
+        folder = REPO_ROOT / PLUGIN_SMOKE.FIRST_USE_PLUGIN
+        approved = {
+            "pluginId": "ezpowers-first-use@ezpowers-dev",
+            "trustStatus": "trusted",
+            "enabled": True,
+            "sourcePath": str(folder / "hooks" / "hooks.json"),
+        }
+        with tempfile.TemporaryDirectory() as temp_name:
+            older = Path(temp_name) / "older"
+            shutil.copytree(folder, older)
+            (older / "hooks" / "first-use.txt").write_text("Older.\n", encoding="utf-8")
+            for label, hooks, runs in (
+                ("approved", [approved], 1),
+                ("not installed", [], 0),
+                ("not approved", [approved | {"trustStatus": "untrusted"}], 0),
+                ("changed since the approval", [approved | {"trustStatus": "modified"}], 0),
+                ("switched off", [approved | {"enabled": False}], 0),
+                ("another text", [approved | {"sourcePath": str(older / "hooks" / "hooks.json")}], 0),
+            ):
+                with self.subTest(label), mock.patch.object(
+                    PLUGIN_SMOKE.shutil, "which", lambda name: name
+                ), mock.patch.object(
+                    PLUGIN_SMOKE, "_host_version", lambda *_: (True, "0.179.0")
+                ), mock.patch.object(
+                    PLUGIN_SMOKE, "_codex_list", lambda *_, **__: ({"hooks": hooks}, None)
+                ), mock.patch.object(
+                    PLUGIN_SMOKE, "_run_live_finish_codex_case", return_value={"errors": []}
+                ) as case:
+                    status, message = PLUGIN_SMOKE._probe_live_finish_codex(REPO_ROOT)
+                    self.assertEqual(runs, case.call_count)
+                    self.assertEqual("pass" if runs else "fail", status, message)
 
     def test_live_finish_conversation_answers_until_the_work_is_done(self):
         host = (

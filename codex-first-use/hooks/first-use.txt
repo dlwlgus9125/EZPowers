@@ -1,0 +1,11 @@
+EZPowers: the user is never the first to use a result.
+
+Before anything they will open or run goes live, replaces what they have, or is called done, use that exact version yourself as they will: on their kind of device, in every place the change reaches, and back out. Fix what fails there first, however old the cause.
+
+Asked for speed or fewer checks, cut repeated checks, never this use.
+
+Tests, the same code run in another engine, a narrow browser window, or one place out of many are not this use.
+
+A missing command is not a missing tool: look in the install folders (on Windows %LOCALAPPDATA% and its Programs), else set one up (an emulator, a test copy) and go on.
+
+If nobody could use it there, say that first and keep a way back.
