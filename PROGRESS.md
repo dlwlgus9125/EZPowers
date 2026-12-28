@@ -61,31 +61,28 @@ v5.16.0 before it changed:
 
 ## Open
 
-- **Whether somebody new compares the picture on Codex is open.** In the one
-  live session the picture, two ways for the phone, the wait, and the use on both
-  devices were there. No sub-agent was started, and the message said so first.
-  Codex 0.179.0 lets its model start one only when the user, an `AGENTS.md`, or a
-  skill asks for it, and cancels what earlier instructions said about that. The
-  practice had put the text before this rule; the approved hook puts it after.
-  Run `python scripts/plugin_smoke.py --host codex --live-screen` once the hook
-  is approved. If no sub-agent is started then, a line in `AGENTS.md` or a typed
-  `$ezpowers:deep-interview` is what the rule accepts; another wording of the
-  text would ask every Codex user for a new approval.
-- **The picture was practised once per situation.** On Claude Code all four
-  screen requests and the plain request of `--live-finish` passed with the text
-  of v5.16.3; v5.16.2 put a button of its own choice on the phone. That shows
-  that the text can be followed, not how often it is. Work on a screen took 6 to
-  9 minutes instead of 3 (ADR 0022).
+- **The screen practice does not see the sub-agents of Codex.** With the text
+  from the approved hook a live session started one new sub-agent before it asked
+  for the yes and one before it published. Codex 0.179.0 recorded them as
+  `subAgentActivity`, which does not say what they were given. The judge reads
+  `collabAgentToolCall` only, so `python scripts/plugin_smoke.py --host codex
+  --live-screen` fails with "nobody new compared" although they were there. Do
+  not take that verdict for a result before the judge reads both (ADR 0022).
+- **Codex opens `frontend-design` by itself.** Both live sessions on a screen did.
+  They left 9 and 16 new files in the project, among them a `DESIGN.md`, a UX
+  document, and a verification note that nobody had asked for, and named none of
+  them in their last message.
+- **The picture was practised in single sessions.** On Claude Code all five
+  screen requests, one of them with the installed plugin, and the plain request
+  of `--live-finish` passed with the text of v5.16.3; v5.16.2 put a button of its
+  own choice on the phone. That shows that the text can be followed, not how
+  often it is. Work on a screen took 6 to 9 minutes instead of 3 (ADR 0022).
 - **F19 is deferred.** The committed probe
   `python scripts/plugin_smoke.py --host both --live-diagnose` passed on
   Claude Code and failed on Codex on 2026-12-10; the declined reproduction is
   unexplained. Details are in the progress record.
 - `wrap-up`, the one-message interview, and `--live-finish` were not run on a
-  live Codex host. The live Codex session was given the text at its start by the
-  practice; that the second plugin delivers it was seen with a stand-in model.
-- A Codex session on a screen may load `frontend-design` by itself. In the
-  practice it then wrote a `DESIGN.md`, a UX document, and a verification note
-  that nobody had asked for and did not name them in its last message.
+  live Codex host.
 - The session text of v5.16.2 was measured in three requests, two of them with
   the installed plugin at the maintainer's everyday effort. v5.16.1 was not run
   at that effort.

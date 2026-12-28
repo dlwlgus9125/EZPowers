@@ -151,12 +151,23 @@ The picture is compared by a new sub-agent that the host starts by itself. In
 Claude Code this is the `Agent` tool. Codex 0.179.0 tells its model to start
 sub-agents only when the user, an `AGENTS.md`, or a skill asks for them in so
 many words, and that earlier instructions on this no longer apply. The approved
-hook puts the text, which asks for a "sub-agent", after that rule. In the one
-live session the practice had put it before the rule; Codex started none and
-said so at the top of its message. The picture, the wait for the yes, and the
-use on both devices were there. With the approved hook no live session has been
-seen. A typed `$ezpowers:deep-interview` brings the request of a skill, which
+hook puts the text, which asks for a "sub-agent", after that rule. A live
+session on 2026-12-28 that had the text from the hook started one before it asked
+for the yes and one before it published. An earlier one, to which the practice
+had given the text before the rule, started none and said so at the top of its
+message. A typed `$ezpowers:deep-interview` brings the request of a skill, which
 the rule accepts.
+
+The app server of Codex 0.179.0 has two records for a sub-agent. One is
+`collabAgentToolCall`, which can hold the task. That session wrote only the other
+one, here with its identifiers shortened:
+
+```json
+{"type": "subAgentActivity", "kind": "started", "agentPath": "/root/compare_preview", "agentThreadId": "01a2ba27-...", "id": "call_255c...", "model": "gpt-6-astra", "reasoningEffort": "xhigh"}
+```
+
+`kind` was also `interacted` and `completed`. Nothing in it says what the
+sub-agent was given or what it answered, and `--live-screen` does not read it yet.
 
 Do not switch modes merely to obtain a question dialog. Wait for a submitted
 answer, including with asynchronous tools; preselection and silence do not

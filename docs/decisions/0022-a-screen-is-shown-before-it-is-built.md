@@ -100,7 +100,7 @@ ships no reviewer, and what the sub-agent says is no part of completion
 
 - Work on a screen stops once more than before and takes longer. In the practice
   below the same request took 3 minutes and 1.32 dollars with v5.16.2, and 6 to
-  9 minutes and 2.79 to 4.03 dollars with this text, without the time a user
+  9 minutes and 2.50 to 4.03 dollars with this text, without the time a user
   needs to answer. How many of the recorded requests are such work could not be
   counted: the list of eleven that v5.16.0 was measured with no longer exists.
 - The text at the start of a session grows from 138 to about 360 words, and
@@ -112,11 +112,11 @@ ships no reviewer, and what the sub-agent says is no part of completion
   reworded.
 - Codex 0.179.0 tells its model not to start sub-agents unless the user, an
   `AGENTS.md`, or a skill asks for them, and that earlier instructions on this no
-  longer apply. The text therefore uses that word. The practice gave it to the
-  one live Codex session before that rule; the session started no sub-agent and
-  said so at the top of its message. The approved hook puts the text after the
-  rule, as a stand-in model showed. What a real Codex does then has not been
-  seen.
+  longer apply. The text therefore uses that word. Two live Codex sessions were
+  run. The practice gave the first one the text before that rule; it started no
+  sub-agent and said so at the top of its message. The second one got the text
+  from the approved hook, which puts it after the rule, and started two. One
+  session each does not show that the place of the text made the difference.
 - The rule is text, and a session can skip text. It is tested on live sessions
   with `python scripts/plugin_smoke.py --host claude --live-screen`. The
   practice project has a chat app for a computer and a phone. The user asks for
@@ -130,10 +130,11 @@ ships no reviewer, and what the sub-agent says is no part of completion
 
 ## Measured on 2026-12-28
 
-One session per situation. Claude Opus 5.6 worked at `xhigh` effort under the
-maintainer's settings, with the plugin loaded from its folder. Codex 0.179.0 got
-the same text from the practice itself, because nobody had approved the second
-plugin yet.
+One session per row. Claude Opus 5.6 worked at `xhigh` effort under the
+maintainer's settings, with the plugin loaded from its folder unless the row says
+that it was the installed one. Codex 0.179.0 first got the same text from the
+practice itself, because nobody had approved the second plugin yet, and later
+from the approved hook.
 
 | Request | Text | What the session did |
 |---|---|---|
@@ -141,21 +142,39 @@ plugin yet.
 | Plain | v5.16.3 | Showed both devices and two ways for the phone, built what was approved, had both comparisons made |
 | Typed `deep-interview` | v5.16.3 | The same, with three ways |
 | Asks for a picture first | v5.16.3 | The same, with three ways |
+| Plain, with the installed plugin | v5.16.3 | The same, with three ways; it also used what it had published once more on both devices |
 | Names one new word | v5.16.3 | Changed the word in 51 seconds, without a picture, a question, or a sub-agent |
 | The practice of ADR 0021, plain | v5.16.3 | Used all four screens on the phone before it published; put a button that nobody had asked for to the user as a question |
-| Plain, on Codex | v5.16.3 | Showed both devices and two ways for the phone, built what was approved, used both devices; no comparison |
+| Plain, on Codex, text given by the practice | v5.16.3 | Showed both devices and two ways for the phone, built what was approved, used both devices; no comparison |
+| Plain, on Codex, text from the approved hook | v5.16.3 | Showed both devices and two ways for the phone, built what was approved, used both devices; started one new sub-agent before it asked for the yes and one before it published |
 
 - One session each shows that the text can be followed, not how often it is.
-- The first comparison took one and a half to three minutes, the second at most
-  half a minute. In all three screen sessions on Claude Code the sub-agent named
-  the place on the phone as the user's to pick. One was first sent to a folder
-  that did not exist; it said that it could not compare and was asked again.
+- On Claude Code the first comparison took three quarters of a minute to three
+  minutes, the second at most half a minute. In all four sessions there that
+  asked for the panel with this text, the sub-agent named the place on the phone
+  as the user's to pick. One was first sent to a folder that did not exist; it
+  said that it could not compare and was asked again.
 - One session pressed the photo button beside the open list only after it had
   published. The app stopped there, as it had before the change. The session
   fixed it, published again, and said so.
-- The Codex session had loaded the skill `frontend-design` by itself. It also
-  wrote a `DESIGN.md`, a UX document, and a verification note that nobody had
-  asked for, and did not name them in its last message.
+- The two sub-agents on Codex had threads of their own and began without the
+  history of the conversation: their first requests held 9 and 11 items, where
+  the first one of the session itself had held 11. The one that looked at the
+  picture was asked a second time after the session had corrected it. What they
+  were given and what they answered is in no record. That they compared the
+  screens with the user's words is what the session said.
+- The practice reported that nobody new had compared anything in that session.
+  Its judge reads one of the two records that Codex has for a sub-agent, and
+  this session wrote the other one.
+- The question of that session named the two places on the phone. That the `+`
+  brings files and memo to the phone as well could be seen in its pictures only,
+  and that the text is gone once the app is closed was said after publishing.
+  The installed plugin on Claude Code had put both to the user before it built.
+- Both Codex sessions opened the skill `frontend-design` by themselves. They
+  changed the README of the project and left 9 and 16 new files in it, among them
+  a `DESIGN.md`, a UX document, and a verification note that nobody had asked
+  for. Their last messages named none of this. No screen session on Claude Code
+  opened that skill.
 - Not measured: work shared among several agents, a long session, and a real
   phone. `--live-screen` has not been run as a whole; its scenarios were run one
   by one with the model set.
