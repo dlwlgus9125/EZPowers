@@ -1,6 +1,7 @@
 ---
 name: frontend-design
 description: Use when frontend, UI, UX, design system, screen structure, component taxonomy, design tokens, responsive behavior, accessibility, or visual QA decisions must be settled before implementation. Not for directly coding UI.
+disable-model-invocation: true
 ---
 
 # Frontend Design

@@ -20,7 +20,7 @@
         "tests/test_v5_workflow_surface.py",
         "scripts/runtime_smoke.py",
         "scripts/plugin_smoke.py",
-        "project-kit/v5.16.3/manifest.json"
+        "project-kit/v5.16.4/manifest.json"
       ]
     },
     {
@@ -40,7 +40,7 @@
         "docs/reference/wiki-contract.md",
         "tests/test_ezpowers_docs_wiki.py",
         "scripts/ezpowers.py",
-        "project-kit/v5.16.3/manifest.json"
+        "project-kit/v5.16.4/manifest.json"
       ]
     },
     {
@@ -61,7 +61,7 @@
       "evidence": [
         "docs/decisions/0003-explicit-asymmetric-harness-chain.md",
         "scripts/ezpowers.py",
-        "project-kit/v5.16.3/manifest.json"
+        "project-kit/v5.16.4/manifest.json"
       ]
     },
     {
@@ -85,7 +85,7 @@
         "tests/test_codex_plugin_discovery.py",
         "tests/test_ezpowers_runtime.py",
         "tests/test_codex_hud.py",
-        "project-kit/v5.16.3/manifest.json"
+        "project-kit/v5.16.4/manifest.json"
       ]
     },
     {
@@ -106,7 +106,7 @@
         "tests/test_codex_plugin_discovery.py",
         "scripts/plugin_smoke.py",
         "docs/reference/codex-plugin-discovery.md",
-        "project-kit/v5.16.3/manifest.json",
+        "project-kit/v5.16.4/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -138,7 +138,7 @@
         "scripts/plugin_smoke.py",
         "tests/test_v5_workflow_surface.py",
         "tests/test_ezpowers_runtime.py",
-        "project-kit/v5.16.3/manifest.json"
+        "project-kit/v5.16.4/manifest.json"
       ]
     },
     {
@@ -161,7 +161,7 @@
         "docs/reference/engineering-practices-contract.md",
         "tests/test_v5_workflow_surface.py",
         "scripts/plugin_smoke.py",
-        "project-kit/v5.16.3/manifest.json",
+        "project-kit/v5.16.4/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -186,7 +186,7 @@
         "tests/test_codex_plugin_discovery.py",
         "scripts/plugin_smoke.py",
         "docs/reference/codex-plugin-discovery.md",
-        "project-kit/v5.16.3/manifest.json",
+        "project-kit/v5.16.4/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -211,7 +211,7 @@
         "tests/test_v5_workflow_surface.py",
         "tests/test_codex_plugin_discovery.py",
         "scripts/plugin_smoke.py",
-        "project-kit/v5.16.3/manifest.json",
+        "project-kit/v5.16.4/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -239,7 +239,7 @@
         "tests/test_ezpowers_runtime.py",
         "tests/test_codex_plugin_discovery.py",
         "scripts/plugin_smoke.py",
-        "project-kit/v5.16.3/manifest.json",
+        "project-kit/v5.16.4/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -270,7 +270,7 @@
         "tests/test_design_md.py",
         "tests/test_ezpowers_docs_wiki.py",
         "tests/test_ezpowers_runtime.py",
-        "project-kit/v5.16.3/manifest.json",
+        "project-kit/v5.16.4/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -296,7 +296,7 @@
         "skills/design-architecture/SKILL.md",
         "scripts/ezpowers.py",
         "tests/test_ezpowers_docs_wiki.py",
-        "project-kit/v5.16.3/manifest.json",
+        "project-kit/v5.16.4/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -326,7 +326,7 @@
         "scripts/benchmark_parallel_verification.py",
         "tests/test_assurance_graph.py",
         "tests/test_repo_check.py",
-        "project-kit/v5.16.3/manifest.json",
+        "project-kit/v5.16.4/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -356,7 +356,7 @@
         "scripts/ezpowers.py",
         "scripts/benchmark_software_profile.py",
         "tests/test_planning_profile.py",
-        "project-kit/v5.16.3/manifest.json",
+        "project-kit/v5.16.4/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -389,7 +389,7 @@
         "tests/test_v5_workflow_surface.py",
         "tests/test_ezpowers_runtime.py",
         "tests/test_codex_plugin_discovery.py",
-        "project-kit/v5.16.3/manifest.json",
+        "project-kit/v5.16.4/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -420,7 +420,7 @@
         "scripts/benchmark_check_reuse.py",
         "scripts/runtime_smoke.py",
         "docs/reference/verification-contract.md",
-        "project-kit/v5.16.3/manifest.json",
+        "project-kit/v5.16.4/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -450,7 +450,7 @@
         "tests/test_v5_workflow_surface.py",
         "docs/reference/verification-contract.md",
         "docs/reference/codex-plugin-discovery.md",
-        "project-kit/v5.16.3/manifest.json",
+        "project-kit/v5.16.4/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -476,7 +476,7 @@
         "docs/reference/verification-contract.md",
         "docs/reference/setup-contract.md",
         "docs/reference/codex-plugin-discovery.md",
-        "project-kit/v5.16.3/manifest.json",
+        "project-kit/v5.16.4/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -503,7 +503,7 @@
         "docs/plans/f29-review-gate-lifecycle.md",
         "scripts/ezpowers.py",
         "tests/test_v5_workflow_surface.py",
-        "project-kit/v5.16.3/manifest.json",
+        "project-kit/v5.16.4/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -533,7 +533,7 @@
         "tests/test_v5_workflow_surface.py",
         "docs/reference/verification-contract.md",
         "docs/reference/setup-contract.md",
-        "project-kit/v5.16.3/manifest.json",
+        "project-kit/v5.16.4/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -585,7 +585,7 @@
         "docs/reference/spec-contract.md",
         "docs/reference/plan-contract.md",
         "tests/test_v5_workflow_surface.py",
-        "project-kit/v5.16.3/manifest.json",
+        "project-kit/v5.16.4/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -635,7 +635,7 @@
         "skills/setup/SKILL.md",
         "skills/diagnose/SKILL.md",
         "tests/test_v5_workflow_surface.py",
-        "project-kit/v5.16.3/manifest.json",
+        "project-kit/v5.16.4/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -660,7 +660,7 @@
         "tests/test_v5_workflow_surface.py",
         "docs/reference/architecture.md",
         "docs/reference/codex-plugin-discovery.md",
-        "project-kit/v5.16.3/manifest.json",
+        "project-kit/v5.16.4/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -684,7 +684,7 @@
         "tests/test_assurance_graph.py",
         "tests/test_v5_workflow_surface.py",
         "tests/test_harness_kit_distribution.py",
-        "project-kit/v5.16.3/manifest.json",
+        "project-kit/v5.16.4/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]
@@ -813,7 +813,7 @@
         "Both hosts are shown the same bytes at the start of a session: Claude Code by the plugin's one hook, Codex by ezpowers-first-use 1.1.0",
         "The live screen practice judges real sessions by the app that went live, the records of both devices, and where the conversation waited; its tests fail when a wrong place, an extra button, a missing comparison, a missing wait, an unused device, or a result that stops is let through",
         "On the live screen practice every Claude session that is shown the final text waits for the yes before it builds, has both comparisons made, and publishes a panel that opens on the PC from the place the user named and nowhere else; one named word is changed without a question",
-        "On Codex one practice session with the text from the approved hook showed the picture, waited for the yes, used both devices, and started one new sub-agent before the yes and one before it published. What they were given is in no record, and the practice still reports two failures, because its judge does not read that kind of record. An earlier session that was given the text by the practice itself started none and said so first",
+        "On Codex one practice session with the text from the approved hook showed the picture, waited for the yes, used both devices, and started one new sub-agent before the yes and one before it published. What they were given is in no record. An earlier session that was given the text by the practice itself started none and said so first",
         "The plain request of the live finish practice still passes with the final text; its other two scenarios were not run again",
         "The 5.16.3 plugin, marketplace, and Codex manifests and the single project-kit manifest agree, and no older kit manifest remains"
       ],
@@ -827,6 +827,35 @@
         "tests/fixtures/live_screen/project/README.md",
         "tests/test_v5_workflow_surface.py",
         "tests/test_codex_plugin_discovery.py",
+        "PROGRESS.md",
+        "harness_versions/changelog.jsonl"
+      ]
+    },
+    {
+      "id": "F42",
+      "title": "No document that nobody asked for",
+      "status": "complete",
+      "success_criteria": [
+        "frontend-design is explicit-only on both hosts, in the plugin and in the project copies: neither host lists it for its model, and a name typed by the user still gives the model the whole skill",
+        "The skill that needs a design direction asks the user for it instead of delegating to a skill that is closed to it",
+        "The live screen practice fails when a session leaves a new Markdown document in the project; both Codex sessions recorded with v5.16.3 fail this and the seven recorded on Claude Code pass",
+        "The practice counts the second agents of Codex from either record and keeps what they ran and answered apart from the session's own steps; a comparison whose task nobody can read passes only when the agent answered in time, and the verdict says so and prints the answer",
+        "On Codex one practice session without the skill in its list waited for the yes, used both devices before it published, had one new sub-agent answer before the yes and one before it published, and left no document",
+        "The text at the start of a session and ezpowers-first-use 1.1.0 are unchanged",
+        "The 5.16.4 plugin, marketplace, and Codex manifests and the single project-kit manifest agree, and no older kit manifest remains"
+      ],
+      "evidence": [
+        "docs/decisions/0022-a-screen-is-shown-before-it-is-built.md",
+        "docs/reference/codex-plugin-discovery.md",
+        "skills/frontend-design/SKILL.md",
+        "skills/frontend-design/agents/openai.yaml",
+        "skills/frontend-design/agents/project-openai.yaml",
+        "skills/design-architecture/SKILL.md",
+        "scripts/plugin_smoke.py",
+        "scripts/check_repo.py",
+        "tests/test_v5_workflow_surface.py",
+        "tests/test_codex_plugin_discovery.py",
+        "project-kit/v5.16.4/manifest.json",
         "PROGRESS.md",
         "harness_versions/changelog.jsonl"
       ]

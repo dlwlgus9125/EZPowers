@@ -89,10 +89,12 @@ Roles are intentionally narrow:
 - `wiki`: local knowledge query, capture, promotion, and pruning; candidates
   never override repository evidence, and risky operations still require
   explicit preview/approval.
-- `frontend-design`: independent advisory skill. `hud`: explicit, plugin-only
-  global Codex utility. `teach`: explicit, plugin-only learning utility that
-  works in the directory the user invokes it in. Neither `hud` nor `teach`
-  adds documentation, verification, completion, or workflow authority.
+- `frontend-design`: explicit, independent advisory skill. It writes design
+  documents into the project, so neither host opens it by itself. `hud`:
+  explicit, plugin-only global Codex utility. `teach`: explicit, plugin-only
+  learning utility that works in the directory the user invokes it in. Neither
+  `hud` nor `teach` adds documentation, verification, completion, or workflow
+  authority.
 
 Before specifying a change to module/service boundaries, public interfaces,
 data ownership, cross-boundary flows, lifecycle, deployment, or verification
@@ -139,7 +141,7 @@ has explicitly approved a design-contract change.
 - Local supporting knowledge: `.ezpowers/wiki/`
 - Resume/evidence pointer: `.ezpowers/state.json`
 - Runtime: `scripts/ezpowers.py`
-- Distribution manifest: `project-kit/v5.16.3/manifest.json`
+- Distribution manifest: `project-kit/v5.16.4/manifest.json`
 - Start text for Codex: `codex-first-use/`, never part of a version bump
 - Specs and plans: `docs/specs/`, `docs/plans/`
 - Canonical contracts: `docs/reference/*-contract.md`

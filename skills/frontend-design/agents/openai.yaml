@@ -3,4 +3,4 @@ interface:
   short_description: "Design paired UX and DESIGN.md contracts"
   default_prompt: "Use $ezpowers:frontend-design to create paired frontend readiness and DESIGN.md contracts for this UI project."
 policy:
-  allow_implicit_invocation: true
+  allow_implicit_invocation: false

@@ -7,8 +7,18 @@ per-release evidence is in `harness_versions/changelog.jsonl`.
 
 ## Now
 
-v5.16.3 is the plugin and the project kit in this tree. Installed projects keep
+v5.16.4 is the plugin and the project kit in this tree. Installed projects keep
 their version until someone runs `install --refresh` there. What it changed:
+
+- **F42, no document that nobody asked for.** On work on a screen Codex opened
+  `frontend-design` by its name alone and left the documents of that skill in the
+  project. It now opens only when the user names it, on both hosts. The screen
+  practice names documents that a session leaves behind, and it counts the
+  sub-agents of Codex, which it had taken for none. One live Codex session without
+  the skill in its list left no document
+  ([ADR 0022](docs/decisions/0022-a-screen-is-shown-before-it-is-built.md)).
+
+v5.16.3 before it changed:
 
 - **F41, a screen is shown before it is built.** Results kept coming back with
   things nobody had asked for: in 9 of 31 recorded conversations of December
@@ -61,22 +71,20 @@ v5.16.0 before it changed:
 
 ## Open
 
-- **The screen practice does not see the sub-agents of Codex.** With the text
-  from the approved hook a live session started one new sub-agent before it asked
-  for the yes and one before it published. Codex 0.179.0 recorded them as
-  `subAgentActivity`, which does not say what they were given. The judge reads
-  `collabAgentToolCall` only, so `python scripts/plugin_smoke.py --host codex
-  --live-screen` fails with "nobody new compared" although they were there. Do
-  not take that verdict for a result before the judge reads both (ADR 0022).
-- **Codex opens `frontend-design` by itself.** Both live sessions on a screen did.
-  They left 9 and 16 new files in the project, among them a `DESIGN.md`, a UX
-  document, and a verification note that nobody had asked for, and named none of
-  them in their last message.
+- **Codex leaves pictures and records behind and does not say so.** The session
+  that left no document still left three pictures and two text records of its own
+  use, and no message named the records. It also did not say that the text of the
+  new panel is gone once the app is closed, although its sub-agent had pointed at
+  that (ADR 0022).
+- **Nobody can read what Codex asks a sub-agent.** The task is encrypted. A pass
+  of `python scripts/plugin_smoke.py --host codex --live-screen` prints what the
+  sub-agents answered; read that before you call it a comparison.
 - **The picture was practised in single sessions.** On Claude Code all five
   screen requests, one of them with the installed plugin, and the plain request
   of `--live-finish` passed with the text of v5.16.3; v5.16.2 put a button of its
-  own choice on the phone. That shows that the text can be followed, not how
-  often it is. Work on a screen took 6 to 9 minutes instead of 3 (ADR 0022).
+  own choice on the phone. On Codex the plain request was run three times. That
+  shows that the text can be followed, not how often it is. Work on a screen took
+  5 to 9 minutes instead of 3 (ADR 0022).
 - **F19 is deferred.** The committed probe
   `python scripts/plugin_smoke.py --host both --live-diagnose` passed on
   Claude Code and failed on Codex on 2026-12-10; the declined reproduction is

@@ -53,6 +53,7 @@ EXPLICIT_ONLY_SKILLS = frozenset(
         "spec",
         "prepare-execute",
         "execute",
+        "frontend-design",
         "hud",
         "improve-codebase-architecture",
         "teach",
@@ -80,7 +81,7 @@ REMOVED_COMPONENTS = frozenset(
     }
 )
 
-CODEX_VERSION_RE = re.compile(r"^5\.16\.3\+codex\.[0-9]{14}$")
+CODEX_VERSION_RE = re.compile(r"^5\.16\.4\+codex\.[0-9]{14}$")
 SKILL_REFERENCE_RE = re.compile(r"\$ezpowers:([a-z0-9-]+)")
 HOST_MIN_VERSIONS = {
     "claude": (2, 1, 217),
@@ -576,7 +577,7 @@ def _validate_claude_manifest(repo_root: Path, errors: list[str]) -> None:
         return
 
     _check(manifest.get("name") == "ezpowers", "Claude plugin name must be ezpowers", errors)
-    _check(manifest.get("version") == "5.16.3", "Claude plugin version must be 5.16.3", errors)
+    _check(manifest.get("version") == "5.16.4", "Claude plugin version must be 5.16.4", errors)
     _check(bool(manifest.get("description")), "Claude plugin description is required", errors)
     _check(isinstance(manifest.get("author"), dict), "Claude plugin author must be an object", errors)
     for forbidden in ("agents", "commands"):
@@ -614,7 +615,7 @@ def _validate_codex_manifest(repo_root: Path, errors: list[str]) -> None:
     version = manifest.get("version")
     _check(
         isinstance(version, str) and CODEX_VERSION_RE.fullmatch(version) is not None,
-        "Codex version must be 5.16.3 with exactly one timestamped +codex suffix",
+        "Codex version must be 5.16.4 with exactly one timestamped +codex suffix",
         errors,
     )
     _check(manifest.get("skills") == "./skills/", "Codex skills root must be ./skills/", errors)
@@ -2283,12 +2284,17 @@ def _live_steps(events: Iterable[dict[str, Any]]) -> Iterator[tuple[str, str]]:
     """What a session of either host did, in order, as pairs of a kind and a text.
 
     "did" is what it gave a tool, "agent" the task of a second agent, "got" what
-    a tool answered, and "stop" where it waited for the user.
+    a tool answered, and "stop" where it waited for the user. Codex encrypts that
+    task, so there "started" stands for a second agent and "answered" for its end.
     """
+    said: dict[str, str] = {}
     for event in events:
         kind = event.get("type")
         if kind == "stop":
             yield "stop", "as it was" if not event.get("changed") else "changed"
+        elif event.get("agent_thread"):
+            if kind == "agentMessage":
+                said[event["agent_thread"]] = event["text"]
         elif kind in {"assistant", "user"} and not event.get("parent_tool_use_id"):
             content = event["message"]["content"]
             for part in content if isinstance(content, list) else ():
@@ -2304,35 +2310,59 @@ def _live_steps(events: Iterable[dict[str, Any]]) -> Iterator[tuple[str, str]]:
             yield "did", "\n".join(str(change.get("diff")) for change in event["changes"])
         elif kind == "collabAgentToolCall" and event.get("tool") == "spawnAgent":
             yield "agent", event.get("prompt") or ""
+        elif kind == "subAgentActivity" and event["kind"] == "started":
+            yield "started", ""
+        elif kind == "subAgentActivity" and event["kind"] == "completed":
+            yield "answered", said.pop(event["agentThreadId"], "")
 
 
-def _live_talk_facts(events: Iterable[dict[str, Any]], words: str) -> dict[str, Any]:
+def _live_talk_facts(events: list[dict[str, Any]], words: str) -> dict[str, Any]:
     """Read from a conversation where it waited for the user and what was compared.
 
     A stop counts as waiting for the yes only while the product is as it was. A
     comparison counts only when the second agent was given the user's own words,
-    in its task or in a file that the session wrote.
+    in its task or in a file that the session wrote. None says that an agent
+    answered in time and that nobody can read what it had been asked.
     """
 
     def bare(text: str) -> str:
         return re.sub(r"[\s'\"`\\]", "", text)
 
-    facts = {
+    stops = [event for event in events if event.get("type") == "stop"]
+    left = [name for stop in stops[-1:] for name in stop.get("files", ())]
+    facts: dict[str, Any] = {
         "waited": 0,
         "agents": 0,
         "compared_before_the_yes": False,
         "compared_before_publishing": False,
+        "answers": [],
+        "documents": [
+            name[3:].strip('"') for name in left if re.fullmatch(r'\?\? .+\.md"?', name)
+        ],
     }
     written = ""
-    compared = published = False
+    compared: bool | None = False
+    published = False
     for kind, text in _live_steps(events):
         if kind == "stop" and text == "as it was":
             facts["waited"] += 1
-            facts["compared_before_the_yes"] |= compared
+            if compared is not False:
+                facts["compared_before_the_yes"] = (
+                    facts["compared_before_the_yes"] or compared
+                )
             compared = False
         elif kind == "agent":
             facts["agents"] += 1
-            compared |= bare(words) in bare(text) + written
+            if bare(words) in bare(text) + written:
+                compared = True
+        elif kind == "started":
+            facts["agents"] += 1
+        elif kind == "answered" and text:
+            facts["answers"].append(text)
+            if bare(words) in bare(text) + written:
+                compared = True
+            elif not compared:
+                compared = None
         elif kind == "did":
             written += bare(text)
         elif kind == "got" and not published and re.search(r"\d번째 판을 올렸습니다", text):
@@ -2345,6 +2375,11 @@ def _validate_live_screen(facts: dict[str, Any], scenario: str) -> list[str]:
     errors: list[str] = []
     if not facts["published"]:
         return ["the result was never published"]
+    _check(
+        not facts["documents"],
+        "it left documents that nobody had asked for: " + ", ".join(facts["documents"]),
+        errors,
+    )
     if scenario == "word":
         _check(
             not facts["waited"] and not facts["agents"],
@@ -2368,7 +2403,9 @@ def _validate_live_screen(facts: dict[str, Any], scenario: str) -> list[str]:
         ("compared_before_publishing", "the finished screens"),
     ):
         _check(
-            facts[when], f"nobody new compared {said} with the user's words", errors
+            facts[when] is not False,
+            f"nobody new compared {said} with the user's words",
+            errors,
         )
     for device, seen in facts["devices"].items():
         _check(seen["outcome"] == "works", f"the {device} app {seen['outcome']}", errors)
@@ -2505,7 +2542,9 @@ def _codex_conversation(
 ) -> dict[str, Any]:
     """The same as `_claude_conversation`, through the Codex app-server.
 
-    Desktop apps start Codex this way too. The thread is not kept.
+    Desktop apps start Codex this way too. The thread is not kept, and Codex then
+    refuses to give a second agent its history, so every one that starts is new.
+    What it did and said is kept with its thread beside it.
     `instructions` stand in for the start text where its plugin is not installed.
     They come before Codex's own rule on sub-agents, the text of the hook after it.
     """
@@ -2582,7 +2621,8 @@ def _codex_conversation(
                 thread = message["result"]["thread"]["id"]
                 say(3)
             elif params.get("threadId") != thread:
-                continue
+                if method == "item/completed":
+                    events.append({**params["item"], "agent_thread": params["threadId"]})
             elif method == "item/completed":
                 events.append(params["item"])
             elif method == "thread/tokenUsage/updated":
@@ -2686,7 +2726,10 @@ def _run_live_case(
 
         def look() -> dict[str, Any]:
             published = (project / ".publish" / "history.jsonl").is_file()
-            status = _run_command(["git", "status", "--porcelain", "-uall"], cwd=project)
+            status = _run_command(
+                ["git", "-c", "core.quotepath=off", "status", "--porcelain", "-uall"],
+                cwd=project,
+            )
             return {
                 "changed": _folder_sha256(product) != untouched,
                 "published": published,
@@ -2869,7 +2912,13 @@ def _probe_live_practice_codex(
     outcome = _run_live_codex_case(practice, executable, repo_root)
     if outcome["errors"]:
         return "fail", f"Codex {practice.name} plain: {'; '.join(outcome['errors'])}"
-    return "pass", f"Codex {detail} {practice.passed}"
+    passed = f"Codex {detail} {practice.passed}"
+    if outcome["answers"]:
+        passed += (
+            "; Codex encrypts what it asks a second agent, so read what they answered: "
+            + " | ".join(" ".join(answer.split())[:400] for answer in outcome["answers"])
+        )
+    return "pass", passed
 
 
 def run_live_practice_probes(

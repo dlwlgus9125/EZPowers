@@ -1,7 +1,11 @@
 # EZPowers Roadmap
 
-## Current: v5.16.3
+## Current: v5.16.4
 
+- Leave no document that nobody asked for: `frontend-design` opens only when the
+  user names it, on both hosts, and the screen practice names documents that a
+  session leaves behind and counts the sub-agents of Codex. See
+  [ADR 0022](../decisions/0022-a-screen-is-shown-before-it-is-built.md).
 - Show a screen before it is built: a picture over today's screen, places drawn
   two or three ways, compared by a new sub-agent with what the user said,
   differences first, and built only after the user's yes. See

@@ -61,6 +61,32 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
                 ).is_file(),
             )
 
+    def test_skills_that_write_design_documents_open_only_when_named(self) -> None:
+        # Codex opened `frontend-design` by itself in both recorded sessions on a
+        # screen and left its documents in the project. Nobody had asked for them.
+        for name in (
+            "design-architecture",
+            "frontend-design",
+            "prepare-execute",
+            "setup",
+            "spec",
+        ):
+            with self.subTest(name):
+                root = REPO_ROOT / "skills" / name
+                front = (root / "SKILL.md").read_text(encoding="utf-8").split("---")[1]
+                self.assertIn("\ndisable-model-invocation: true\n", front)
+                for metadata in ("openai.yaml", "project-openai.yaml"):
+                    policy = (root / "agents" / metadata).read_text(encoding="utf-8")
+                    self.assertIn("allow_implicit_invocation: false", policy)
+        # A skill that is closed to the host cannot be handed work by another one.
+        design = " ".join(
+            (REPO_ROOT / "skills" / "design-architecture" / "SKILL.md")
+            .read_text(encoding="utf-8")
+            .split()
+        )
+        self.assertNotIn("delegate design direction", design)
+        self.assertIn("`frontend-design`, which only the user opens", design)
+
     def test_deep_interview_sends_one_message_and_the_answer_starts_the_work(self) -> None:
         skill = (REPO_ROOT / "skills" / "deep-interview" / "SKILL.md").read_text(encoding="utf-8")
         normalized_skill = " ".join(skill.split())
@@ -223,7 +249,7 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
             self.assertNotIn("stress-test", metadata)
 
         manifest = json.loads(
-            (REPO_ROOT / "project-kit" / "v5.16.3" / "manifest.json").read_text(
+            (REPO_ROOT / "project-kit" / "v5.16.4" / "manifest.json").read_text(
                 encoding="utf-8"
             )
         )
@@ -247,7 +273,7 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
         self.assertFalse((REPO_ROOT / "harness-kit").exists())
         self.assertFalse((REPO_ROOT / "phases").exists())
         self.assertFalse((REPO_ROOT / ".harness").exists())
-        self.assertTrue((REPO_ROOT / "project-kit" / "v5.16.3" / "manifest.json").is_file())
+        self.assertTrue((REPO_ROOT / "project-kit" / "v5.16.4" / "manifest.json").is_file())
         self.assertTrue((REPO_ROOT / ".ezpowers" / "config.json").is_file())
         self.assertTrue((REPO_ROOT / ".ezpowers" / "state.json").is_file())
 
@@ -295,7 +321,7 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
             )
 
         manifest = json.loads(
-            (REPO_ROOT / "project-kit" / "v5.16.3" / "manifest.json").read_text(
+            (REPO_ROOT / "project-kit" / "v5.16.4" / "manifest.json").read_text(
                 encoding="utf-8"
             )
         )
@@ -577,7 +603,7 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
             (
                 REPO_ROOT
                 / "project-kit"
-                / "v5.16.3"
+                / "v5.16.4"
                 / "manifest.json"
             ).read_text(encoding="utf-8")
         )
@@ -633,7 +659,7 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
         self.assertIn("Copyright (c) 2026 Matt Pocock", license_text)
 
         manifest_text = (
-            REPO_ROOT / "project-kit" / "v5.16.3" / "manifest.json"
+            REPO_ROOT / "project-kit" / "v5.16.4" / "manifest.json"
         ).read_text(encoding="utf-8")
         manifest = json.loads(manifest_text)
         self.assertNotIn("teach", {entry["name"] for entry in manifest["skills"]})
@@ -892,7 +918,7 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
             self.assertIn(phrase, normalized)
         self.assertLessEqual(len(skill.split()), 600)
         self.assertTrue((REPO_ROOT / "scripts" / "session-review.py").is_file())
-        manifest_text = (REPO_ROOT / "project-kit" / "v5.16.3" / "manifest.json").read_text(encoding="utf-8")
+        manifest_text = (REPO_ROOT / "project-kit" / "v5.16.4" / "manifest.json").read_text(encoding="utf-8")
         self.assertNotIn("wrap-up", manifest_text)
         self.assertNotIn("session-review", manifest_text)
         privacy = " ".join((REPO_ROOT / "PRIVACY.md").read_text(encoding="utf-8").split())
@@ -1405,9 +1431,9 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
         self.assertEqual(15, guide.count('class="skill-card"'))
         self.assertIn("15 plugin skills", guide)
         self.assertIn("12 project skills", guide)
-        self.assertIn("../project-kit/v5.16.3/manifest.json", guide)
+        self.assertIn("../project-kit/v5.16.4/manifest.json", guide)
         kit_skills = json.loads(
-            (REPO_ROOT / "project-kit" / "v5.16.3" / "manifest.json").read_text(encoding="utf-8")
+            (REPO_ROOT / "project-kit" / "v5.16.4" / "manifest.json").read_text(encoding="utf-8")
         )["skills"]
         for stated in (
             f"플러그인의 {len(expected)}개 스킬",
@@ -1422,9 +1448,9 @@ class V5WorkflowSurfaceTests(unittest.TestCase):
         claude = json.loads((REPO_ROOT / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
         marketplace = json.loads((REPO_ROOT / ".claude-plugin" / "marketplace.json").read_text(encoding="utf-8"))
         codex = json.loads((REPO_ROOT / ".codex-plugin" / "plugin.json").read_text(encoding="utf-8"))
-        self.assertEqual(claude["version"], "5.16.3")
-        self.assertEqual(marketplace["plugins"][0]["version"], "5.16.3")
-        self.assertTrue(codex["version"].startswith("5.16.3+codex."))
+        self.assertEqual(claude["version"], "5.16.4")
+        self.assertEqual(marketplace["plugins"][0]["version"], "5.16.4")
+        self.assertTrue(codex["version"].startswith("5.16.4+codex."))
         combined = json.dumps([claude, marketplace, codex])
         self.assertIn("deep-interview", combined)
         self.assertIn("execute", combined)

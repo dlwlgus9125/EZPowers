@@ -31,11 +31,12 @@ domain decision rather than an architecture detail.
 
 Apply the canonical contract to record only the boundaries, ownership, data
 flow, lifecycle, deployment, compatibility, and verification choices this
-project actually needs. Prefer existing project conventions. For UI work,
-delegate design direction to `frontend-design` and carry its
-`docs/ux/frontend-design.md` artifact path, mapped `DESIGN.md` paths, profile
-IDs, implementation mappings, and oracle forward. Treat the pair as one design
-context; architecture does not redefine visual tokens.
+project actually needs. Prefer existing project conventions. For UI work the
+design direction belongs to `frontend-design`, which only the user opens: ask
+for it when it is missing, and carry its `docs/ux/frontend-design.md` artifact
+path, mapped `DESIGN.md` paths, profile IDs, implementation mappings, and
+oracle forward. Treat the pair as one design context; architecture does not
+redefine visual tokens.
 
 Use `codebase-design` only to deepen a focused product-code boundary already in
 scope. This skill remains the owner of durable project architecture artifacts.

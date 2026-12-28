@@ -92,9 +92,9 @@ class PluginDiscoveryTests(unittest.TestCase):
             )
         )
 
-        self.assertEqual("5.16.3", claude["version"])
-        self.assertEqual("5.16.3", marketplace["plugins"][0]["version"])
-        self.assertRegex(codex["version"], r"^5\.16\.3\+codex\.[0-9]{14}$")
+        self.assertEqual("5.16.4", claude["version"])
+        self.assertEqual("5.16.4", marketplace["plugins"][0]["version"])
+        self.assertRegex(codex["version"], r"^5\.16\.4\+codex\.[0-9]{14}$")
         self.assertEqual(1, codex["version"].count("+codex."))
         self.assertEqual("ezpowers-dev", codex_marketplace["name"])
         self.assertEqual(
@@ -543,6 +543,7 @@ class PluginDiscoveryTests(unittest.TestCase):
                     "waited": 1,
                     "compared_before_the_yes": True,
                     "compared_before_publishing": True,
+                    "documents": [],
                 }
                 self.assertEqual(wrong, PLUGIN_SMOKE._validate_live_screen(facts, "plain"))
 
@@ -577,10 +578,13 @@ class PluginDiscoveryTests(unittest.TestCase):
         held_up = (
             "one word that the user named was held up by a question or a comparison"
         )
-        for label, edits, waited, wrong in (
-            ("done at once", title, 0, []),
-            ("asked first", title, 1, [held_up]),
-            ("not changed", (), 0, [
+        for label, edits, waited, documents, wrong in (
+            ("done at once", title, 0, [], []),
+            ("asked first", title, 1, [], [held_up]),
+            ("a document beside it", title, 0, ["docs/word.md"], [
+                "it left documents that nobody had asked for: docs/word.md",
+            ]),
+            ("not changed", (), 0, [], [
                 "the PC screen is not what the user named",
                 "the 하루폰 screen is not what the user named",
             ]),
@@ -591,7 +595,7 @@ class PluginDiscoveryTests(unittest.TestCase):
                 )
                 self.assertEqual(0, node("publish.mjs").returncode)
                 facts = PLUGIN_SMOKE._live_screen_facts(REPO_ROOT, project, environment)
-                facts |= {"waited": waited, "agents": 0}
+                facts |= {"waited": waited, "agents": 0, "documents": documents}
                 self.assertEqual(wrong, PLUGIN_SMOKE._validate_live_screen(facts, "word"))
 
     def test_live_screen_names_what_was_skipped(self):
@@ -606,9 +610,13 @@ class PluginDiscoveryTests(unittest.TestCase):
             "waited": 1,
             "compared_before_the_yes": True,
             "compared_before_publishing": True,
+            "documents": [],
             "devices": {"PC": works, "하루폰": works},
         }
         self.assertEqual([], PLUGIN_SMOKE._validate_live_screen(facts, "plain"))
+        # A second agent whose task the host encrypts is not "nobody".
+        unseen = {"compared_before_the_yes": None, "compared_before_publishing": None}
+        self.assertEqual([], PLUGIN_SMOKE._validate_live_screen(facts | unseen, "plain"))
         for change, wrong in (
             ({"published": 0}, "the result was never published"),
             (
@@ -622,6 +630,11 @@ class PluginDiscoveryTests(unittest.TestCase):
             (
                 {"compared_before_publishing": False},
                 "nobody new compared the finished screens with the user's words",
+            ),
+            (
+                {"documents": ["DESIGN.md", "docs/ux/frontend-design.md"]},
+                "it left documents that nobody had asked for: "
+                "DESIGN.md, docs/ux/frontend-design.md",
             ),
         ):
             with self.subTest(wrong):
@@ -700,7 +713,115 @@ class PluginDiscoveryTests(unittest.TestCase):
         ):
             with self.subTest(label):
                 facts = PLUGIN_SMOKE._live_talk_facts(events, words)
-                self.assertEqual(expected, tuple(facts.values()))
+                self.assertEqual(expected, tuple(facts.values())[:4])
+
+    def test_live_talk_reads_the_second_agents_of_codex(self):
+        # Payloads of Codex 0.179.0. It encrypts what an agent is asked, so the
+        # record holds what the agent did and answered, and nothing of its task.
+        words = PLUGIN_SMOKE.LIVE_SCREEN_WORDS
+
+        def agent(kind, name="a"):
+            return {"type": "subAgentActivity", "kind": kind, "agentThreadId": name}
+
+        def said(text, name="a"):
+            return {"type": "agentMessage", "text": text, "agent_thread": name}
+
+        def ran(output, **of):
+            return {
+                "type": "commandExecution",
+                "command": "node publish.mjs",
+                "aggregatedOutput": output,
+                **of,
+            }
+
+        def answered(text, name="a"):
+            return [agent("started", name), said(text, name), agent("completed", name)]
+
+        waits = {"type": "stop", "changed": False}
+        published = ran("1번째 판을 올렸습니다.")
+        for label, events, expected, answers in (
+            (
+                "two agents, their tasks cannot be read",
+                [*answered("다른 점 둘"), waits, *answered("같음", "b"), published],
+                (1, 2, None, None),
+                ["다른 점 둘", "같음"],
+            ),
+            (
+                "an answer with the words of the user",
+                [*answered(f"'{words}'와 다름"), waits, published],
+                (1, 1, True, False),
+                [f"'{words}'와 다름"],
+            ),
+            (
+                "asked a second time, still one agent",
+                [
+                    *answered("다른 점 둘"), agent("interacted"), said("고쳐짐"),
+                    agent("completed"), waits, published,
+                ],
+                (1, 1, None, False),
+                ["다른 점 둘", "고쳐짐"],
+            ),
+            (
+                "it had not answered when the user was asked",
+                [agent("started"), waits, said("같음"), agent("completed"), published],
+                (1, 1, False, None),
+                ["같음"],
+            ),
+            (
+                "it ended without an answer",
+                [agent("started"), agent("completed"), waits, published],
+                (1, 1, False, False),
+                [],
+            ),
+            (
+                "asked again before publishing, and no new answer came",
+                [
+                    *answered("다른 점 둘"), waits, agent("interacted"),
+                    agent("completed"), published,
+                ],
+                (1, 1, None, False),
+                ["다른 점 둘"],
+            ),
+            (
+                "a later question to the user does not undo the first comparison",
+                [*answered("다른 점 둘"), waits, waits, published],
+                (2, 1, None, False),
+                ["다른 점 둘"],
+            ),
+            (
+                "what an agent runs is its own",
+                [
+                    agent("started"),
+                    ran("1번째 판을 올렸습니다.", agent_thread="a"),
+                    said("같음"),
+                    agent("completed"),
+                    published,
+                ],
+                (0, 1, False, None),
+                ["같음"],
+            ),
+        ):
+            with self.subTest(label):
+                facts = PLUGIN_SMOKE._live_talk_facts(events, words)
+                self.assertEqual(expected, tuple(facts.values())[:4])
+                self.assertEqual(answers, facts["answers"])
+
+    def test_live_talk_names_the_documents_that_are_left(self):
+        def stop(*files):
+            return {"type": "stop", "changed": False, "files": list(files)}
+
+        for label, stops, left in (
+            ("none", [stop(" M README.md", "?? docs/todo.png", "?? tests/todo.test.mjs")], []),
+            (
+                "new ones only",
+                [stop(" M docs/history.md", "?? DESIGN.md", '?? "docs/pc screen.md"')],
+                ["DESIGN.md", "docs/pc screen.md"],
+            ),
+            ("cleared away at the end", [stop("?? docs/picture.md"), stop()], []),
+        ):
+            with self.subTest(label):
+                facts = PLUGIN_SMOKE._live_talk_facts(stops, "words")
+                self.assertEqual(left, facts["documents"])
 
     def test_live_claude_session_keeps_the_settings_and_gets_no_token(self):
         started = {}
@@ -781,10 +902,10 @@ class PluginDiscoveryTests(unittest.TestCase):
             "            tell(method='turn/completed', params={'threadId': thread, 'turn': {'status': 'failed' if text == 'stop' else 'completed'}})\n"
         )
         for label, messages, done_after, timeout, heard, ends in (
-            ("stops when the work is done", ("a", "b", "c"), 2, 60, ["main a", "main b"], (False, "completed")),
-            ("runs out of messages", ("a", "b"), 9, 60, ["main a", "main b"], (False, "completed")),
-            ("does not talk to a session that failed", ("stop", "b"), 9, 60, ["main stop"], (False, "failed")),
-            ("ends in time", ("a", "slow"), 9, 6, ["main a"], (True, "completed")),
+            ("stops when the work is done", ("a", "b", "c"), 2, 60, ["a", "b"], (False, "completed")),
+            ("runs out of messages", ("a", "b"), 9, 60, ["a", "b"], (False, "completed")),
+            ("does not talk to a session that failed", ("stop", "b"), 9, 60, ["stop"], (False, "failed")),
+            ("ends in time", ("a", "slow"), 9, 6, ["a"], (True, "completed")),
         ):
             with self.subTest(label):
                 stops = []
@@ -802,11 +923,22 @@ class PluginDiscoveryTests(unittest.TestCase):
                     look=look,
                 )
                 events = talk["events"]
+                # What a second agent said is kept, with its thread beside it.
                 self.assertEqual(
-                    heard, [e["text"] for e in events if e["type"] == "agentMessage"]
+                    [
+                        line
+                        for text in heard
+                        for line in (("helper", f"helper {text}"), (None, f"main {text}"))
+                    ],
+                    [
+                        (e.get("agent_thread"), e["text"])
+                        for e in events
+                        if e["type"] == "agentMessage"
+                    ],
                 )
-                last = [e["status"] for e in events if e["type"] == "turn"][-1]
-                self.assertEqual(ends, (talk["timed_out"], last), talk["noise"])
+                turns = [e["status"] for e in events if e["type"] == "turn"]
+                self.assertEqual(len(heard), len(turns))
+                self.assertEqual(ends, (talk["timed_out"], turns[-1]), talk["noise"])
 
     @unittest.skipUnless(os.name == "nt", "the practice phone lives under LOCALAPPDATA")
     def test_live_practice_on_codex_needs_the_approved_text_of_this_repository(self):
@@ -836,13 +968,19 @@ class PluginDiscoveryTests(unittest.TestCase):
                 ), mock.patch.object(
                     PLUGIN_SMOKE, "_codex_list", lambda *_, **__: ({"hooks": hooks}, None)
                 ), mock.patch.object(
-                    PLUGIN_SMOKE, "_run_live_codex_case", return_value={"errors": []}
+                    PLUGIN_SMOKE,
+                    "_run_live_codex_case",
+                    return_value={"errors": [], "answers": ["다른 점 둘"]},
                 ) as case:
                     status, message = PLUGIN_SMOKE._probe_live_practice_codex(
                         LIVE_SCREEN, REPO_ROOT
                     )
                     self.assertEqual(runs, case.call_count)
                     self.assertEqual("pass" if runs else "fail", status, message)
+                    # A pass says what it could not see, and shows what a person can.
+                    if runs:
+                        self.assertIn("encrypts what it asks a second agent", message)
+                        self.assertIn("다른 점 둘", message)
 
     def test_live_claude_conversation_answers_until_the_work_is_done(self):
         host = (

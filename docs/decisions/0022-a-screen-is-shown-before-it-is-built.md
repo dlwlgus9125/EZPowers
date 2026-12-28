@@ -178,3 +178,37 @@ from the approved hook.
 - Not measured: work shared among several agents, a long session, and a real
   phone. `--live-screen` has not been run as a whole; its scenarios were run one
   by one with the model set.
+
+## Follow-up in v5.16.4
+
+- **`frontend-design` opens only when the user names it**, on both hosts and in
+  the project copies. Codex shows its model the name of an implicit skill without
+  the description, and by the name alone both sessions above opened this one and
+  wrote its documents. The skills that write specs, plans, or an architecture
+  were explicit-only before, and no reason was on record why this one was not.
+  `design-architecture` now asks the user for it instead of delegating to it.
+- **The practice counts the sub-agents of Codex from either record** and keeps
+  what they ran and answered apart from the session's own steps. Codex encrypts
+  what a sub-agent is asked. An agent that answered in time therefore passes, and
+  the verdict prints its answer and says that nobody could read the task.
+- **A new Markdown document in the project fails the practice**, because nobody
+  asks for one there. Both Codex sessions above fail this, and the seven recorded
+  on Claude Code pass.
+
+Before the release one more plain request went to Codex, with the text from the
+approved hook. It ran on the installed v5.16.3 with `frontend-design` hidden for
+that session. A stand-in model showed that Codex then gives its model the same as
+with v5.16.4 installed, apart from the version in the paths.
+
+- In 301 seconds the session showed both devices and two ways for the phone,
+  waited for the yes, used both devices before it published, and left no document.
+- The first sub-agent answered that the user's words leave open where the panel
+  opens on the phone, and that an earlier decision speaks against one of the two
+  ways. The second compared the finished screens with the approved pictures. Both
+  began without the history of the conversation.
+- It left three pictures and two text records of its own use in the project. The
+  question linked the pictures. No message named the records.
+- As in the session before it, only a picture showed that the `+` brings files and
+  memo to the phone as well. No message said that the text is gone once the app is
+  closed, although the first sub-agent had pointed at that.
+- One session does not show how often Codex leaves documents without this skill.

@@ -38,6 +38,7 @@ EXPLICIT_ONLY_SKILLS = frozenset(
     {
         "design-architecture",
         "execute",
+        "frontend-design",
         "hud",
         "improve-codebase-architecture",
         "prepare-execute",
@@ -128,7 +129,7 @@ OBSOLETE_REFERENCES = (
     "testing-methodology.md",
 )
 
-PROJECT_KIT_MANIFEST = pathlib.Path("project-kit/v5.16.3/manifest.json")
+PROJECT_KIT_MANIFEST = pathlib.Path("project-kit/v5.16.4/manifest.json")
 PROJECT_KIT_VERIFIER = pathlib.Path("scripts/verify-harness-kit.py")
 
 MARKDOWN_LINK_RE = re.compile(r"!?\[[^\]]*\]\(([^)]+)\)")

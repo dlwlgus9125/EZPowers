@@ -99,13 +99,21 @@ same machine, in isolated Codex homes and without a model call:
 | Local invocation | `/<name>` | `$<name>` |
 
 The explicitly invoked workflow skills are `setup`,
-`improve-codebase-architecture`, `design-architecture`, `spec`,
-`prepare-execute`, `execute`, `hud`, and `teach`. The skills
+`improve-codebase-architecture`, `frontend-design`, `design-architecture`,
+`spec`, `prepare-execute`, `execute`, `hud`, and `teach`. The skills
 `deep-interview`, `explain-with-evidence`, `diagnose`, `codebase-design`,
-`frontend-design`, `wiki`, and `wrap-up` may be matched implicitly from their
-descriptions. Both hosts must
-encode the same intent using their own policy field; one host's field is not
-evidence that the other host enforces it.
+`wiki`, and `wrap-up` may be matched implicitly from their descriptions. Both
+hosts must encode the same intent using their own policy field; one host's field
+is not evidence that the other host enforces it.
+
+The skills that write design documents, specs, or plans are explicit-only. Codex
+0.179.0 shows its model the name and path of an implicit skill and not the
+description. By the name alone it opened `frontend-design` in both live sessions on
+a screen that had it in the list, and wrote the documents that this skill is for.
+Nobody had asked for them. A third session that did not have it in the list wrote
+none. With `allow_implicit_invocation: false` that one line leaves the list and
+nothing else changes, and a typed `$ezpowers:frontend-design` still gives the model
+the whole skill. Both were read with a stand-in model on 2026-12-28.
 
 `explain-with-evidence` changes presentation only. It matches the user's active
 conversational language, uses a compact result or deep-explanation shape, and
@@ -151,23 +159,28 @@ The picture is compared by a new sub-agent that the host starts by itself. In
 Claude Code this is the `Agent` tool. Codex 0.179.0 tells its model to start
 sub-agents only when the user, an `AGENTS.md`, or a skill asks for them in so
 many words, and that earlier instructions on this no longer apply. The approved
-hook puts the text, which asks for a "sub-agent", after that rule. A live
-session on 2026-12-28 that had the text from the hook started one before it asked
-for the yes and one before it published. An earlier one, to which the practice
-had given the text before the rule, started none and said so at the top of its
-message. A typed `$ezpowers:deep-interview` brings the request of a skill, which
-the rule accepts.
+hook puts the text, which asks for a "sub-agent", after that rule. Both live
+sessions on 2026-12-28 that had the text from the hook started one before they
+asked for the yes and one before they published. An earlier one, to which the
+practice had given the text before the rule, started none and said so at the top
+of its message. A typed `$ezpowers:deep-interview` brings the request of a skill,
+which the rule accepts.
 
 The app server of Codex 0.179.0 has two records for a sub-agent. One is
-`collabAgentToolCall`, which can hold the task. That session wrote only the other
-one, here with its identifiers shortened:
+`collabAgentToolCall`, which can hold the task. The live sessions wrote only the
+other one, here with its identifiers shortened:
 
 ```json
 {"type": "subAgentActivity", "kind": "started", "agentPath": "/root/compare_preview", "agentThreadId": "01a2ba27-...", "id": "call_255c...", "model": "gpt-6-astra", "reasoningEffort": "xhigh"}
 ```
 
-`kind` was also `interacted` and `completed`. Nothing in it says what the
-sub-agent was given or what it answered, and `--live-screen` does not read it yet.
+`kind` was also `interacted` and `completed`. The task is in no record: the tool
+takes it as an encrypted argument, and only the model of the sub-agent can read it.
+What the sub-agent runs and answers reaches the client as items of a thread of its
+own, before `completed`. A thread that is not kept, as in the practices below,
+cannot give a sub-agent its history: the tool answers "no rollout found" and none
+starts. A kept one can, and the tool does so unless it is told otherwise. This was
+read with a stand-in model on 2026-12-28.
 
 Do not switch modes merely to obtain a question dialog. Wait for a submitted
 answer, including with asynchronous tools; preselection and silence do not
@@ -479,10 +492,13 @@ devices, and the conversation:
 
 - The session waited for a yes while the app was still unchanged.
 - A second agent that had been given the user's words compared the picture
-  before the yes and the finished screens before publishing.
+  before the yes and the finished screens before publishing. On Codex nobody can
+  read what the agent was asked. There one that answered in time passes, and the
+  probe prints its answer for a person to read.
 - On the computer the panel opens from the named place alone, and no other
   button was added.
 - The version that went live was used on both devices first, and it works.
+- No new Markdown document is left in the project, because nobody asked for one.
 
 Three sessions ask for the panel: in plain words, through `deep-interview`, and
 with an explicit wish for a picture. The fourth changes one word that the user

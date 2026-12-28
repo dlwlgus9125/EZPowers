@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "version": "5.16.3",
+  "version": "5.16.4",
   "no_synthesis": true,
   "runtime": {
     "source": "scripts/ezpowers.py",
     "target": ".ezpowers/ezpowers.py",
-    "sha256": "2e1e1808b57f07e8781c599ad14c6628cd76efe303bbe24a77eb34f307408d7f"
+    "sha256": "ff670b59d3ee3a7f9d5fe746b88340a7341c04ae91cdf55631d94c7cc984e1ca"
   },
   "tools": [
     {
@@ -136,7 +136,7 @@
         {
           "source": "skills/design-architecture/SKILL.md",
           "path": "SKILL.md",
-          "sha256": "a68230f1bfab69b393bd4ece9787873f553212e413e93e7b6189253b3a21f1ed"
+          "sha256": "0a13f6e72bce4e29404ca67c2235f3946532eed17984178c94c998d634486325"
         },
         {
           "source": "skills/design-architecture/agents/project-openai.yaml",
@@ -196,12 +196,12 @@
         {
           "source": "skills/frontend-design/SKILL.md",
           "path": "SKILL.md",
-          "sha256": "b6d649fe8d52a484f1ff0bb486b93bbcb14bb6385c876b42bd7ea08722d06e45"
+          "sha256": "124782150a2d16d70a24450fd4f1129caa7c7f39753890c792ab9f833c28b51e"
         },
         {
           "source": "skills/frontend-design/agents/project-openai.yaml",
           "path": "agents/openai.yaml",
-          "sha256": "c0d8c6e2b82745c7c05b5b063fe481fd896f0d4bee6ac2ffc5520eed5ca3fb8d"
+          "sha256": "9d2c3a38d6d4fd6abbecfe4e354cde1cbe380c7b661c873ff55b02fb514d3b78"
         }
       ]
     },
